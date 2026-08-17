@@ -63,6 +63,9 @@ Encore
         watchOptions.ignored = [
             "**/node_modules/**",
             "**/public/build/**",
+            "**/public/fontawesome/**",
+            "**/public/images/uploads/**",
+            "**/public/sethrensei-ui/**",
             "**/.git/**",
         ];
     })

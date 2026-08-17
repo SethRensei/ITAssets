@@ -2,8 +2,11 @@
 <html>
     <head>
         <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <title>{% block title %}IT Asset Management{% endblock %} | IT Asset Management</title>
+        <link rel="shortcut icon" href="{{ asset('images/app.ico') }}" type="image/x-icon">
+
+		<link rel="stylesheet" href="{{ asset('sethrensei-ui/sethrensei-ui.min.css') }}">
+		<link rel="stylesheet" href="{{ asset('fontawesome/css/all.min.css') }}">
         {% block stylesheets %}
             {{ encore_entry_link_tags('app') }}
         {% endblock %}
@@ -19,10 +22,22 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body>
-        <h1 class="text-3xl font-bold underline">
-            Hello world!
-        </h1>
-        {% block body %}{% endblock %}
+    <body class="ui-page prose">
+        <div class="layout-container">
+            <div class="layout-main px-4">
+                <div id="flash-messages" class="my-2">
+                    {% for type, messages in app.flashes %}
+                        {% for message in messages %}
+                            {{ include('_partial/_flash_message.html.twig', {
+                                'type': type,
+                                'message': message
+                            }) }}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                {% block body %}{% endblock %}
+            </div>
+        </div>
+        <script src="{{ asset('sethrensei-ui/sethrensei-ui.umd.js') }}"></script>
     </body>
 </html>
