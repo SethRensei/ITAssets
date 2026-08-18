@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\SupplierRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
+
+#[ORM\Entity(repositoryClass: SupplierRepository::class)]
+#[UniqueEntity(fields: ['code'], message: "Le type d'actif existe déjà.")]
+#[UniqueEntity(fields: ['email'], message: "Le type d'actif existe déjà.")]
+#[UniqueEntity(fields: ['phone'], message: "Le type d'actif existe déjà.")]
+#[UniqueEntity(fields: ['alt_email'], message: "Le type d'actif existe déjà.")]
+class Supplier
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 120, unique: true)]
+    #[Assert\NotBlank(message: "Le code fournisseur est obligatoire.")]
+    private ?string $code = null;
+
+    #[ORM\Column(length: 200)]
+    #[Assert\NotBlank(message: "Le nom du fournisseur est obligatoire.")]
+    private ?string $name = null;
+
+    #[ORM\Column(length: 120, unique: true)]
+    #[Assert\Email(message: 'L\'adresse "{{ value }}" n\'est pas une adresse email valide.')]
+    private ?string $email = null;
+
+    #[ORM\Column(length: 25, nullable: true)]
+    #[Assert\Regex(
+        pattern: '/^\+?[0-9\s\-]+$/',
+        message: 'Le numéro de téléphone ne doit contenir que des chiffres, des espaces, des tirets et peut commencer par un +.'
+    )]
+    private ?string $phone = null;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $address = null;
+
+    #[ORM\Column(length: 150)]
+    private ?string $contact_name = null;
+
+    #[ORM\Column(length: 120, nullable: true)]
+    #[Assert\Email(message: 'L\'adresse "{{ value }}" n\'est pas une adresse email valide.')]
+    private ?string $alt_email = null;
+
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $alt_contact = null;
+
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private ?bool $status = null;
+
+    #[ORM\ManyToOne(inversedBy: 'suppliers')]
+    private ?User $created_by = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $created_at = null;
+
+    /**
+     * @var Collection<int, Contract>
+     */
+    #[ORM\ManyToMany(targetEntity: Contract::class, mappedBy: 'suppliers')]
+    private Collection $contracts;
+
+    public function __construct()
+    {
+        $this->created_at = new \DateTimeImmutable();
+        $this->contracts = new ArrayCollection();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    public function setCode(string $code): static
+    {
+        $this->code = $code;
+
+        return $this;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): static
+    {
+        $this->email = $email;
+
+        return $this;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $phone): static
+    {
+        $this->phone = $phone;
+
+        return $this;
+    }
+
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
+
+    public function setAddress(?string $address): static
+    {
+        $this->address = $address;
+
+        return $this;
+    }
+
+    public function getContactName(): ?string
+    {
+        return $this->contact_name;
+    }
+
+    public function setContactName(string $contact_name): static
+    {
+        $this->contact_name = $contact_name;
+
+        return $this;
+    }
+
+    public function getAltEmail(): ?string
+    {
+        return $this->alt_email;
+    }
+
+    public function setAltEmail(?string $alt_email): static
+    {
+        $this->alt_email = $alt_email;
+
+        return $this;
+    }
+
+    public function getAltContact(): ?string
+    {
+        return $this->alt_contact;
+    }
+
+    public function setAltContact(string $alt_contact): static
+    {
+        $this->alt_contact = $alt_contact;
+
+        return $this;
+    }
+
+    public function isStatus(): ?bool
+    {
+        return $this->status;
+    }
+
+    public function setStatus(bool $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function getCreatedBy(): ?User
+    {
+        return $this->created_by;
+    }
+
+    public function setCreatedBy(?User $created_by): static
+    {
+        $this->created_by = $created_by;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->created_at;
+    }
+
+    /**
+     * @return Collection<int, Contract>
+     */
+    public function getContracts(): Collection
+    {
+        return $this->contracts;
+    }
+
+    public function addContract(Contract $contract): static
+    {
+        if (!$this->contracts->contains($contract)) {
+            $this->contracts->add($contract);
+            $contract->addSupplier($this);
+        }
+
+        return $this;
+    }
+
+    public function removeContract(Contract $contract): static
+    {
+        if ($this->contracts->removeElement($contract)) {
+            $contract->removeSupplier($this);
+        }
+
+        return $this;
+    }
+}

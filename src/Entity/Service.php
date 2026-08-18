@@ -37,10 +37,17 @@ class Service
     #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'service_id')]
     private Collection $assets;
 
+    /**
+     * @var Collection<int, User>
+     */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'service_id')]
+    private Collection $users;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assets = new ArrayCollection();
+        $this->users = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -113,6 +120,36 @@ class Service
             // set the owning side to null (unless already changed)
             if ($asset->getServiceId() === $this) {
                 $asset->setServiceId(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function getUsers(): Collection
+    {
+        return $this->users;
+    }
+
+    public function addUser(User $user): static
+    {
+        if (!$this->users->contains($user)) {
+            $this->users->add($user);
+            $user->setServiceId($this);
+        }
+
+        return $this;
+    }
+
+    public function removeUser(User $user): static
+    {
+        if ($this->users->removeElement($user)) {
+            // set the owning side to null (unless already changed)
+            if ($user->getServiceId() === $this) {
+                $user->setServiceId(null);
             }
         }
 

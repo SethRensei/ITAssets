@@ -1,0 +1,15 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Création d'un nouveau type d'asset{% endblock %}
+
+{% block body %}
+<turbo-frame id="modal"> 
+    {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'asset_type/_form.html.twig',
+        title: "Ajoutez un nouveau type d'asset",
+        form: form,
+        form_action: path('app_astype_new')
+        }
+    %}
+</turbo-frame>
+{% endblock %}

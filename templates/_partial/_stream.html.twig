@@ -1,0 +1,16 @@
+<turbo-stream action="update" target="modal">
+	<template></template>
+</turbo-stream>
+
+<turbo-stream action="append" target="flash-messages">
+	<template>
+		{% for type, messages in app.flashes %}
+			{% for message in messages %}
+				{{ include('_partial/_flash_message.html.twig', {
+                    'type': type,
+                    'message': message
+                }) }}
+			{% endfor %}
+		{% endfor %}
+	</template>
+</turbo-stream>

@@ -3,6 +3,10 @@
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}IT Asset Management{% endblock %} | IT Asset Management</title>
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="IT Asset Management">
+        <meta name="keywords" content="IT Asset Management, ITAM, Asset Management, Inventory Management">
         <link rel="shortcut icon" href="{{ asset('images/app.ico') }}" type="image/x-icon">
 
 		<link rel="stylesheet" href="{{ asset('sethrensei-ui/sethrensei-ui.min.css') }}">
@@ -18,13 +22,16 @@
         {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
         {% if frankenphp_hot_reload %}
         <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
     <body class="ui-page prose">
         <div class="layout-container">
+            {% include "_partial/layout/sidebar.html.twig" %}
             <div class="layout-main px-4">
+                {% if app.user and app.user.fullname is defined %}
+                    <div class="w-full flex justify-end">Bonjour, {{ app.user.fullname }}</div>
+                {% endif %}
+
                 <div id="flash-messages" class="my-2">
                     {% for type, messages in app.flashes %}
                         {% for message in messages %}
@@ -35,6 +42,7 @@
                         {% endfor %}
                     {% endfor %}
                 </div>
+
                 {% block body %}{% endblock %}
             </div>
         </div>

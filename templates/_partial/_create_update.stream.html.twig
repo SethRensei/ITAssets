@@ -1,0 +1,13 @@
+<turbo-stream action="replace" target="row-{{ item.id }}">
+	<template>
+		{% include row_path ~ '/_row.html.twig' with {item: item} %}
+	</template>
+</turbo-stream>
+
+<turbo-stream action="prepend" target="table_list">
+    <template>
+        {% include row_path ~ '/_row.html.twig' with {item: item} %}
+    </template>
+</turbo-stream>
+
+{{ include('_partial/_stream.html.twig') }}

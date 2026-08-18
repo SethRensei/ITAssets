@@ -74,6 +74,21 @@ class User implements UserInterface
     #[ORM\OneToMany(targetEntity: Service::class, mappedBy: 'created_by')]
     private Collection $services;
 
+    /**
+     * @var Collection<int, Supplier>
+     */
+    #[ORM\OneToMany(targetEntity: Supplier::class, mappedBy: 'created_by')]
+    private Collection $suppliers;
+
+    #[ORM\ManyToOne(inversedBy: 'users')]
+    private ?Service $service_id = null;
+
+    /**
+     * @var Collection<int, Contract>
+     */
+    #[ORM\OneToMany(targetEntity: Contract::class, mappedBy: 'created_by')]
+    private Collection $contracts;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
@@ -82,6 +97,8 @@ class User implements UserInterface
         $this->statuses = new ArrayCollection();
         $this->assets = new ArrayCollection();
         $this->services = new ArrayCollection();
+        $this->suppliers = new ArrayCollection();
+        $this->contracts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -324,6 +341,78 @@ class User implements UserInterface
             // set the owning side to null (unless already changed)
             if ($service->getCreatedBy() === $this) {
                 $service->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Supplier>
+     */
+    public function getSuppliers(): Collection
+    {
+        return $this->suppliers;
+    }
+
+    public function addSupplier(Supplier $supplier): static
+    {
+        if (!$this->suppliers->contains($supplier)) {
+            $this->suppliers->add($supplier);
+            $supplier->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSupplier(Supplier $supplier): static
+    {
+        if ($this->suppliers->removeElement($supplier)) {
+            // set the owning side to null (unless already changed)
+            if ($supplier->getCreatedBy() === $this) {
+                $supplier->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getServiceId(): ?Service
+    {
+        return $this->service_id;
+    }
+
+    public function setServiceId(?Service $service_id): static
+    {
+        $this->service_id = $service_id;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Contract>
+     */
+    public function getContracts(): Collection
+    {
+        return $this->contracts;
+    }
+
+    public function addContract(Contract $contract): static
+    {
+        if (!$this->contracts->contains($contract)) {
+            $this->contracts->add($contract);
+            $contract->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeContract(Contract $contract): static
+    {
+        if ($this->contracts->removeElement($contract)) {
+            // set the owning side to null (unless already changed)
+            if ($contract->getCreatedBy() === $this) {
+                $contract->setCreatedBy(null);
             }
         }
 

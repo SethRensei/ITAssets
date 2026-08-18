@@ -1,0 +1,29 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Types d'asset{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Types d'asset</h2>
+        <a class="btn btn-primary" href="{{ path('app_astype_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouveau type</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="asset_type_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Date de création</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for asset_type in asset_types %}
+            {{ include ("asset_type/_row.html.twig", {
+                'item': asset_type
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

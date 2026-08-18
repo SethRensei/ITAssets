@@ -1,0 +1,16 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Edit AssetType{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'asset_type/_form.html.twig',
+            title: "Modification du type d'asset " ~ item.name,
+            form: form,
+            form_action: path('app_astype_edit', { 'id': item.id }),
+            button_label: 'Modifier'
+            }
+        %}
+</turbo-frame>
+{% endblock %}
