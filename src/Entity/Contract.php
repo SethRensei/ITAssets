@@ -50,6 +50,7 @@ class Contract
     private ?string $cost_center = null;
 
     #[ORM\ManyToOne(inversedBy: 'contracts')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     /**

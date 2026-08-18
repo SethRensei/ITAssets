@@ -57,6 +57,7 @@ class Supplier
     private ?bool $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'suppliers')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     #[ORM\Column(nullable: true)]

@@ -32,6 +32,7 @@ class Model
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'models')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     /**

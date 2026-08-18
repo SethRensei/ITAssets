@@ -27,6 +27,7 @@ class Status
     private ?string $description = null;
 
     #[ORM\ManyToOne(inversedBy: 'statuses')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     #[ORM\Column(nullable: true)]

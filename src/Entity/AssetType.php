@@ -30,6 +30,7 @@ class AssetType
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'asset_types')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     /**

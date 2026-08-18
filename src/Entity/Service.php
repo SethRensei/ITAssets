@@ -29,6 +29,7 @@ class Service
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'services')]
+    #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     /**
