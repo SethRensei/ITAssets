@@ -1,0 +1,29 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Listing de marques{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Marques</h2>
+        <a class="btn btn-primary" href="{{ path('app_brand_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouvelle marque</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="brands_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Date de création</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for brand in brands %}
+            {{ include ("brand/_row.html.twig", {
+                'item': brand
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

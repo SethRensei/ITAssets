@@ -157,7 +157,9 @@ class User implements UserInterface
      */
     public function setRoles(array $roles): static
     {
-        $this->roles = $roles;
+        $cleanup = array_filter($roles);
+
+        $this->roles = array_values(array_unique($cleanup));
 
         return $this;
     }

@@ -1,0 +1,40 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'supplier',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.code }) }}
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
+</div>
+
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.email }) }}
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.phone }) }}
+</div>
+
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.address }) }}
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.contact_name }) }}
+</div>
+
+<div class="col-12 col-md-4 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.alt_email }) }}
+</div>
+<div class="col-12 col-md-4 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.alt_contact }) }}
+</div>
+<div class="col-12 col-md-4 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.status }) }}
+</div>
+
+{{ form_end(form) }}

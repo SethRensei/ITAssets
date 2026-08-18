@@ -1,0 +1,15 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Modification d'un fournisseur{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'supplier/_form.html.twig',
+            title: "Modification du fournisseur " ~ item.name,
+            form: form,
+            form_action: path('app_supplier_edit', { 'id': item.id }),
+            button_label: 'Modifier'
+            } %}
+    </turbo-frame>
+{% endblock %}

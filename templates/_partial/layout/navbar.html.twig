@@ -8,11 +8,11 @@
 	<div class="navbar-container">
 		<nav class="navbar-nav">
 			<a href="{{ path('app_models') }}" class="navbar-item {{ app.current_route in ['app_models', 'app_model_new', 'app_model_edit'] ? 'active' : ''}}">🎨Modèles</a>
-			{# <a href="{{ path('app_brands') }}" class="navbar-item {{ app.current_route in ['app_brands', 'app_brand_new', 'app_brand_edit'] ? 'active' : ''}}">📋Marque</a> #}
+			<a href="{{ path('app_brands') }}" class="navbar-item {{ app.current_route in ['app_brands', 'app_brand_new', 'app_brand_edit'] ? 'active' : ''}}">📋Marque</a>
 			<a href="{{ path('app_astypes') }}" class="navbar-item {{ app.current_route in ['app_astypes', 'app_astype_new', 'app_astype_edit'] ? 'active' : ''}}">🏷️Type</a>
 			{# <a href="{{ path('app_movetypes') }}" class="navbar-item {{ app.current_route in ['app_movetypes', 'app_movetype_new', 'app_movetype_edit'] ? 'active' : ''}}">Mouvement</a>
 			<a href="{{ path('app_status') }}" class="navbar-item {{ app.current_route in ['app_status', 'app_status_new', 'app_status_edit'] ? 'active' : ''}}">Status</a> #}
-			{# <a href="{{ path('app_suppliers') }}" class="navbar-item {{ app.current_route in ['app_suppliers', 'app_supplier_new', 'app_supplier_edit'] ? 'active' : ''}}">🤝Fournisseur</a> #}
+			<a href="{{ path('app_suppliers') }}" class="navbar-item {{ app.current_route in ['app_suppliers', 'app_supplier_new', 'app_supplier_edit'] ? 'active' : ''}}">🤝Fournisseur</a>
             {# <a href="{{ path('app_profil_user') }}" class="navbar-item {{ app.current_route in ['app_profil_user', 'app_profil_user_new', 'app_profil_user_edit'] ? 'active' : ''}}">🤝Profil utilisateur (Bundle)</a> #}
         </nav>
 

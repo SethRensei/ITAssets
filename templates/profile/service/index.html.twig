@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Service index{% endblock %}
+
+{% block body %}
+    {% include "_partial/layout/navbar_profil.html.twig" %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Services</h2>
+        <a class="btn btn-primary" href="{{ path('app_service_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouveau service</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="service_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Acronym</th>
+                <th>Date de création</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for service in services %}
+            {{ include ("profile/service/_row.html.twig", {
+                'item': service
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

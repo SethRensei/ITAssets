@@ -1,0 +1,48 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'user',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.username }) }}
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.fullname }) }}
+</div>
+
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ form_label(form.roles) }}
+    {% set current = form.roles.vars.value %}
+    <div class="ui-select" id="roles"
+        data-search="true"
+        data-placeholder="{{ form.roles.vars.placeholder|default('Sélectionner...')|trans }}"
+        data-multiple="true"
+        data-array-format="php"
+    >
+        <input type="hidden" name="{{ field_name(form.roles) }}" {% if current is not empty %}value="{{ current|json_encode }}"{% endif %}>
+        <div class="ui-select-dropdown">
+            <div class="ui-select-options">
+                {% for label, value in field_choices(form.roles) %}
+                    <div class="ui-option" data-value="{{ value }}" {% if value in current or value == current %}data-selected="true"{% endif %}>
+                        <span class="ui-option-label">{{ label|trans }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.tag }) }}
+</div>
+
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.service_id }) }}
+</div>
+<div class="col-12 col-md-6 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.status }) }}
+</div>
+
+{{ form_end(form) }}

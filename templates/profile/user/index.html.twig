@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}User index{% endblock %}
+
+{% block body %}
+    {% include "_partial/layout/navbar_profil.html.twig" %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Utilisateurs</h2>
+        <a class="btn btn-primary" href="{{ path('app_user_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouvel utilisateur</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="user_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Fullname</th>
+                <th>Roles</th>
+                <th>Tag</th>
+                <th>Status</th>
+                <th>Date de création</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for user in users %}
+            {{ include ("profile/user/_row.html.twig", {
+                'item': user
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

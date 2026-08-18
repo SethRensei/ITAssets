@@ -1,0 +1,15 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Création d'un nouveau service{% endblock %}
+
+{% block body %}
+<turbo-frame id="modal"> 
+    {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'profile/service/_form.html.twig',
+        title: "Ajoutez un nouveau service",
+        form: form,
+        form_action: path('app_service_new')
+        }
+    %}
+</turbo-frame>
+{% endblock %}

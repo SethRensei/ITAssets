@@ -1,0 +1,14 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Création d'un nouveau fournisseur{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'supplier/_form.html.twig',
+        title: "Ajoutez un nouveau fournisseur",
+        form: form,
+        form_action: path('app_supplier_new')
+        } %}
+    </turbo-frame>
+{% endblock %}

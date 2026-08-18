@@ -19,7 +19,7 @@ final class ModelController extends AbstractController
     public function index(ModelRepository $modelRepository): Response
     {
         return $this->render('model/index.html.twig', [
-            'models' => $modelRepository->findAll(),
+            'models' => $modelRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
 

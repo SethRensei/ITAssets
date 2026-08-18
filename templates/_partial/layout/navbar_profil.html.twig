@@ -1,0 +1,18 @@
+<header class="navbar navbar-sticky navbar-floating">
+	<div class="navbar-container">
+		<nav class="navbar-nav">
+			<a href="{{ path('app_users') }}" class="navbar-item {{ app.current_route in ['app_users', 'app_user_new', 'app_user_edit'] ? 'active' : ''}}">
+				🏢👥Users
+			</a>
+			<a href="{{ path('app_services') }}" class="navbar-item {{ app.current_route in ['app_services', 'app_service_new', 'app_service_edit'] ? 'active' : ''}}">
+				🏢Services IT
+			</a>
+		</nav>
+
+		<div class="navbar-actions">
+			<button class="navbar-toggle">
+				<i class="fas fa-bars fs-3"></i>
+			</button>
+		</div>
+	</div>
+</header>

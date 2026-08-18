@@ -1,0 +1,36 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Listing de fournisseurs{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Fournisseurs</h2>
+        <a class="btn btn-primary" href="{{ path('app_supplier_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouveau fournisseur</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="suppliers_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Adresse</th>
+                <th>Nom du contact</th>
+                <th>Email alternatif</th>
+                <th>Contact alternatif</th>
+                <th>Status</th>
+                <th>Date de création</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+            {% for supplier in suppliers %}
+                {{ include ("supplier/_row.html.twig", {
+                    'item': supplier
+                }) }}
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

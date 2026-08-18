@@ -1,0 +1,17 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'service',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
+</div>
+<div class="col-12 mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.acronym }) }}
+</div>
+{{ form_end(form) }}
+
+

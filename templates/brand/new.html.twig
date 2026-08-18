@@ -1,0 +1,14 @@
+{% extends '_partial/layout/base.html.twig' %}
+
+{% block title %}Création d'une nouvelle marque{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'brand/_form.html.twig',
+        title: "Ajoutez une nouvelle marque",
+        form: form,
+        form_action: path('app_brand_new')
+        } %}
+    </turbo-frame>
+{% endblock %}

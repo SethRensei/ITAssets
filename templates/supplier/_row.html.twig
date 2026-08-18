@@ -1,0 +1,15 @@
+<tr id="row-{{ item.id }}">
+    <td>{{ item.code }}</td>
+    <td>{{ item.name }}</td>
+    <td>{{ item.email }}</td>
+    <td>{{ item.phone }}</td>
+    <td>{{ item.address }}</td>
+    <td>{{ item.contactName }}</td>
+    <td>{{ item.altEmail }}</td>
+    <td>{{ item.altContact }}</td>
+    <td>{{ item.status ? 'Actif' : 'Inactif' }}</td>
+    <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+    <td>
+        <a href="{{ path('app_supplier_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
+    </td>
+</tr>

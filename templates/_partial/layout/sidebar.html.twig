@@ -16,7 +16,7 @@
     ]
 %}
 
-{% set profil_routes = ['app_user_index', 'app_user_new', 'app_user_edit']%}
+{% set profil_routes = ['app_users', 'app_user_new', 'app_user_edit', 'app_services', 'app_service_new', 'app_service_edit']%}
 
 {% set sim_module = ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete',
     'app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',
@@ -46,16 +46,18 @@
     'app_printer_statistics_delete', 'app_printer_statistics_show'
 ]%}
 #}
-{% set setting_routes = catalog_routes %}
+{# 2. Fusion des deux tableaux dans setting_routes #}
+{% set setting_routes = catalog_routes|merge(profil_routes) %}
 
-{% set is_catalog = app.current_route in catalog_routes ? 'active' : '' %}
 {% set is_asset_module = app.current_route in asset_module ? 'active' : '' %}
-{% set is_setting = app.current_route in setting_routes ? 'active' : '' %}
-{% set is_profil = app.current_route in profil_routes ? 'active' : '' %}
 {% set is_techinal = app.current_route in technical ? 'active' : '' %}
 {% set is_sim_module = app.current_route in sim_module ? 'active' : '' %}
 {# {% set is_impression_module = app.current_route in impression_module ? 'active' : '' %}#}
 
+
+{% set is_catalog = app.current_route in catalog_routes ? 'bg-primary-500' : '' %}
+{% set is_profil = app.current_route in profil_routes ? 'bg-primary-500' : '' %}
+{% set is_setting = app.current_route in setting_routes ? 'active' : '' %}
 
 {% set is_assignment = app.current_route in ['app_assignments', 'app_assignment_new', 'app_assignment_edit'] ? 'bg-primary-500' : '' %}
 {% set is_asset = app.current_route in ['app_assets', 'app_asset_new', 'app_asset_edit'] ? 'bg-primary-500' : '' %}
@@ -123,6 +125,9 @@
                     <div class="dropdown-menu">
                         <a href="{{ path('app_models') }}" class="dropdown-item {{ is_catalog }}">
                             📚Catalogue
+                        </a>
+                        <a href="{{ path('app_users') }}" class="dropdown-item {{ is_profil }}">
+                           <i class="fas fa-id-card"></i> Profil
                         </a>
                     </div>
                 </div>
