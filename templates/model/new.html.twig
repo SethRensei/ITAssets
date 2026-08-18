@@ -1,11 +1,14 @@
-{% extends 'base.html.twig' %}
+{% extends '_partial/layout/base.html.twig' %}
 
-{% block title %}New Model{% endblock %}
+{% block title %}Création d'un nouveau modèle{% endblock %}
 
 {% block body %}
-    <h1>Create new Model</h1>
-
-    {{ include('model/_form.html.twig') }}
-
-    <a href="{{ path('app_models') }}">back to list</a>
+<turbo-frame id="modal">
+    {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'model/_form.html.twig',
+        title: "Ajoutez un nouveau modèle",
+        form: form,
+        form_action: path('app_model_new')
+        } %}
+</turbo-frame>
 {% endblock %}

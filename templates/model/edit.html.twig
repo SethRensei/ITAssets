@@ -1,13 +1,16 @@
-{% extends 'base.html.twig' %}
+{% extends '_partial/layout/base.html.twig' %}
 
-{% block title %}Edit Model{% endblock %}
+{% block title %}Modification du modèle{% endblock %}
 
 {% block body %}
-    <h1>Edit Model</h1>
-
-    {{ include('model/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_models') }}">back to list</a>
-
-    {{ include('model/_delete_form.html.twig') }}
+<turbo-frame id="modal">
+    {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'model/_form.html.twig',
+        title: "Modification du modèle " ~ item.name,
+        form: form,
+        form_action: path('app_model_edit', { 'id': item.id }),
+        button_label: 'Modifier'
+        }
+    %}
+</turbo-frame>
 {% endblock %}

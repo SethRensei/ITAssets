@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Se connecter à ICT Assignment{% endblock %}
+
+{% block body %}
+    <div class="modal modal-lg show shadow-md">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h2 text-destructive-500">Connexion impossible !</h2>
+            </div>
+            <div class="modal-body">
+                <p class="text-base mb-4 font-medium">
+                    Votre profil utilisateur n'est pas configuré pour accéder à cette plateforme.
+                </p>
+                <p class="text-sm text-muted mb-3">
+                    Pour obtenir vos habilitations, veuillez solliciter l'approbation de l'une des entités suivantes :
+                </p>
+                <ul class="list-disc pl-5 space-y-2 text-sm text-foreground">
+                    <li><strong>Chef de DEIT</strong> — Pour la demande d'accès.</li>
+                    <li><strong>Chef dU SITO</strong> — Pour la demande d'accès suivant votre service.</li>
+                    <li><strong>Chef de TLC</strong> — Pour la demande d'accès suivant votre service.</li>
+                    <li><strong>Chef du SE3D</strong> — Pour la validation de votre affectation.</li>
+                    <li><strong>Responsable de l'Application</strong> — Pour l'attribution du rôle de sécurité requis.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -10,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\UX\Turbo\TurboBundle;
 
 #[Route('/model')]
 final class ModelController extends AbstractController
@@ -30,23 +31,28 @@ final class ModelController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $model->setCreatedBy($this->getUser());
             $entityManager->persist($model);
             $entityManager->flush();
+
+            $this->addFlash('success', "Vous avez ajouté un modèle : " . $model->getName());
+
+            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                $response = $this->render('_partial/_create_update.stream.html.twig', [
+                    'item' => $model,
+                    'row_path' => 'model'
+                ]);
+                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                return $response;
+            }
 
             return $this->redirectToRoute('app_models', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('model/new.html.twig', [
-            'model' => $model,
+            'item' => $model,
             'form' => $form,
-        ]);
-    }
-
-    #[Route('/{id}', name: 'app_model_show', methods: ['GET'])]
-    public function show(Model $model): Response
-    {
-        return $this->render('model/show.html.twig', [
-            'model' => $model,
         ]);
     }
 
@@ -59,11 +65,23 @@ final class ModelController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', "Vous avez modifié le modèle : " . $model->getName());
+
+            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                $response = $this->render('_partial/_create_update.stream.html.twig', [
+                    'item' => $model,
+                    'row_path' => 'model'
+                ]);
+                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                return $response;
+            }
+
             return $this->redirectToRoute('app_models', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('model/edit.html.twig', [
-            'model' => $model,
+            'item' => $model,
             'form' => $form,
         ]);
     }

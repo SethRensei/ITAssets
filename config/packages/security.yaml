@@ -19,6 +19,22 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # form_login:
+            #     login_path: app_login
+            #     check_path: app_login
+            #     enable_csrf: true
+
+            #Active l'écoute de la variable système REMOTE_USER
+            remote_user:
+                user: 'REMOTE_USER'
+
+            # Si l'utilisateur n'est pas connecté, il est renvoyé vers 'app_login'
+            entry_point: App\Security\WindowsAuthEntryPoint
+
+            logout:
+                path: app_logout
+                # where to redirect after logout
+                # target: app_any_route
 
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
@@ -28,8 +44,12 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        # Permettre à TOUT LE MONDE d'accéder à la page de login
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/access-denied, roles: PUBLIC_ACCESS }
+          
+        # Bloquer tout le reste de l'application
+        - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:
