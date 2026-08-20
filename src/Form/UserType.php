@@ -66,7 +66,7 @@ class UserType extends AbstractType
                     'class' => 'form-select'
                 ]
             ])
-            ->add('service_id', EntityType::class, [
+            ->add('service', EntityType::class, [
                 'class' => Service::class,
                 'required' => false,
                 'choice_label' => 'name',

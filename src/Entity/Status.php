@@ -11,7 +11,8 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: StatusRepository::class)]
-#[UniqueEntity(fields: ['name'], message: "Ce statut existe déjà.")]
+// #[UniqueEntity(fields: ['name'], message: "Ce statut existe déjà.")]
+#[UniqueEntity(fields: ['code'], message: "Ce code de statut existe déjà.")]
 class Status
 {
     #[ORM\Id]
@@ -19,8 +20,12 @@ class Status
     #[ORM\Column]
     private ?int $id = null;
 
+    #[ORM\Column(length: 8, unique: true)]
+    #[Assert\NotBlank(message: "Le code du statut est obligatoire.")]
+    private ?string $code = null;
+
     #[ORM\Column(length: 50)]
-    #[Assert\NotBlank(message: "Le libelle du statut est obligatoire.")]
+    #[Assert\NotBlank(message: "Le libellé du statut est obligatoire.")]
     private ?string $label = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -36,18 +41,37 @@ class Status
     /**
      * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'status_id', orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'status', orphanRemoval: true)]
     private Collection $assets;
+
+    /**
+     * @var Collection<int, SimCard>
+     */
+    #[ORM\OneToMany(targetEntity: SimCard::class, mappedBy: 'status')]
+    private Collection $simCards;
 
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assets = new ArrayCollection();
+        $this->simCards = new ArrayCollection();
     }
 
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    public function setCode(string $code): static
+    {
+        $this->code = $code;
+
+        return $this;
     }
 
     public function getLabel(): ?string
@@ -115,6 +139,36 @@ class Status
             // set the owning side to null (unless already changed)
             if ($asset->getStatusId() === $this) {
                 $asset->setStatusId(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimCard>
+     */
+    public function getSimCards(): Collection
+    {
+        return $this->simCards;
+    }
+
+    public function addSimCard(SimCard $simCard): static
+    {
+        if (!$this->simCards->contains($simCard)) {
+            $this->simCards->add($simCard);
+            $simCard->setStatus($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimCard(SimCard $simCard): static
+    {
+        if ($this->simCards->removeElement($simCard)) {
+            // set the owning side to null (unless already changed)
+            if ($simCard->getStatus() === $this) {
+                $simCard->setStatus(null);
             }
         }
 

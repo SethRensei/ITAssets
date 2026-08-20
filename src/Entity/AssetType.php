@@ -36,7 +36,7 @@ class AssetType
     /**
      * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'assetType_id')]
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'assetType')]
     private Collection $assets;
 
     public function __construct()
@@ -103,7 +103,7 @@ class AssetType
     {
         if (!$this->assets->contains($asset)) {
             $this->assets->add($asset);
-            $asset->setAssetTypeId($this);
+            $asset->setAssetType($this);
         }
 
         return $this;
@@ -113,8 +113,8 @@ class AssetType
     {
         if ($this->assets->removeElement($asset)) {
             // set the owning side to null (unless already changed)
-            if ($asset->getAssetTypeId() === $this) {
-                $asset->setAssetTypeId(null);
+            if ($asset->getAssetType() === $this) {
+                $asset->setAssetType(null);
             }
         }
 

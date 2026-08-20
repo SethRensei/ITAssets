@@ -81,13 +81,31 @@ class User implements UserInterface
     private Collection $suppliers;
 
     #[ORM\ManyToOne(inversedBy: 'users')]
-    private ?Service $service_id = null;
+    private ?Service $service = null;
 
     /**
      * @var Collection<int, Contract>
      */
     #[ORM\OneToMany(targetEntity: Contract::class, mappedBy: 'created_by')]
     private Collection $contracts;
+
+    /**
+     * @var Collection<int, SimCard>
+     */
+    #[ORM\OneToMany(targetEntity: SimCard::class, mappedBy: 'created_by')]
+    private Collection $simCards;
+
+    /**
+     * @var Collection<int, OfferType>
+     */
+    #[ORM\OneToMany(targetEntity: OfferType::class, mappedBy: 'created_by')]
+    private Collection $offerTypes;
+
+    /**
+     * @var Collection<int, Package>
+     */
+    #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'created_by')]
+    private Collection $packages;
 
     public function __construct()
     {
@@ -99,6 +117,9 @@ class User implements UserInterface
         $this->services = new ArrayCollection();
         $this->suppliers = new ArrayCollection();
         $this->contracts = new ArrayCollection();
+        $this->simCards = new ArrayCollection();
+        $this->offerTypes = new ArrayCollection();
+        $this->packages = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -379,14 +400,14 @@ class User implements UserInterface
         return $this;
     }
 
-    public function getServiceId(): ?Service
+    public function getService(): ?Service
     {
-        return $this->service_id;
+        return $this->service;
     }
 
-    public function setServiceId(?Service $service_id): static
+    public function setService(?Service $service): static
     {
-        $this->service_id = $service_id;
+        $this->service = $service;
 
         return $this;
     }
@@ -415,6 +436,96 @@ class User implements UserInterface
             // set the owning side to null (unless already changed)
             if ($contract->getCreatedBy() === $this) {
                 $contract->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimCard>
+     */
+    public function getSimCards(): Collection
+    {
+        return $this->simCards;
+    }
+
+    public function addSimCard(SimCard $simCard): static
+    {
+        if (!$this->simCards->contains($simCard)) {
+            $this->simCards->add($simCard);
+            $simCard->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimCard(SimCard $simCard): static
+    {
+        if ($this->simCards->removeElement($simCard)) {
+            // set the owning side to null (unless already changed)
+            if ($simCard->getCreatedBy() === $this) {
+                $simCard->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, OfferType>
+     */
+    public function getOfferTypes(): Collection
+    {
+        return $this->offerTypes;
+    }
+
+    public function addOfferType(OfferType $offerType): static
+    {
+        if (!$this->offerTypes->contains($offerType)) {
+            $this->offerTypes->add($offerType);
+            $offerType->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeOfferType(OfferType $offerType): static
+    {
+        if ($this->offerTypes->removeElement($offerType)) {
+            // set the owning side to null (unless already changed)
+            if ($offerType->getCreatedBy() === $this) {
+                $offerType->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Package>
+     */
+    public function getPackages(): Collection
+    {
+        return $this->packages;
+    }
+
+    public function addPackage(Package $package): static
+    {
+        if (!$this->packages->contains($package)) {
+            $this->packages->add($package);
+            $package->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removePackage(Package $package): static
+    {
+        if ($this->packages->removeElement($package)) {
+            // set the owning side to null (unless already changed)
+            if ($package->getCreatedBy() === $this) {
+                $package->setCreatedBy(null);
             }
         }
 

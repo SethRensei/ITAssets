@@ -41,13 +41,13 @@ class Asset
     #[ORM\ManyToOne(inversedBy: 'assets')]
     #[ORM\JoinColumn(nullable: false)]
     #[Assert\NotBlank(message: "Le statut de l'asset est obligatoire.")]
-    private ?Status $status_id = null;
+    private ?Status $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
-    private ?Model $model_id = null;
+    private ?Model $model = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
-    private ?AssetType $assetType_id = null;
+    private ?AssetType $assetType = null;
 
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $location = null;
@@ -60,7 +60,7 @@ class Asset
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
-    private ?Service $service_id = null;
+    private ?Service $service = null;
 
     public function __construct()
     {
@@ -134,36 +134,36 @@ class Asset
 
     public function getStatusId(): ?Status
     {
-        return $this->status_id;
+        return $this->status;
     }
 
-    public function setStatusId(?Status $status_id): static
+    public function setStatusId(?Status $status): static
     {
-        $this->status_id = $status_id;
+        $this->status = $status;
 
         return $this;
     }
 
-    public function getModelId(): ?Model
+    public function getModel(): ?Model
     {
-        return $this->model_id;
+        return $this->model;
     }
 
-    public function setModelId(?Model $model_id): static
+    public function setModel(?Model $model): static
     {
-        $this->model_id = $model_id;
+        $this->model = $model;
 
         return $this;
     }
 
-    public function getAssetTypeId(): ?AssetType
+    public function getAssetType(): ?AssetType
     {
-        return $this->assetType_id;
+        return $this->assetType;
     }
 
-    public function setAssetTypeId(?AssetType $assetType_id): static
+    public function setAssetType(?AssetType $assetType): static
     {
-        $this->assetType_id = $assetType_id;
+        $this->assetType = $assetType;
 
         return $this;
     }
@@ -197,14 +197,14 @@ class Asset
         return $this->created_at;
     }
 
-    public function getServiceId(): ?Service
+    public function getService(): ?Service
     {
-        return $this->service_id;
+        return $this->service;
     }
 
-    public function setServiceId(?Service $service_id): static
+    public function setService(?Service $service): static
     {
-        $this->service_id = $service_id;
+        $this->service = $service;
 
         return $this;
     }
