@@ -26,7 +26,7 @@ class Model
 
     #[ORM\ManyToOne(inversedBy: 'models')]
     #[ORM\JoinColumn(nullable: false)]
-    private ?Brand $brand_id = null;
+    private ?Brand $brand = null;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $created_at = null;
@@ -78,12 +78,12 @@ class Model
 
     public function getBrandId(): ?Brand
     {
-        return $this->brand_id;
+        return $this->brand;
     }
 
-    public function setBrandId(?Brand $brand_id): static
+    public function setBrandId(?Brand $brand): static
     {
-        $this->brand_id = $brand_id;
+        $this->brand = $brand;
 
         return $this;
     }

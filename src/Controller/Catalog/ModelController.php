@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller;
+namespace App\Controller\Catalog;
 
 use App\Entity\Model;
 use App\Form\ModelType;
@@ -18,7 +18,7 @@ final class ModelController extends AbstractController
     #[Route(name: 'app_models', methods: ['GET'])]
     public function index(ModelRepository $modelRepository): Response
     {
-        return $this->render('model/index.html.twig', [
+        return $this->render('catalog/model/index.html.twig', [
             'models' => $modelRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
@@ -40,7 +40,7 @@ final class ModelController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $model,
-                    'row_path' => 'model'
+                    'row_path' => 'catalog/model'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -50,7 +50,7 @@ final class ModelController extends AbstractController
             return $this->redirectToRoute('app_models', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('model/new.html.twig', [
+        return $this->render('catalog/model/new.html.twig', [
             'item' => $model,
             'form' => $form,
         ]);
@@ -70,7 +70,7 @@ final class ModelController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $model,
-                    'row_path' => 'model'
+                    'row_path' => 'catalog/model'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -80,7 +80,7 @@ final class ModelController extends AbstractController
             return $this->redirectToRoute('app_models', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('model/edit.html.twig', [
+        return $this->render('catalog/model/edit.html.twig', [
             'item' => $model,
             'form' => $form,
         ]);

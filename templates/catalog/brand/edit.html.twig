@@ -5,7 +5,7 @@
 {% block body %}
     <turbo-frame id="modal">
         {% include '_partial/_modal_panel.html.twig' with {
-            form_template: 'brand/_form.html.twig',
+            form_template: 'catalog/brand/_form.html.twig',
             title: "Modification de la marque " ~ item.name,
             form: form,
             form_action: path('app_brand_edit', { 'id': item.id }),

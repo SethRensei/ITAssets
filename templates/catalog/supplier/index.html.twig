@@ -27,7 +27,7 @@
         </thead>
         <tbody id="table_list">
             {% for supplier in suppliers %}
-                {{ include ("supplier/_row.html.twig", {
+                {{ include ("catalog/supplier/_row.html.twig", {
                     'item': supplier
                 }) }}
             {% endfor %}

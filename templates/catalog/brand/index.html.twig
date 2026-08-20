@@ -20,7 +20,7 @@
         </thead>
         <tbody id="table_list">
         {% for brand in brands %}
-            {{ include ("brand/_row.html.twig", {
+            {{ include ("catalog/brand/_row.html.twig", {
                 'item': brand
             }) }}
         {% endfor %}

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller;
+namespace App\Controller\Catalog;
 
 use App\Entity\AssetType;
 use App\Form\AssetKindType;
@@ -18,7 +18,7 @@ final class AssetTypeController extends AbstractController
     #[Route(name: 'app_astypes', methods: ['GET'])]
     public function index(AssetTypeRepository $assetTypeRepository): Response
     {
-        return $this->render('asset_type/index.html.twig', [
+        return $this->render('catalog/asset_type/index.html.twig', [
             'asset_types' => $assetTypeRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
@@ -40,7 +40,7 @@ final class AssetTypeController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $assetType,
-                    'row_path' => 'asset_type'
+                    'row_path' => 'catalog/asset_type'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -50,7 +50,7 @@ final class AssetTypeController extends AbstractController
             return $this->redirectToRoute('app_astypes', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('asset_type/new.html.twig', [
+        return $this->render('catalog/asset_type/new.html.twig', [
             'item' => $assetType,
             'form' => $form,
         ]);
@@ -70,7 +70,7 @@ final class AssetTypeController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $assetType,
-                    'row_path' => 'asset_type'
+                    'row_path' => 'catalo/asset_type'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -80,7 +80,7 @@ final class AssetTypeController extends AbstractController
             return $this->redirectToRoute('app_astypes', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('asset_type/edit.html.twig', [
+        return $this->render('catalog/asset_type/edit.html.twig', [
             'item' => $assetType,
             'form' => $form,
         ]);

@@ -33,7 +33,7 @@ class ModelType extends AbstractType
                     'placeholder' => 'Entrez la description du modèle',
                 ],
             ])
-            ->add('brand_id', EntityType::class, [
+            ->add('brand', EntityType::class, [
                 'class' => Brand::class,
                 'required' => false,
                 'choice_label' => 'name',

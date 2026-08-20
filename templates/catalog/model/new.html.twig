@@ -5,7 +5,7 @@
 {% block body %}
 <turbo-frame id="modal">
     {% include '_partial/_modal_panel.html.twig' with {
-        form_template: 'model/_form.html.twig',
+        form_template: 'catalog/model/_form.html.twig',
         title: "Ajoutez un nouveau modèle",
         form: form,
         form_action: path('app_model_new')

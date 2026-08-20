@@ -20,7 +20,7 @@
         </thead>
         <tbody id="table_list">
         {% for asset_type in asset_types %}
-            {{ include ("asset_type/_row.html.twig", {
+            {{ include ("catalog/asset_type/_row.html.twig", {
                 'item': asset_type
             }) }}
         {% endfor %}

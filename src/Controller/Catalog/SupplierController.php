@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller;
+namespace App\Controller\Catalog;
 
 use App\Entity\Supplier;
 use App\Form\SupplierType;
@@ -18,7 +18,7 @@ final class SupplierController extends AbstractController
     #[Route(name: 'app_suppliers', methods: ['GET'])]
     public function index(SupplierRepository $supplierRepository): Response
     {
-        return $this->render('supplier/index.html.twig', [
+        return $this->render('catalog/supplier/index.html.twig', [
             'suppliers' => $supplierRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
@@ -40,7 +40,7 @@ final class SupplierController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $supplier,
-                    'row_path' => 'supplier'
+                    'row_path' => 'catalog/supplier'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -50,7 +50,7 @@ final class SupplierController extends AbstractController
             return $this->redirectToRoute('app_suppliers', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('supplier/new.html.twig', [
+        return $this->render('catalog/supplier/new.html.twig', [
             'item' => $supplier,
             'form' => $form,
         ]);
@@ -59,7 +59,7 @@ final class SupplierController extends AbstractController
     #[Route('/{id}', name: 'app_supplier_show', methods: ['GET'])]
     public function show(Supplier $supplier): Response
     {
-        return $this->render('supplier/show.html.twig', [
+        return $this->render('catalog/supplier/show.html.twig', [
             'supplier' => $supplier,
         ]);
     }
@@ -78,7 +78,7 @@ final class SupplierController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $supplier,
-                    'row_path' => 'supplier'
+                    'row_path' => 'catalog/supplier'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 
@@ -88,7 +88,7 @@ final class SupplierController extends AbstractController
             return $this->redirectToRoute('app_suppliers', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('supplier/edit.html.twig', [
+        return $this->render('catalog/supplier/edit.html.twig', [
             'supplier' => $supplier,
             'form' => $form,
         ]);

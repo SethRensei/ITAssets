@@ -30,13 +30,15 @@ class Supplier
     private ?string $name = null;
 
     #[ORM\Column(length: 120, unique: true)]
+    #[Assert\NotBlank(message: "L'e-mail du fournisseur est obligatoire.")]
     #[Assert\Email(message: 'L\'adresse "{{ value }}" n\'est pas une adresse email valide.')]
     private ?string $email = null;
 
     #[ORM\Column(length: 25, nullable: true)]
+    #[Assert\NotBlank(message: "Le N° téléphone du fournisseur est obligatoire.")]
     #[Assert\Regex(
-        pattern: '/^\+?[0-9\s\-]+$/',
-        message: 'Le numéro de téléphone ne doit contenir que des chiffres, des espaces, des tirets et peut commencer par un +.'
+        pattern: '/^\+?(?=[0-9 ]{9,20}$)(?:[0-9]+(?: [0-9]+)*)$/',
+        message: 'Format invalide. Le numéro de téléphone doit contenir entre 9 et 20 chiffres, avec un préfixe optionnel + et des espaces optionnels entre les groupes.'
     )]
     private ?string $phone = null;
 
@@ -44,6 +46,7 @@ class Supplier
     private ?string $address = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank(message: "Le nom du contact est obligatoire.")]
     private ?string $contact_name = null;
 
     #[ORM\Column(length: 120, nullable: true)]
