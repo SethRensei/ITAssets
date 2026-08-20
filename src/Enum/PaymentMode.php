@@ -10,8 +10,8 @@ enum PaymentMode: string
     public function label(): string
     {
         return match ($this) {
-            self::PREPAID => 'Prepaid',
-            self::POSTPAID => 'Postpaid',
+            self::PREPAID => 'Pré-payé',
+            self::POSTPAID => 'Post-payé',
         };
     }
 }

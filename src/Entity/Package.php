@@ -9,6 +9,8 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+use Symfony\Component\Validator\Constraints as Assert;
+
 #[ORM\Entity(repositoryClass: PackageRepository::class)]
 class Package
 {
@@ -17,7 +19,8 @@ class Package
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 100, nullable: true)]
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank(message: "Le nom du package est obligatoire.")]
     private ?string $name = null;
 
     #[ORM\Column(length: 30, nullable: true)]
@@ -27,21 +30,30 @@ class Package
     private ?OfferType $offerType = null;
 
     #[ORM\Column(enumType: PaymentMode::class)]
+    #[Assert\NotBlank(message: 'Le mode de paiement est obligatoire.')]
     private ?PaymentMode $payment_mode = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
+    #[Assert\Type(type: 'numeric', message: 'Le prix de base doit être un nombre valide.')]
+    #[Assert\PositiveOrZero(message: 'Le prix de base ne peut pas être négatif.')]
     private ?string $bs_price = null;
 
     #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero(message: 'Le quota de données ne peut pas être négatif.')]
     private ?int $data_quota = null;
 
     #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero(message: 'Le quota voix ne peut pas être négatif.')]
     private ?int $voice_quota = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
+    #[Assert\Type(type: 'numeric', message: 'Le coût voix supplémentaire doit être un nombre valide.')]
+    #[Assert\PositiveOrZero(message: 'Le coût voix supplémentaire ne peut pas être négatif.')]
     private ?string $extra_voice_cost = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
+    #[Assert\Type(type: 'numeric', message: 'Le coût données supplémentaire doit être un nombre valide.')]
+    #[Assert\PositiveOrZero(message: 'Le coût données supplémentaire ne peut pas être négatif.')]
     private ?string $extra_data_cost = null;
 
     #[ORM\Column(nullable: true)]

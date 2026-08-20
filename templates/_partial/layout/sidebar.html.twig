@@ -21,7 +21,7 @@
 {% set sim_module = ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete',
     'app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',
     'app_simCard', 'app_sim_new', 'app_sim_edit', 'app_sim_shwo', 'app_sim_delete',
-    'app_typoffres', 'app_typoffre_new', 'app_typoffre_edit', 'app_typoffre_show', 'app_typoffre_delete',
+    'app_oftypes', 'app_oftype_new', 'app_oftype_edit', 'app_oftype_delete',
     'app_consommation', 'app_consommation_new', 'app_consommation_edit', 'app_consommation_show'
     ]
 %}
@@ -66,7 +66,7 @@
 {% set is_assign_sim = app.current_route in ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete'] ? 'bg-primary-500' : ''%}
 {% set is_package = app.current_route in ['app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',] ? 'bg-primary-500' : ''%}
 {% set is_sim = app.current_route in ['app_simCard', 'app_sim_new', 'app_sim_edit', 'app_sim_show', 'app_sim_delete'] ? 'bg-primary-500' : ''%}
-{% set is_typof = app.current_route in ['app_typoffres', 'app_typoffre_new', 'app_typoffre_edit', 'app_typoffre_show', 'app_typoffre_delete'] ? 'bg-primary-500' : ''%}
+{% set is_typof = app.current_route in ['app_oftypes', 'app_oftype_new', 'app_oftype_edit', 'app_oftype_show', 'app_oftype_delete'] ? 'bg-primary-500' : ''%}
 {% set is_consomMensuelle = app.current_route in ['app_consommation', 'app_consommation_new', 'app_consommation_edit', 'app_consommation_show'] ? 'bg-primary-500' : '' %}
 
 
@@ -116,6 +116,22 @@
             <a href="/" class="sidebar-item {{ app.current_route == 'home.app' ? 'active' : ''}}">
                 📊Dashboard
             </a>
+
+            <div class="sidebar-item {{ is_sim_module }}">
+                <div class="dropdown dropdown-left">
+                    <button class="dropdown-trigger">
+                        🚚 Module SimCard
+                    </button>
+                    <div class="dropdown-menu">
+                         <a href="{{ path('app_oftypes') }}" class="dropdown-item {{ is_typof}}">
+                            📜 Type offre
+                        </a> 
+                        <a href="{{ path('app_packages') }}" class="dropdown-item {{ is_package}}">
+                            📜 Package
+                        </a>
+                    </div>
+                </div>
+            </div>
 
             <div class="sidebar-item {{ is_setting }}">
                 <div class="dropdown dropdown-left">

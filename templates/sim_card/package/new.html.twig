@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau package{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'sim_card/package/_form.html.twig',
+        title: "Ajoutez un nouveau package",
+        form: form,
+        form_action: path('app_package_new')
+        } %}
+    </turbo-frame>
+{% endblock %}
+

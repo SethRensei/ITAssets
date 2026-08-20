@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edtion d'un package{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'sim_card/package/_form.html.twig',
+            title: "Modifiez le package " ~ item.name,
+            form: form,
+            form_action: path('app_package_edit', {'id': item.id}),
+            button_label: 'Modifier'
+        } %}
+    </turbo-frame>
+{% endblock %}

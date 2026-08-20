@@ -11,9 +11,9 @@ enum PackageType: string
     public function label(): string
     {
         return match ($this) {
-            self::VOICE => 'Voice only',
-            self::DATA => 'Data only',
-            self::MIXED => 'Mixed (voice + data)',
+            self::VOICE => 'Voix uniquement',
+            self::DATA => 'Données uniquement',
+            self::MIXED => 'Mixte (voix + données)',
         };
     }
 }

@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Type d'offres{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Nos types d'offres</h2>
+        <a class="btn btn-primary" href="{{ path('app_oftype_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Nouveau type</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="offer-types_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th data-filter="true">Type</th>
+                <th>Ref. Quota Data</th>
+                <th>Ref. Quota Voix</th>
+                <th data-noexport="true">actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+            {% for item in offer_types %}
+                {{ include ("sim_card/offer_type/_row.html.twig", {
+                    'item': item
+                }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

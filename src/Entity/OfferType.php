@@ -28,9 +28,11 @@ class OfferType
     private ?PackageType $type = null; // voice | data | mixed
 
     #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero(message: 'Le quota de données ne peut pas être négatif.')]
     private ?int $data_quota = null; // valeur "cible" indicative, à titre de comparaison
 
     #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero(message: 'Le quota voix ne peut pas être négatif.')]
     private ?int $voice_quota = null;  // valeur "cible" indicative, à titre de comparaison
 
     #[ORM\Column(nullable: true, options: ['default' => true])]

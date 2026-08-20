@@ -1,0 +1,14 @@
+<tr id="row-{{ item.id }}">
+    <td>{{ item.name }}</td>
+    <td>{{ item.offerType.name }}</td>
+    <td>{{ item.paymentMode.label }}</td>
+    <td>{{ item.bsPrice }}</td>
+    <td>{{ item.dataQuota }}</td>
+    <td>{{ item.voiceQuota }}</td>
+    <td>{{ item.extraVoiceCost }}</td>
+    <td>{{ item.extraDataCost }}</td>
+    <td>{{ '🧑 ' ~ item.createdBy.fullname }}</td>
+    <td>
+        <a href="{{ path('app_package_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
+    </td>
+</tr>
