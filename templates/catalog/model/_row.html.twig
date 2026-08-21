@@ -1,6 +1,7 @@
 <tr id="row-{{ item.id }}">
     <td>{{ item.name }}</td>
-    <td>{{ item.brandId.name }}</td>
+    <td>{{ item.brand.name }}</td>
+    <td>{{ item.assetType.name }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td>
         <a href="{{ path('app_model_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>

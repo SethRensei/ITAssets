@@ -39,10 +39,17 @@ class AssetType
     #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'assetType')]
     private Collection $assets;
 
+    /**
+     * @var Collection<int, Model>
+     */
+    #[ORM\OneToMany(targetEntity: Model::class, mappedBy: 'assetType', orphanRemoval: true)]
+    private Collection $models;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assets = new ArrayCollection();
+        $this->models = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -99,22 +106,30 @@ class AssetType
         return $this->assets;
     }
 
-    public function addAsset(Asset $asset): static
+    /**
+     * @return Collection<int, Model>
+     */
+    public function getModels(): Collection
     {
-        if (!$this->assets->contains($asset)) {
-            $this->assets->add($asset);
-            $asset->setAssetType($this);
+        return $this->models;
+    }
+
+    public function addModel(Model $model): static
+    {
+        if (!$this->models->contains($model)) {
+            $this->models->add($model);
+            $model->setAssetType($this);
         }
 
         return $this;
     }
 
-    public function removeAsset(Asset $asset): static
+    public function removeModel(Model $model): static
     {
-        if ($this->assets->removeElement($asset)) {
+        if ($this->models->removeElement($model)) {
             // set the owning side to null (unless already changed)
-            if ($asset->getAssetType() === $this) {
-                $asset->setAssetType(null);
+            if ($model->getAssetType() === $this) {
+                $model->setAssetType(null);
             }
         }
 

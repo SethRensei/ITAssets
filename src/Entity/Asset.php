@@ -46,9 +46,6 @@ class Asset
     #[ORM\ManyToOne(inversedBy: 'assets')]
     private ?Model $model = null;
 
-    #[ORM\ManyToOne(inversedBy: 'assets')]
-    private ?AssetType $assetType = null;
-
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $location = null;
 
@@ -152,18 +149,6 @@ class Asset
     public function setModel(?Model $model): static
     {
         $this->model = $model;
-
-        return $this;
-    }
-
-    public function getAssetType(): ?AssetType
-    {
-        return $this->assetType;
-    }
-
-    public function setAssetType(?AssetType $assetType): static
-    {
-        $this->assetType = $assetType;
 
         return $this;
     }

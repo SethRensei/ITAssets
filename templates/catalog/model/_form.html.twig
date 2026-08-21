@@ -6,11 +6,14 @@
         'data-turbo': 'true'
     }
 }) }}
-<div class="col-12 col-md-6 form-group">
+<div class="col-12 col-md-4 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
 </div>
-<div class="col-12 col-md-6 form-group">
-    {{ include('_partial/_form_row.html.twig', { field: form.brand_id }) }}
+<div class="col-12 col-md-4 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.brand }) }}
+</div>
+<div class="col-12 col-md-4 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.assetType }) }}
 </div>
 <div class="col-12 mt-2">
     {{ include('_partial/_form_row.html.twig', { field: form.description }) }}

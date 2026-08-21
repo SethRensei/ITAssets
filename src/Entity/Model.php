@@ -26,6 +26,7 @@ class Model
 
     #[ORM\ManyToOne(inversedBy: 'models')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotBlank(message: "La marque est obligatoire.")]
     private ?Brand $brand = null;
 
     #[ORM\Column(nullable: true)]
@@ -40,6 +41,11 @@ class Model
      */
     #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'model')]
     private Collection $assets;
+
+    #[ORM\ManyToOne(inversedBy: 'models')]
+    #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotBlank(message: "Le type d'asset est obligatoire.")]
+    private ?AssetType $assetType = null;
 
     public function __construct()
     {
@@ -76,12 +82,12 @@ class Model
         return $this;
     }
 
-    public function getBrandId(): ?Brand
+    public function getBrand(): ?Brand
     {
         return $this->brand;
     }
 
-    public function setBrandId(?Brand $brand): static
+    public function setBrand(?Brand $brand): static
     {
         $this->brand = $brand;
 
@@ -131,6 +137,18 @@ class Model
                 $asset->setModel(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getAssetType(): ?AssetType
+    {
+        return $this->assetType;
+    }
+
+    public function setAssetType(?AssetType $assetType): static
+    {
+        $this->assetType = $assetType;
 
         return $this;
     }

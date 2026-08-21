@@ -23,22 +23,15 @@ class SimCard
         pattern: '/^\+?(?=[0-9 ]{9,20}$)(?:[0-9]+(?: [0-9]+)*)$/',
         message: 'Format invalide. Le numéro de téléphone doit contenir entre 9 et 20 chiffres, avec un préfixe optionnel + et des espaces optionnels entre les groupes.'
     )]
-    private ?string $phone = null;
+    private ?string $phone = null; // (MSISDN)
 
-    #[ORM\Column(length: 50)]
+    #[ORM\Column(length: 50, unique: true)]
     #[Assert\NotBlank(message: 'L\'ICCID est obligatoire.')]
     #[Assert\Regex(
-        pattern: '/^[0-9]{19,20}$/',
-        message: 'Format invalide. L\'ICCID doit contenir 19 ou 20 chiffres.'
+        pattern: '/^[0-9]{19,22}$/',
+        message: 'Format invalide. L\'ICCID doit contenir 19 ou 22 chiffres.'
     )]
-    private ?string $iccid = null;
-
-    #[ORM\Column(length: 50, nullable: true)]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{15}$/',
-        message: 'Format invalide. L\'IMSI doit contenir 15 chiffres.'
-    )]
-    private ?string $imsi = null;
+    private ?string $iccid = null; // Integrated Circuit Card ID = numéro de série de la puce/circuit intégré
 
     #[ORM\Column(enumType: SimStatutEnum::class)]
     #[Assert\NotBlank(message: 'Le statut de la SIM est obligatoire.')]
@@ -121,18 +114,6 @@ class SimCard
     public function setIccid(?string $iccid): static
     {
         $this->iccid = $iccid;
-
-        return $this;
-    }
-
-    public function getImsi(): ?string
-    {
-        return $this->imsi;
-    }
-
-    public function setImsi(?string $imsi): static
-    {
-        $this->imsi = $imsi;
 
         return $this;
     }

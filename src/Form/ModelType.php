@@ -2,6 +2,7 @@
 
 namespace App\Form;
 
+use App\Entity\AssetType;
 use App\Entity\Brand;
 use App\Entity\Model;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -38,9 +39,21 @@ class ModelType extends AbstractType
                 'required' => false,
                 'choice_label' => 'name',
                 'label' => 'Marque',
+                'placeholder' => "Choisir une marque",
                 'attr' => [
-                    'class' => 'form-input',
+                    'class' => 'ui-select',
                 ],
+            ])
+            ->add('assetType', EntityType::class, [
+                'class' => AssetType::class,
+                'required' => false,
+                'choice_label' => 'name',
+                'label' => "Type d'actif",
+                'placeholder' => "Choisir un type d'asset",
+                'attr' => [
+                    'class' => 'ui-select',
+                ],
+
             ])
         ;
     }
