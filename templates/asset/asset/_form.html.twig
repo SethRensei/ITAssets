@@ -1,0 +1,37 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'asset',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.acquired_at }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.model }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.serial_number }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.tag }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.state }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.status }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.location }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.supplier }) }}
+</div>
+
+{{ form_end(form) }}

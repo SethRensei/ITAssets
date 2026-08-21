@@ -29,7 +29,7 @@ class Model
     #[Assert\NotBlank(message: "La marque est obligatoire.")]
     private ?Brand $brand = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'models')]

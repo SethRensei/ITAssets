@@ -19,7 +19,7 @@ final class OfferTypeController extends AbstractController
     public function index(OfferTypeRepository $offerTypeRepository): Response
     {
         return $this->render('sim_card/offer_type/index.html.twig', [
-            'offer_types' => $offerTypeRepository->findAll(),
+            'offer_types' => $offerTypeRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
 

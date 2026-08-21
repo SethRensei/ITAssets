@@ -36,22 +36,24 @@ class ModelType extends AbstractType
             ])
             ->add('brand', EntityType::class, [
                 'class' => Brand::class,
-                'required' => false,
                 'choice_label' => 'name',
                 'label' => 'Marque',
-                'placeholder' => "Choisir une marque",
                 'attr' => [
                     'class' => 'ui-select',
+                    'data-placeholder' => "Choisir une marque",
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ],
             ])
             ->add('assetType', EntityType::class, [
                 'class' => AssetType::class,
-                'required' => false,
                 'choice_label' => 'name',
                 'label' => "Type d'actif",
-                'placeholder' => "Choisir un type d'asset",
                 'attr' => [
                     'class' => 'ui-select',
+                    'data-placeholder' => "Choisir un type d'asset",
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ],
 
             ])

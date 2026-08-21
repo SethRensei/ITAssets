@@ -59,7 +59,7 @@ class Contract
     #[ORM\ManyToMany(targetEntity: Supplier::class, inversedBy: 'contracts')]
     private Collection $suppliers;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     public function __construct()
@@ -244,12 +244,5 @@ class Contract
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->created_at;
-    }
-
-    public function setCreatedAt(?\DateTimeImmutable $created_at): static
-    {
-        $this->created_at = $created_at;
-
-        return $this;
     }
 }

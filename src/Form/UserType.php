@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Service;
 use App\Entity\User;
+use App\Enum\UserRole;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -34,16 +35,17 @@ class UserType extends AbstractType
             ])
             ->add('roles', ChoiceType::class, [
                 'label' => 'Profils',
-                'choices' => [
-                    '👤 Employé' => 'ROLE_EMPLOYEE',
-                    '🛠️ Opérateur' => 'ROLE_OPERATOR',
-                    '👔 Responsable Service' => 'ROLE_SERVICE_MANAGER',
-                    '📦 Asset Manager' => 'ROLE_ASSET_MANAGER',
-                    '⚙️ Administrateur IT' => 'ROLE_IT_ADMIN',
-                ],
+                'choices' => array_combine(
+                    array_map(static fn (UserRole $role): string => $role->label(), UserRole::cases()),
+                    array_map(static fn (UserRole $role): string => $role->value, UserRole::cases()),
+                ),
                 'multiple' => true,
                 'attr' => [
-                    'class' => 'form-select',
+                    'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un ou plusieurs profils',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
+                    'data-array-format ' => "php",
                 ],
                 'label_attr' => ['class' => 'form-label'],
             ])

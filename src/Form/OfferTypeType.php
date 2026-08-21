@@ -26,13 +26,13 @@ class OfferTypeType extends AbstractType
             ])
             ->add('type', ChoiceType::class, [
                 'label' => 'Type de forfait',
-                'required' => false,
                 'choices' => PackageType::cases(),
                 'choice_label' => fn (PackageType $choice): string => $choice->label(),
                 'choice_value' => fn (?PackageType $choice): ?string => $choice?->value,
-                'placeholder' => 'Choisir un type de forfait',
                 'attr' => [
                     'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un type de forfait',
+                    'data-allow-empty' => 'true',
                 ],
             ])
             ->add('data_quota', TextType::class, [

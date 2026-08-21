@@ -35,7 +35,7 @@ class Status
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     /**
@@ -127,7 +127,7 @@ class Status
     {
         if (!$this->assets->contains($asset)) {
             $this->assets->add($asset);
-            $asset->setStatusId($this);
+            $asset->setStatus($this);
         }
 
         return $this;
@@ -137,8 +137,8 @@ class Status
     {
         if ($this->assets->removeElement($asset)) {
             // set the owning side to null (unless already changed)
-            if ($asset->getStatusId() === $this) {
-                $asset->setStatusId(null);
+            if ($asset->getStatus() === $this) {
+                $asset->setStatus(null);
             }
         }
 

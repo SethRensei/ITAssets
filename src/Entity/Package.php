@@ -73,7 +73,7 @@ class Package
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     public function __construct()

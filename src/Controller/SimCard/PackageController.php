@@ -19,7 +19,7 @@ final class PackageController extends AbstractController
     public function index(PackageRepository $packageRepository): Response
     {
         return $this->render('sim_card/package/index.html.twig', [
-            'packages' => $packageRepository->findAll(),
+            'packages' => $packageRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
 

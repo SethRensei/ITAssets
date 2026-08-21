@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nos assets{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Listing des assets</h2>
+        <a class="btn btn-primary" href="{{ path('app_asset_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>asset</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="asset_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th data-filter-date="true">Date d'acquisition</th>
+                <th data-filter="true">Type d'asset</th>
+                <th data-filter="true">Marque</th>
+                <th data-filter="true">Modèle</th>
+                <th>Tag</th>
+                <th>SN</th>
+                <th>Location</th>
+                <th>état</th>
+                <th>Crée par</th>
+                <th>Crée le</th>
+                <th data-noexport="true">actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for asset in assets %}
+            {{ include ("asset/asset/_row.html.twig", {
+                'item': asset
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_asset_new') }}">Create new</a>
+{% endblock %}

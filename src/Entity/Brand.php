@@ -26,7 +26,7 @@ class Brand
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     /**
@@ -87,7 +87,7 @@ class Brand
     {
         if (!$this->models->contains($model)) {
             $this->models->add($model);
-            $model->setBrandId($this);
+            $model->setBrand($this);
         }
 
         return $this;
@@ -97,8 +97,8 @@ class Brand
     {
         if ($this->models->removeElement($model)) {
             // set the owning side to null (unless already changed)
-            if ($model->getBrandId() === $this) {
-                $model->setBrandId(null);
+            if ($model->getBrand() === $this) {
+                $model->setBrand(null);
             }
         }
 

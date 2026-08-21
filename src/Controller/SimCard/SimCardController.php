@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Controller\SimCard;
+
+use App\Entity\SimCard;
+use App\Form\SimCardType;
+use App\Repository\SimCardRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\UX\Turbo\TurboBundle;
+
+#[Route('/sim-card/csim')]
+final class SimCardController extends AbstractController
+{
+    #[Route(name: 'app_simCards', methods: ['GET'])]
+    public function index(SimCardRepository $simCardRepository): Response
+    {
+        return $this->render('sim_card/sim_card/index.html.twig', [
+            'sim_cards' => $simCardRepository->findBy([], ['created_at' => 'DESC']),
+        ]);
+    }
+
+    #[Route('/new', name: 'app_sim_new', methods: ['GET', 'POST'])]
+    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    {
+        $simCard = new SimCard();
+        $form = $this->createForm(SimCardType::class, $simCard);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $simCard->setCreatedBy($this->getUser());
+            $entityManager->persist($simCard);
+            $entityManager->flush();
+
+            $this->addFlash('success', "Vous avez ajouté une carte sim : " . $simCard->getPhone());
+
+            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                $response = $this->render('_partial/_create_update.stream.html.twig', [
+                    'item' => $simCard,
+                    'row_path' => 'sim_card/sim_card'
+                ]);
+                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                return $response;
+            }
+
+            return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('sim_card/sim_card/new.html.twig', [
+            'item' => $simCard,
+            'form' => $form,
+        ]);
+    }
+
+    #[Route('/{id}', name: 'app_sim_show', methods: ['GET'])]
+    public function show(SimCard $simCard): Response
+    {
+        return $this->render('sim_card/sim_card/show.html.twig', [
+            'sim_card' => $simCard,
+        ]);
+    }
+
+    #[Route('/{id}/edit', name: 'app_sim_edit', methods: ['GET', 'POST'])]
+    public function edit(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
+    {
+        $form = $this->createForm(SimCardType::class, $simCard);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+
+            $this->addFlash('success', "Vous avez modifié une carte sim : " . $simCard->getPhone());
+
+            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                $response = $this->render('_partial/_create_update.stream.html.twig', [
+                    'item' => $simCard,
+                    'row_path' => 'sim_card/sim_card'
+                ]);
+                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                return $response;
+            }
+
+            return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('sim_card/sim_card/edit.html.twig', [
+            'item' => $simCard,
+            'form' => $form,
+        ]);
+    }
+
+    #[Route('/{id}', name: 'app_sim_delete', methods: ['POST'])]
+    public function delete(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
+    {
+        if ($this->isCsrfTokenValid('delete'.$simCard->getId(), $request->getPayload()->getString('_token'))) {
+            $entityManager->remove($simCard);
+            $entityManager->flush();
+        }
+
+        return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+    }
+}

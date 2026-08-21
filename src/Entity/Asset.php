@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\AssetRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -53,15 +55,25 @@ class Asset
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
     private ?Service $service = null;
 
+    #[ORM\ManyToOne(inversedBy: 'assets')]
+    private ?Supplier $supplier = null;
+
+    /**
+     * @var Collection<int, Assignment>
+     */
+    #[ORM\OneToMany(targetEntity: Assignment::class, mappedBy: 'asset')]
+    private Collection $assignments;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
+        $this->assignments = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -129,12 +141,12 @@ class Asset
         return $this;
     }
 
-    public function getStatusId(): ?Status
+    public function getStatus(): ?Status
     {
         return $this->status;
     }
 
-    public function setStatusId(?Status $status): static
+    public function setStatus(?Status $status): static
     {
         $this->status = $status;
 
@@ -190,6 +202,48 @@ class Asset
     public function setService(?Service $service): static
     {
         $this->service = $service;
+
+        return $this;
+    }
+
+    public function getSupplier(): ?Supplier
+    {
+        return $this->supplier;
+    }
+
+    public function setSupplier(?Supplier $supplier): static
+    {
+        $this->supplier = $supplier;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Assignment>
+     */
+    public function getAssignments(): Collection
+    {
+        return $this->assignments;
+    }
+
+    public function addAssignment(Assignment $assignment): static
+    {
+        if (!$this->assignments->contains($assignment)) {
+            $this->assignments->add($assignment);
+            $assignment->setAsset($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAssignment(Assignment $assignment): static
+    {
+        if ($this->assignments->removeElement($assignment)) {
+            // set the owning side to null (unless already changed)
+            if ($assignment->getAsset() === $this) {
+                $assignment->setAsset(null);
+            }
+        }
 
         return $this;
     }

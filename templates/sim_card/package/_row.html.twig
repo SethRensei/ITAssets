@@ -8,7 +8,7 @@
     <td>{{ item.extraVoiceCost }}</td>
     <td>{{ item.extraDataCost }}</td>
     <td>{{ '🧑 ' ~ item.createdBy.fullname }}</td>
-    <td>
+    <td class="dt-cell-actions">
         <a href="{{ path('app_package_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
     </td>
 </tr>

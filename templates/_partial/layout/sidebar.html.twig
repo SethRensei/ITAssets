@@ -20,7 +20,7 @@
 
 {% set sim_module = ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete',
     'app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',
-    'app_simCard', 'app_sim_new', 'app_sim_edit', 'app_sim_shwo', 'app_sim_delete',
+    'app_simCards', 'app_sim_new', 'app_sim_edit', 'app_sim_shwo', 'app_sim_delete',
     'app_oftypes', 'app_oftype_new', 'app_oftype_edit', 'app_oftype_delete',
     'app_consommation', 'app_consommation_new', 'app_consommation_edit', 'app_consommation_show'
     ]
@@ -33,19 +33,6 @@
     ]
 %}
 
-{# Ce qui a été rajouter pour le module Impression 
-
-{% set impression_module = ['app_printer_index', 'app_printer_new',
-    'app_printer_edit', 'app_printer_show', 'app_printer_delete',
-    'app_reports_index', 'app_reports_edit', 'app_reports_show',
-    'app_reports_delete', 'app_reports_new',
-    'app_site_index', 'app_site_new', 'app_site_edit',
-    'app_site_delete', 'app_site_show',
-    'app_printer_statistics_index', 'app_printer_statistics_new',
-    'app_printer_statistics_edit',
-    'app_printer_statistics_delete', 'app_printer_statistics_show'
-]%}
-#}
 {# 2. Fusion des deux tableaux dans setting_routes #}
 {% set setting_routes = catalog_routes|merge(profil_routes) %}
 
@@ -65,7 +52,7 @@
 
 {% set is_assign_sim = app.current_route in ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete'] ? 'bg-primary-500' : ''%}
 {% set is_package = app.current_route in ['app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',] ? 'bg-primary-500' : ''%}
-{% set is_sim = app.current_route in ['app_simCard', 'app_sim_new', 'app_sim_edit', 'app_sim_show', 'app_sim_delete'] ? 'bg-primary-500' : ''%}
+{% set is_sim = app.current_route in ['app_simCards', 'app_sim_new', 'app_sim_edit', 'app_sim_show', 'app_sim_delete'] ? 'bg-primary-500' : ''%}
 {% set is_typof = app.current_route in ['app_oftypes', 'app_oftype_new', 'app_oftype_edit', 'app_oftype_show', 'app_oftype_delete'] ? 'bg-primary-500' : ''%}
 {% set is_consomMensuelle = app.current_route in ['app_consommation', 'app_consommation_new', 'app_consommation_edit', 'app_consommation_show'] ? 'bg-primary-500' : '' %}
 
@@ -117,10 +104,23 @@
                 📊Dashboard
             </a>
 
+            <div class="sidebar-item {{ is_asset_module }}">
+                <div class="dropdown dropdown-left">
+                    <button class="dropdown-trigger">
+                        🚚 Module Assets
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="{{ path('app_assets') }}" class="dropdown-item {{ is_asset }}">
+                           📦 Assets
+                        </a>
+                    </div>
+                </div>
+            </div>
+
             <div class="sidebar-item {{ is_sim_module }}">
                 <div class="dropdown dropdown-left">
                     <button class="dropdown-trigger">
-                        🚚 Module SimCard
+                        🚚 Module Cartes SIM
                     </button>
                     <div class="dropdown-menu">
                          <a href="{{ path('app_oftypes') }}" class="dropdown-item {{ is_typof}}">
@@ -128,6 +128,9 @@
                         </a> 
                         <a href="{{ path('app_packages') }}" class="dropdown-item {{ is_package}}">
                             📜 Package
+                        </a>
+                        <a href="{{ path('app_simCards') }}" class="dropdown-item {{ is_sim }}">
+                           📦 Sim
                         </a>
                     </div>
                 </div>

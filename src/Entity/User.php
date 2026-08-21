@@ -3,8 +3,10 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use App\Enum\UserRole;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -41,7 +43,7 @@ class User implements UserInterface
     #[ORM\Column]
     private ?bool $status = null;
 
-    #[ORM\Column(name: "created_at", nullable: true)]
+    #[ORM\Column(name: "created_at", type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     /**
@@ -107,6 +109,12 @@ class User implements UserInterface
     #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'created_by')]
     private Collection $packages;
 
+    /**
+     * @var Collection<int, Assignment>
+     */
+    #[ORM\OneToMany(targetEntity: Assignment::class, mappedBy: 'created_by')]
+    private Collection $assignments;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
@@ -120,6 +128,7 @@ class User implements UserInterface
         $this->simCards = new ArrayCollection();
         $this->offerTypes = new ArrayCollection();
         $this->packages = new ArrayCollection();
+        $this->assignments = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -183,6 +192,16 @@ class User implements UserInterface
         $this->roles = array_values(array_unique($cleanup));
 
         return $this;
+    }
+
+    /**
+     * @return list<UserRole>
+     */
+    public function getRoleEnums(): array
+    {
+        return array_values(array_filter(
+            array_map(UserRole::tryFrom(...), $this->roles),
+        ));
     }
 
     public function getTag(): ?string
@@ -526,6 +545,36 @@ class User implements UserInterface
             // set the owning side to null (unless already changed)
             if ($package->getCreatedBy() === $this) {
                 $package->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Assignment>
+     */
+    public function getAssignments(): Collection
+    {
+        return $this->assignments;
+    }
+
+    public function addAssignment(Assignment $assignment): static
+    {
+        if (!$this->assignments->contains($assignment)) {
+            $this->assignments->add($assignment);
+            $assignment->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAssignment(Assignment $assignment): static
+    {
+        if ($this->assignments->removeElement($assignment)) {
+            // set the owning side to null (unless already changed)
+            if ($assignment->getCreatedBy() === $this) {
+                $assignment->setCreatedBy(null);
             }
         }
 

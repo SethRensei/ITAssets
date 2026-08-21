@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit SimCard{% endblock %}
+
+{% block body %}
+    <h1>Edit SimCard</h1>
+
+    {{ include('sim_card/sim_card/_form.html.twig', {'button_label': 'Update'}) }}
+
+    <a href="{{ path('app_simCards') }}">back to list</a>
+
+    {{ include('sim_card/sim_card/_delete_form.html.twig') }}
+{% endblock %}

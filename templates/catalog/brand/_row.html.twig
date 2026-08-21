@@ -2,7 +2,7 @@
     <td>{{ item.name }}</td>
     <td>{{ item.description }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
-    <td>
+    <td class="dt-cell-actions">
         <a href="{{ path('app_brand_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
     </td>
 </tr>

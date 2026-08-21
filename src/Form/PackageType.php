@@ -88,21 +88,22 @@ class PackageType extends AbstractType
             ->add('offerType', EntityType::class, [
                 'class' => OfferType::class,
                 'label' => 'Type d\'offre',
-                'required' => false,
                 'choice_label' => 'name',
-                'placeholder' => 'Choisir un type d\'offre',
                 'attr' => [
                     'class' => 'ui-select',
+                    'data-allow-empty' => 'true',
+                    'data-placeholder' => 'Choisir un type d\'offre',
                 ],
             ])
             ->add('operator', EntityType::class, [
                 'class' => Supplier::class,
                 'label' => 'Opérateur',
-                'required' => false,
                 'choice_label' => 'name',
-                'placeholder' => 'Choisir un opérateur',
                 'attr' => [
                     'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un opérateur',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ],
             ])
         ;

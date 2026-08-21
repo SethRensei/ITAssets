@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\SupplierRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -63,7 +64,7 @@ class Supplier
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
     private ?\DateTimeImmutable $created_at = null;
 
     /**
@@ -78,11 +79,18 @@ class Supplier
     #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'operator')]
     private Collection $packages;
 
+    /**
+     * @var Collection<int, Asset>
+     */
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'supplier')]
+    private Collection $assets;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->contracts = new ArrayCollection();
         $this->packages = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -266,6 +274,36 @@ class Supplier
             // set the owning side to null (unless already changed)
             if ($package->getOperator() === $this) {
                 $package->setOperator(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Asset>
+     */
+    public function getAssets(): Collection
+    {
+        return $this->assets;
+    }
+
+    public function addAsset(Asset $asset): static
+    {
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setSupplier($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAsset(Asset $asset): static
+    {
+        if ($this->assets->removeElement($asset)) {
+            // set the owning side to null (unless already changed)
+            if ($asset->getSupplier() === $this) {
+                $asset->setSupplier(null);
             }
         }
 

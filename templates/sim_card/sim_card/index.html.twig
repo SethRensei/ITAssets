@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cartes SIM{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Liste des cartes SIM</h2>
+        <a class="btn btn-primary" href="{{ path('app_sim_card_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>SIM</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="sim-cards_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Phone</th>
+                <th>Iccid</th>
+                <th>Sim_status</th>
+                <th>Pin_code</th>
+                <th>Pin_code_2</th>
+                <th>Puk_code</th>
+                <th>Puk_code_2</th>
+                <th>Notes</th>
+                <th>Crée par</th>
+                <th>Crée le</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in sim_cards %}
+            {{ include ("sim_card/sim_card/_row.html.twig", {
+                'item': item
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_sim_new') }}">Create new</a>
+{% endblock %}
