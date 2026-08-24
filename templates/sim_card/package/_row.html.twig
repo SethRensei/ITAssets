@@ -2,9 +2,9 @@
     <td>{{ item.name }}</td>
     <td>{{ item.offerType.name }}</td>
     <td>{{ item.paymentMode.label }}</td>
-    <td>{{ item.bsPrice }}</td>
-    <td>{{ item.dataQuota }}</td>
-    <td>{{ item.voiceQuota }}</td>
+    <td>{{ item.bsPrice ? item.bsPrice ~ " FCFA" : "" }}</td>
+    <td>{{ item.dataQuota ?? item.offerType.dataQuota }}</td>
+    <td>{{ item.voiceQuota ?? item.offerType.voiceQuota }}</td>
     <td>{{ item.extraVoiceCost }}</td>
     <td>{{ item.extraDataCost }}</td>
     <td>{{ '🧑 ' ~ item.createdBy.fullname }}</td>

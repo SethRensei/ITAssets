@@ -1,11 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New SimCard{% endblock %}
+{% block title %}Ajout d'une nouvelle carte SIM{% endblock %}
 
 {% block body %}
-    <h1>Create new SimCard</h1>
-
-    {{ include('sim_card/sim_card/_form.html.twig') }}
-
-    <a href="{{ path('app_simCards') }}">back to list</a>
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'sim_card/sim_card/_form.html.twig',
+        title: "Ajoutez une nouvelle carte SIM",
+        form: form,
+        form_action: path('app_sim_new')
+        } %}
+    </turbo-frame>
 {% endblock %}
+

@@ -1,4 +1,44 @@
-{{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Save') }}</button>
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'sim_card',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.phone }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.iccid }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.pin_code }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.pin_code_2 }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.puk_code }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.puk_code_2 }) }}
+</div>
+
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.activate_at }) }}
+</div>
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.package }) }}
+</div>
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.sim_status }) }}
+</div>
+
+<div class="col-12 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.notes }) }}
+</div>
+
 {{ form_end(form) }}

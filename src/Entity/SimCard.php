@@ -68,6 +68,9 @@ class SimCard
     )]
     private ?string $puk_code_2 = null;
 
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $activate_at = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $notes = null;
 
@@ -84,7 +87,7 @@ class SimCard
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
     /**
@@ -184,6 +187,18 @@ class SimCard
     public function setPukCode2(?string $puk_code_2): static
     {
         $this->puk_code_2 = $puk_code_2;
+
+        return $this;
+    }
+
+    public function getActivateAt(): ?\DateTimeImmutable
+    {
+        return $this->activate_at;
+    }
+
+    public function setActivateAt(?\DateTimeImmutable $activate_at): static
+    {
+        $this->activate_at = $activate_at;
 
         return $this;
     }

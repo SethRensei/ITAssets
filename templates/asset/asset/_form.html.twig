@@ -6,10 +6,13 @@
         'data-turbo': 'true'
     }
 }) }}
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
+</div>
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.acquired_at }) }}
 </div>
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.model }) }}
 </div>
 

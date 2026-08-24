@@ -1,12 +1,11 @@
 <tr id="row-{{ item.id }}">
     <td>{{ item.phone }}</td>
     <td>{{ item.iccid }}</td>
-    <td>{{ item.simStatus }}</td>
+    <td><span class="badge badge-sm bg-{{ item.simStatus.badgeColor() }}">{{ item.simStatus.label() }}</span></td>
     <td>{{ item.pinCode }}</td>
     <td>{{ item.pinCode2 }}</td>
     <td>{{ item.pukCode }}</td>
     <td>{{ item.pukCode2 }}</td>
-    <td>{{ item.notes }}</td>
     <td>{{ item.notes }}</td>
     <td>{{ '🧑 ' ~ item.createdBy.fullname }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>

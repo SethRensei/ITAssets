@@ -2,10 +2,13 @@
 	<div class="navbar-container">
 		<nav class="navbar-nav">
 			<a href="{{ path('app_users') }}" class="navbar-item {{ app.current_route in ['app_users', 'app_user_new', 'app_user_edit'] ? 'active' : ''}}">
-				🏢👥Users
+				<i class="fas fa-users mr-1"></i>Users
 			</a>
 			<a href="{{ path('app_services') }}" class="navbar-item {{ app.current_route in ['app_services', 'app_service_new', 'app_service_edit'] ? 'active' : ''}}">
-				🏢Services IT
+				<i class="fas fa-handshake mr-1"></i>Services IT
+			</a>
+			<a href="{{ path('app_pr_statuses') }}" class="navbar-item {{ app.current_route in ['app_pr_statuses', 'app_pr_status_new', 'app_pr_status_edit'] ? 'active' : ''}}">
+				<i class="fas fa-signal mr-1"></i>Statut
 			</a>
 		</nav>
 

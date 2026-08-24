@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modification d'un statut{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'profile/status/_form.html.twig',
+            title: "Modification du statut " ~ item.code,
+            form: form,
+            form_action: path('app_pr_status_edit', { 'id': item.id }),
+            button_label: 'Modifier'
+            } %}
+    </turbo-frame>
+{% endblock %}

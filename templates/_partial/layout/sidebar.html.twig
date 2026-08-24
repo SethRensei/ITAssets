@@ -16,7 +16,11 @@
     ]
 %}
 
-{% set profil_routes = ['app_users', 'app_user_new', 'app_user_edit', 'app_services', 'app_service_new', 'app_service_edit']%}
+{% set profil_routes = ['app_users', 'app_user_new', 'app_user_edit',
+    'app_services', 'app_service_new', 'app_service_edit',
+    'app_pr_statuses', 'app_pr_status_new', 'app_pr_status_edit'
+    ]
+%}
 
 {% set sim_module = ['app_assignment_sim', 'app_assignment_sim_new', 'app_assignment_sim_edit', 'app_assignment_sim_show', 'app_assignment_sim_delete',
     'app_packages', 'app_package_new', 'app_package_edit', 'app_package_shwo', 'app_package_delete',
@@ -139,14 +143,14 @@
             <div class="sidebar-item {{ is_setting }}">
                 <div class="dropdown dropdown-left">
                     <button class="dropdown-trigger">
-                       ⚙️ Paramètres
+                       <i class="fas fa-gears fa-xl mr-1"></i> Paramètres
                     </button>
                     <div class="dropdown-menu">
                         <a href="{{ path('app_models') }}" class="dropdown-item {{ is_catalog }}">
                             📚Catalogue
                         </a>
                         <a href="{{ path('app_users') }}" class="dropdown-item {{ is_profil }}">
-                           <i class="fas fa-id-card"></i> Profil
+                           <i class="fas fa-id-card fa-xl mr-1"></i> Profil
                         </a>
                     </div>
                 </div>

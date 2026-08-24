@@ -1,13 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit SimCard{% endblock %}
+{% block title %}Edtion d'une carte SIM{% endblock %}
 
 {% block body %}
-    <h1>Edit SimCard</h1>
-
-    {{ include('sim_card/sim_card/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_simCards') }}">back to list</a>
-
-    {{ include('sim_card/sim_card/_delete_form.html.twig') }}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'sim_card/sim_card/_form.html.twig',
+            title: "Modifiez la carte SIM " ~ item.phone,
+            form: form,
+            form_action: path('app_sim_edit', {'id': item.id}),
+            button_label: 'Modifier'
+        } %}
+    </turbo-frame>
 {% endblock %}

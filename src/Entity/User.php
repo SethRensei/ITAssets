@@ -43,7 +43,7 @@ class User implements UserInterface
     #[ORM\Column]
     private ?bool $status = null;
 
-    #[ORM\Column(name: "created_at", type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
     /**

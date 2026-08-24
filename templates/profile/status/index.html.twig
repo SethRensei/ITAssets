@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des status{% endblock %}
+
+{% block body %}
+    {% include "_partial/layout/navbar_profil.html.twig" %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Utilisateurs</h2>
+        <a class="btn btn-primary" href="{{ path('app_pr_status_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Statut</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="statuses_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Libellé</th>
+                <th>Description</th>
+                <th>Date de création</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for item in statuses %}
+            {{ include ("profile/status/_row.html.twig", {
+                'item': item
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
+

@@ -57,7 +57,7 @@ class Package
     private ?string $extra_data_cost = null;
 
     #[ORM\Column(nullable: true)]
-    private ?bool $is_active = null;
+    private ?bool $is_active = true;
 
     /**
      * @var Collection<int, SimCard>
@@ -73,7 +73,7 @@ class Package
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
     public function __construct()

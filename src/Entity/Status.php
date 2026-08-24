@@ -22,6 +22,12 @@ class Status
 
     #[ORM\Column(length: 8, unique: true)]
     #[Assert\NotBlank(message: "Le code du statut est obligatoire.")]
+    #[Assert\Length(
+        min: 3,
+        max: 8,
+        minMessage: "Le code du statut doit contenir au moins {{ limit }} caractères.",
+        maxMessage: "Le code du statut ne peut pas dépasser {{ limit }} caractères."
+    )]
     private ?string $code = null;
 
     #[ORM\Column(length: 50)]
@@ -35,7 +41,7 @@ class Status
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, columnDefinition: "DATETIME2 DEFAULT CURRENT_TIMESTAMP NOT NULL")]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
     /**

@@ -5,7 +5,7 @@
 {% block body %}
     <div class="mb-3">
         <h2 class="h3 mb-3">Liste des cartes SIM</h2>
-        <a class="btn btn-primary" href="{{ path('app_sim_card_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>SIM</a>
+        <a class="btn btn-primary" href="{{ path('app_sim_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>SIM</a>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
 
@@ -14,15 +14,15 @@
             <tr>
                 <th>Phone</th>
                 <th>Iccid</th>
-                <th>Sim_status</th>
-                <th>Pin_code</th>
-                <th>Pin_code_2</th>
-                <th>Puk_code</th>
-                <th>Puk_code_2</th>
+                <th>Statut SIM</th>
+                <th>Code Pin 1</th>
+                <th>Code Pin 2</th>
+                <th>Code Puk 1</th>
+                <th>Code Puk 2</th>
                 <th>Notes</th>
                 <th>Crée par</th>
                 <th>Crée le</th>
-                <th>actions</th>
+                <th data-noexport="true">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -33,6 +33,4 @@
         {% endfor %}
         </tbody>
     </table>
-
-    <a href="{{ path('app_sim_new') }}">Create new</a>
 {% endblock %}

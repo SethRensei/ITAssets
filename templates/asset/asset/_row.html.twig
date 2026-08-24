@@ -1,14 +1,14 @@
 <tr id="row-{{ item.id }}">
-    <td>{{ asset.acquiredAt ? asset.acquiredAt|date('Y-m-d') : '' }}</td>
-    <td>{{ asset.model ? asset.model.assetType.name }}</td>
-    <td>{{ asset.model ? asset.model.brand.name }}</td>
-    <td>{{ asset.model ? asset.model.name }}</td>
-    <td>{{ asset.tag }}</td>
-    <td>{{ asset.serialNumber }}</td>
-    <td>{{ asset.location }}</td>
-    <td>{{ asset.state }}</td>
+    <td>{{ item.acquiredAt ? item.acquiredAt|date('Y-m-d') : '' }}</td>
+    <td>{{ item.model ? item.model.assetType.name }}</td>
+    <td>{{ item.model ? item.model.brand.name }}</td>
+    <td>{{ item.model ? item.model.name }}</td>
+    <td>{{ item.tag }}</td>
+    <td>{{ item.serialNumber }}</td>
+    <td>{{ item.location }}</td>
+    <td>{{ item.state }}</td>
     <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>
-    <td>{{ asset.createdAt ? asset.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+    <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">
         <a href="{{ path('app_asset_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
     </td>

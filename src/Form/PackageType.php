@@ -50,7 +50,7 @@ class PackageType extends AbstractType
                 'required' => false,
                 'attr' => [
                     'class' => 'form-input',
-                    'placeholder' => "Coût fixe mensuel HT",
+                    'placeholder' => "Coût fixe mensuel HT en FCFA",
                 ],
             ])
             ->add('data_quota', TextType::class, [

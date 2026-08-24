@@ -1,0 +1,18 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'status',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 mb-3 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.code }) }}
+</div>
+<div class="col-12 col-md-6 mb-3 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.label }) }}
+</div>
+<div class="col-12 mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.description }) }}
+</div>
+{{ form_end(form) }}
