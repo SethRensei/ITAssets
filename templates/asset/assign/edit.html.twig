@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modification d'une affectation d'asset{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'asset/assign/_form.html.twig',
+            title: "Modifiez l'affectation d'asset",
+            form: form,
+            form_action: path('app_assign_asset_edit', {'id': item.id}),
+            button_label: 'Modifier'
+        } %}
+    </turbo-frame>
+{% endblock %}

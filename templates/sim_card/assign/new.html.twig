@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle affectation de SIM{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'sim_card/assign/_form.html.twig',
+        title: "Ajoutez une assignation de SIM",
+        form: form,
+        form_action: path('app_assign_sim_new')
+        } %}
+    </turbo-frame>
+{% endblock %}

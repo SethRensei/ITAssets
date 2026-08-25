@@ -1,0 +1,46 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'assignment_asset',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.assigned_at }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.workflow_id }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', {
+        field: form.assigned_to,
+        extra_attr: { 'data-select-dataset-target': '#' ~ form.department.vars.id } }) 
+    }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.department }) }}
+</div>
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.asset }) }}
+</div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.accessories }) }}
+</div>
+
+{% if form.returned_at is defined %}
+    <div class="col-12 col-md-6 form-group mb-3">
+        {{ include('_partial/_form_row.html.twig', { field: form.returned_at }) }}
+    </div>
+    <div class="col-12 col-md-6 form-group mb-3">
+        {{ include('_partial/_form_row.html.twig', { field: form.return_condition }) }}
+    </div>
+{% endif %}
+
+<div class="col-12 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.comment }) }}
+</div>
+
+{{ form_end(form) }}

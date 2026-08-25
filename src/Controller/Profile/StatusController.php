@@ -19,7 +19,7 @@ final class StatusController extends AbstractController
     public function index(StatusRepository $statusRepository): Response
     {
         return $this->render('profile/status/index.html.twig', [
-            'statuses' => $statusRepository->findAll(),
+            'statuses' => $statusRepository->findBy([], ['created_at' => 'DESC']),
         ]);
     }
 

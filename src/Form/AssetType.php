@@ -89,7 +89,6 @@ class AssetType extends AbstractType
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
                 ],
-
             ])
             ->add('status', EntityType::class, [
                 'class' => Status::class,

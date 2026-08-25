@@ -68,6 +68,7 @@ class Asset
      * @var Collection<int, Assignment>
      */
     #[ORM\OneToMany(targetEntity: Assignment::class, mappedBy: 'asset')]
+    #[ORM\OrderBy(['assigned_at' => 'DESC'])]
     private Collection $assignments;
 
     public function __construct()

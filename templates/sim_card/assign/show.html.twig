@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Assignment{% endblock %}
+
+{% block body %}
+    <h1>Assignment</h1>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Id</th>
+                <td>{{ assignment.id }}</td>
+            </tr>
+            <tr>
+                <th>Assigned_to</th>
+                <td>{{ assignment.assignedTo }}</td>
+            </tr>
+            <tr>
+                <th>Department</th>
+                <td>{{ assignment.department }}</td>
+            </tr>
+            <tr>
+                <th>Assigned_at</th>
+                <td>{{ assignment.assignedAt ? assignment.assignedAt|date('Y-m-d') : '' }}</td>
+            </tr>
+            <tr>
+                <th>Returned_at</th>
+                <td>{{ assignment.returnedAt ? assignment.returnedAt|date('Y-m-d') : '' }}</td>
+            </tr>
+            <tr>
+                <th>Comment</th>
+                <td>{{ assignment.comment }}</td>
+            </tr>
+            <tr>
+                <th>Accessories</th>
+                <td>{{ assignment.accessories }}</td>
+            </tr>
+            <tr>
+                <th>Workflow_id</th>
+                <td>{{ assignment.workflowId }}</td>
+            </tr>
+            <tr>
+                <th>Return_condition</th>
+                <td>{{ assignment.returnCondition }}</td>
+            </tr>
+            <tr>
+                <th>Created_at</th>
+                <td>{{ assignment.createdAt ? assignment.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_assign_sim_index') }}">back to list</a>
+
+    <a href="{{ path('app_assign_sim_edit', {'id': assignment.id}) }}">edit</a>
+
+    {{ include('sim_card/assignment_sim_card/_delete_form.html.twig') }}
+{% endblock %}

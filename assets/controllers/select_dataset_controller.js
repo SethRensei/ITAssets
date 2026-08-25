@@ -46,6 +46,6 @@ export default class extends Controller {
         }
 
         // 🔥 clé du chainage multi-niveau
-        target.dispatchEvent(new Event("change", { bubbles: true }));
+        target.dispatchEvent(new Event("select:change", { bubbles: true }));
     }
 }

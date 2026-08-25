@@ -7,8 +7,11 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ContractRepository::class)]
+#[UniqueEntity(fields: ['code'], message: "Ce code existe déjà.")]
 class Contract
 {
     #[ORM\Id]
@@ -16,7 +19,14 @@ class Contract
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 130)]
+    #[ORM\Column(length: 130, unique: true)]
+    #[Assert\NotBlank(message: "Le code du contrat est obligatoire.")]
+    #[Assert\Length(
+        min: 3,
+        max: 125,
+        minMessage: "Le code du contrat doit contenir au moins {{ limit }} caractères.",
+        maxMessage: "Le code du contrat ne peut pas dépasser {{ limit }} caractères."
+    )]
     private ?string $code = null;
 
     #[ORM\Column(length: 15, nullable: true)]

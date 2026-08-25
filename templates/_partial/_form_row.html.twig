@@ -1,7 +1,17 @@
 {{ form_label(field) }}
 {# Fusion conditionnelle de la classe CSS dans le widget #}
 {% set widget_class = field.vars.errors|length > 0 ? 'border-destructive-600' : '' %}
-{{ form_widget(field, { 'attr': { 'class': (field.vars.attr.class|default('') ~ ' ' ~ widget_class)|trim } }) }}
+
+{# On part des attrs déjà définis dans le FormType, PUIS on ajoute les extras #}
+{% set base_attr = field.vars.attr|default({}) %}
+{% set merged_attr = base_attr
+    |merge(extra_attr|default({}))
+    |merge({ 'class': (base_attr.class|default('') ~ ' ' ~ widget_class)|trim })
+%}
+
+
+{{ form_widget(field, { 'attr': merged_attr  }) }}
+
 {% if field.vars.errors|length > 0 %}
     <span class="text-muted text-destructive-600 italic">
         {{ form_errors(field) }}

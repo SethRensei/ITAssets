@@ -94,6 +94,7 @@ class SimCard
      * @var Collection<int, Assignment>
      */
     #[ORM\OneToMany(targetEntity: Assignment::class, mappedBy: 'simCard')]
+    #[ORM\OrderBy(['assigned_at' => 'DESC'])]
     private Collection $assignments;
 
     public function __construct()
@@ -225,6 +226,11 @@ class SimCard
         $this->package = $package;
 
         return $this;
+    }
+
+    public function getOperator(): ?Supplier
+    {
+        return $this->package?->getOperator();
     }
 
     public function getStatus(): ?Status

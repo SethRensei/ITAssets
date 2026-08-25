@@ -5,7 +5,13 @@ namespace App\Entity;
 use App\Repository\AssignmentRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
+#[Assert\Expression(
+    expression: "this.getReturnedAt() === null or this.getReturnCondition() !== null",
+    message: "Veuillez indiquer la condition de retour.",
+    groups: ['asset_assignment', 'sim_assignment']
+)]
 #[ORM\Entity(repositoryClass: AssignmentRepository::class)]
 class Assignment
 {
@@ -15,21 +21,42 @@ class Assignment
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'assignments')]
+    #[Assert\NotNull(
+        groups: ['asset_assignment'],
+        message: 'Veuillez choisir un asset.'
+    )]
     private ?Asset $asset = null;
-
+    
     #[ORM\ManyToOne(inversedBy: 'assignments')]
-    private ?SimCard $simCard = null;
-
+    #[Assert\NotNull(
+        groups: ['sim_assignment'],
+        message: 'Veuillez choisir une carte SIM.'
+        )]
+        private ?SimCard $simCard = null;
+        
     #[ORM\Column(length: 255)]
+    #[Assert\NotNull(
+        groups: ['asset_assignment', 'sim_assignment'],
+        message: 'Veuillez choisir un utilisateur.'
+    )]
     private ?string $assigned_to = null;
 
     #[ORM\Column(length: 150, nullable: true)]
     private ?string $department = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[Assert\NotNull(
+        groups: ['asset_assignment', 'sim_assignment'],
+        message: "Date d'assignation est obligatoire."
+    )]
     private ?\DateTimeImmutable $assigned_at = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[Assert\GreaterThan(
+        propertyPath: "assigned_at",
+        groups: ['asset_assignment', 'sim_assignment'],
+        message: 'La date de retour ne doit pas être inférieure à la date d\'assignation'
+    )]
     private ?\DateTimeImmutable $returned_at = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -39,6 +66,7 @@ class Assignment
     private ?string $accessories = null;
 
     #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero(message: "L'ID du workflow ne peut pas être négatif.")]
     private ?int $workflow_id = null;
 
     #[ORM\Column(length: 50, nullable: true)]

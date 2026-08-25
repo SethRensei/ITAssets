@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Affectation des SIM{% endblock %}
+
+{% block body %}
+    <div class="mb-3">
+        <h2 class="h3 mb-3">Affectation des SIM</h2>
+        <a class="btn btn-primary" href="{{ path('app_assign_sim_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Affectation</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table id="assign_ism_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Assigné le</th>
+                <th>N° Tel</th>
+                <th>Package</th>
+                <th>Opérateur</th>
+                <th>Utilisateur</th>
+                <th>Département</th>
+                <th>Date de retour</th>
+                <th>Motif</th>
+                <th>Commentaire</th>
+                <th>Crée le</th>
+                <th>Crée par</th>
+                <th data-noexport="true">actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in assignments %}
+            {{ include ("sim_card/assign/_row.html.twig", {
+                'item': item
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

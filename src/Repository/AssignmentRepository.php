@@ -15,4 +15,22 @@ class AssignmentRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Assignment::class);
     }
+
+    public function findActiveAssetAssignments(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.asset IS NOT NULL')
+            ->orderBy('a.created_at', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+    
+    public function findActiveSimAssignments(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.simCard IS NOT NULL')
+            ->orderBy('a.created_at', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 }
