@@ -7,6 +7,9 @@
     }
 }) }}
 <div class="col-12 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.id }) }}
+</div>
+<div class="col-12 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
 </div>
 <div class="col-12 mt-2">

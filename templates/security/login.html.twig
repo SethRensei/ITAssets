@@ -1,38 +1,94 @@
-{% extends 'base.html.twig' %}
+{% extends '_partial/layout/base-empty.html.twig' %}
 
-{% block title %}Log in!{% endblock %}
+
+{% block title %}Connexion{% endblock %}
 
 {% block body %}
-    <form method="post">
-        {% if error %}
-            <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-        {% endif %}
+<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div class="sm:mx-auto w-full sm:max-w-md">
+        <!-- Titre principal -->
+        <h2 class="mt-6 text-center text-3xl font-extrabold text-slate-900 tracking-tight">
+            Asset Management
+        </h2>
+        <p class="mt-2 text-center text-sm text-slate-600">
+            Connectez-vous à votre espace intranet
+        </p>
+    </div>
 
-        {% if app.user %}
-            <div class="mb-3">
-                You are logged in as {{ app.user.userIdentifier }}, <a href="{{ logout_path() }}">Logout</a>
-            </div>
-        {% endif %}
+    <div class="mt-8 sm:mx-auto w-full sm:max-w-md">
+        <div class="bg-white py-8 px-4 shadow-md sm:rounded-xl sm:px-10 border border-slate-100">
+            
+            {# Gestion des messages d'erreur #}
+            {% if error %}
+                <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg flex items-start space-x-3 animate-fade-in">
+                    <svg class="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <div class="text-sm font-medium text-red-800">
+                        {{ error.messageKey|trans(error.messageData, 'security') }}
+                    </div>
+                </div>
+            {% endif %}
 
-        <h1 class="h3 mb-3 font-weight-normal">Please sign in</h1>
-        <label for="username">Username</label>
-        <input type="text" value="{{ last_username }}" name="_username" id="username" class="form-control" autocomplete="username" required autofocus>
-        <label for="password">Password</label>
-        <input type="password" name="_password" id="password" class="form-control" autocomplete="current-password" required>
-        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+            {# État : Déjà connecté #}
+            {% if app.user %}
+                <div class="mb-6 p-4 bg-primary-50 border border-primary-200 rounded-lg text-sm text-primary-800 flex justify-between items-center">
+                    <span>Connecté en tant que <strong class="font-semibold">{{ app.user.userIdentifier }}</strong></span>
+                    <a href="{{ logout_path() }}" class="inline-flex items-center font-semibold text-primary-600 hover:text-primary-500 transition-colors">
+                        Déconnexion 
+                        <svg class="ml-1 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    </a>
+                </div>
+            {% endif %}
 
-        {#
-            Uncomment this section and add a remember_me option below your firewall to activate remember me functionality.
-            See https://symfony.com/doc/current/security/remember_me.html
+            <form method="post" class="space-y-6">
+                {# Username #}
+                <div>
+                    <label for="username" class="block text-sm font-medium text-slate-700">
+                        Nom d'utilisateur
+                    </label>
+                    <div class="mt-1 relative rounded-md shadow-sm">
+                        <input type="text" value="{{ last_username }}" name="_username" id="username" 
+                               class="block w-full px-4 py-2.5 bg-primary-50 border border-primary-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all sm:text-sm" 
+                               placeholder="Ex: UID or username" autocomplete="username" required autofocus>
+                    </div>
+                </div>
 
-            <div class="checkbox mb-3">
-                <input type="checkbox" name="_remember_me" id="_remember_me">
-                <label for="_remember_me">Remember me</label>
-            </div>
-        #}
+                {# Password #}
+                <div>
+                    <label for="password" class="block text-sm font-medium text-slate-700">
+                        Mot de passe
+                    </label>
+                    <div class="mt-1 relative rounded-md shadow-sm">
+                        <input type="password" name="_password" id="password" 
+                               class="block w-full px-4 py-2.5 bg-primary-50 border border-primary-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all sm:text-sm" 
+                               placeholder="••••••••" autocomplete="current-password" required>
+                    </div>
+                </div>
 
-        <button class="btn btn-lg btn-primary" type="submit">
-            Sign in
-        </button>
-    </form>
+                {# Jetons CSRF indispensable pour Symfony #}
+                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+                {# Se souvenir de moi (Remember Me) #}
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input type="checkbox" name="_remember_me" id="_remember_me" 
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-primary-300 rounded cursor-pointer transition-colors">
+                        <label for="_remember_me" class="ml-2 block text-sm text-slate-600 cursor-pointer select-none">
+                            Se souvenir de moi
+                        </label>
+                    </div>
+                </div>
+
+                {# Bouton de soumission #}
+                <div>
+                    <button type="submit" 
+                            class="w-full btn btn-primary">
+                        Se connecter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

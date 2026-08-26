@@ -11,12 +11,14 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ServiceRepository::class)]
-#[UniqueEntity(fields: ['name'], message: "Le type d'actif existe déjà.")]
+#[UniqueEntity(fields: ['id'], message: "Cet ID existe déjà.")]
+// #[UniqueEntity(fields: ['name'], message: "Ce nom de service existe déjà.")]
 class Service
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(unique: true)]
+    #[Assert\NotBlank(message: "L'ID est obligatoire.")]
+    #[Assert\PositiveOrZero(message: "L'ID ne peut pas être négatif.")]
     private ?int $id = null;
 
     #[ORM\Column(length: 100, unique: true)]
@@ -62,6 +64,12 @@ class Service
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function setId(?int $id): static
+    {
+        $this->id = $id;
+        return $this;
     }
 
     public function getName(): ?string

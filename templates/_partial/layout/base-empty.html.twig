@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>{% block title %}IT Asset Management{% endblock %} | IT Asset Management</title>
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="IT Asset Management">
+        <meta name="keywords" content="IT Asset Management, ITAM, Asset Management, Inventory Management">
+        <link rel="shortcut icon" href="{{ asset('images/app.ico') }}" type="image/x-icon">
+
+		<link rel="stylesheet" href="{{ asset('sethrensei-ui/sethrensei-ui.min.css') }}">
+		<link rel="stylesheet" href="{{ asset('fontawesome/css/all.min.css') }}">
+        {% block stylesheets %}
+            {{ encore_entry_link_tags('app') }}
+        {% endblock %}
+
+        {% block javascripts %}
+            {{ encore_entry_script_tags('app') }}
+        {% endblock %}
+
+        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
+        {% if frankenphp_hot_reload %}
+        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
+        {% endif %}
+    </head>
+    <body class="ui-page prose">
+        {% block body %}{% endblock %}
+        <script src="{{ asset('sethrensei-ui/sethrensei-ui.umd.js') }}"></script>
+    </body>
+</html>

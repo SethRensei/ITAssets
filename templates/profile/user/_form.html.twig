@@ -13,11 +13,14 @@
     {{ include('_partial/_form_row.html.twig', { field: form.fullname }) }}
 </div>
 
-<div class="col-12 col-md-6 mb-2 form-group">
+<div class="col-12 col-md-4 mb-2 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.roles }) }}
 </div>
-<div class="col-12 col-md-6 mb-2 form-group">
+<div class="col-12 col-md-4 mb-2 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.tag }) }}
+</div>
+<div class="col-12 col-md-4 mb-2 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.plainPassword }) }}
 </div>
 
 <div class="col-12 col-md-6 mb-2 form-group">

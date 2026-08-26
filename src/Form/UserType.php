@@ -12,6 +12,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+use Symfony\Component\Validator\Constraints as Assert;
+
 class UserType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -22,7 +24,7 @@ class UserType extends AbstractType
                 'label' => 'UID',
                 'attr' => [
                     'class' => 'form-input',
-                    'placeholder' => 'Entrez le ENINET\\UID de l\'utilisateur',
+                    'placeholder' => 'Entrez le ENINET\\UID de l\'utilisateur ou un username',
                 ],
             ])
             ->add('fullname', TextType::class, [
@@ -70,13 +72,38 @@ class UserType extends AbstractType
             ])
             ->add('service', EntityType::class, [
                 'class' => Service::class,
-                'required' => false,
                 'choice_label' => 'name',
                 'label' => 'Service',
                 'attr' => [
-                    'class' => 'form-input'
-
+                    'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un service',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ]
+            ])
+            ->add('plainPassword', TextType::class, [
+                'label' => 'Mot de passe',
+                'mapped' => false,
+                'attr' => [
+                    'autocomplete' => 'new-password',
+                    'class' => 'form-input',
+                    'placeholder' => 'after@2025',
+                ],
+                'constraints' => [
+                    new Assert\NotBlank([
+                        'message' => 'Veuillez entrer un mot de passe.',
+                    ]),
+                    new Assert\Length([
+                        'min' => 6,
+                        'minMessage' => 'Votre mot de passe doit contenir au moins {{ limit }} caractères.',
+                        // max length allowed by Symfony for security reasons
+                        'max' => 4096,
+                    ]),
+                    new Assert\Regex([
+                        'pattern' => '/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&]).{6,30}$/',
+                        'message' => 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).',
+                    ]),
+                ],
             ])
         ;
     }

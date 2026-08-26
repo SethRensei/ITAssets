@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20260824095459 extends AbstractMigration
+final class Version20260826104449 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -40,6 +40,7 @@ final class Version20260824095459 extends AbstractMigration
         $this->addSql('CREATE UNIQUE INDEX UNIQ_1C52F9585E237E06 ON brand (name) WHERE name IS NOT NULL');
         $this->addSql('ALTER TABLE brand ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
         $this->addSql('CREATE TABLE contract (id INT IDENTITY NOT NULL, code NVARCHAR(130) NOT NULL, type NVARCHAR(15), start_date DATE NOT NULL, end_date DATE, target_value NUMERIC(18, 2), actual_value NUMERIC(18, 2), open_value NUMERIC(18, 2), currency NVARCHAR(20) NOT NULL, currency_rate NUMERIC(18, 2), department NVARCHAR(255) NOT NULL, cost_center NVARCHAR(85), created_at DATETIME2(6) NOT NULL, created_by INT, PRIMARY KEY (id))');
+        $this->addSql('CREATE UNIQUE INDEX UNIQ_E98F285977153098 ON contract (code) WHERE code IS NOT NULL');
         $this->addSql('CREATE INDEX IDX_E98F2859DE12AB56 ON contract (created_by)');
         $this->addSql('ALTER TABLE contract ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
         $this->addSql('CREATE TABLE contract_supplier (contract_id INT NOT NULL, supplier_id INT NOT NULL, PRIMARY KEY (contract_id, supplier_id))');
@@ -59,7 +60,7 @@ final class Version20260824095459 extends AbstractMigration
         $this->addSql('CREATE INDEX IDX_DE686795D7A6A781 ON package (operator)');
         $this->addSql('CREATE INDEX IDX_DE686795DE12AB56 ON package (created_by)');
         $this->addSql('ALTER TABLE package ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
-        $this->addSql('CREATE TABLE service (id INT IDENTITY NOT NULL, name NVARCHAR(100) NOT NULL, acronym NVARCHAR(20), created_at DATETIME2(6) NOT NULL, created_by INT, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE service (id INT NOT NULL, name NVARCHAR(100) NOT NULL, acronym NVARCHAR(20), created_at DATETIME2(6) NOT NULL, created_by INT, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_E19D9AD25E237E06 ON service (name) WHERE name IS NOT NULL');
         $this->addSql('CREATE INDEX IDX_E19D9AD2DE12AB56 ON service (created_by)');
         $this->addSql('ALTER TABLE service ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
@@ -81,10 +82,11 @@ final class Version20260824095459 extends AbstractMigration
         $this->addSql('CREATE INDEX IDX_9B2A6C7EDE12AB56 ON supplier (created_by)');
         $this->addSql('ALTER TABLE supplier ADD DEFAULT 1 FOR status');
         $this->addSql('ALTER TABLE supplier ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
-        $this->addSql('CREATE TABLE [user] (id INT IDENTITY NOT NULL, username NVARCHAR(180) NOT NULL, fullname NVARCHAR(255) NOT NULL, roles VARCHAR(MAX) NOT NULL, tag NVARCHAR(50), status BIT NOT NULL, created_at DATETIME2(6) NOT NULL, service_id INT, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE [user] (id INT IDENTITY NOT NULL, username NVARCHAR(180) NOT NULL, fullname NVARCHAR(255) NOT NULL, roles VARCHAR(MAX) NOT NULL, tag NVARCHAR(50), password NVARCHAR(255) NOT NULL, status BIT NOT NULL, created_at DATETIME2(6) NOT NULL, updated_at DATETIME2(6) NOT NULL, service_id INT, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX IDX_8D93D649ED5CA9E6 ON [user] (service_id)');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_IDENTIFIER_USERNAME ON [user] (username) WHERE username IS NOT NULL');
         $this->addSql('ALTER TABLE [user] ADD DEFAULT CURRENT_TIMESTAMP FOR created_at');
+        $this->addSql('ALTER TABLE [user] ADD DEFAULT CURRENT_TIMESTAMP FOR updated_at');
         $this->addSql('CREATE TABLE messenger_messages (id BIGINT IDENTITY NOT NULL, body VARCHAR(MAX) NOT NULL, headers VARCHAR(MAX) NOT NULL, queue_name NVARCHAR(190) NOT NULL, created_at DATETIME2(6) NOT NULL, available_at DATETIME2(6) NOT NULL, delivered_at DATETIME2(6), PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX IDX_75EA56E0FB7336F0E3BD61CE16BA31DBBF396750 ON messenger_messages (queue_name, available_at, delivered_at, id)');
         $this->addSql('ALTER TABLE asset ADD CONSTRAINT FK_2AF5A5C6BF700BD FOREIGN KEY (status_id) REFERENCES status (id)');
