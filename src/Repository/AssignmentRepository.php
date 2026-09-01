@@ -2,7 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\Asset;
 use App\Entity\Assignment;
+use App\Entity\SimCard;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -32,5 +34,28 @@ class AssignmentRepository extends ServiceEntityRepository
             ->orderBy('a.created_at', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    public function findLastReturnedAt(Asset|SimCard $asset): ?\DateTime
+    {
+        $field = $asset instanceof Asset ? 'asset' : 'simCard';
+
+        $result = $this->createQueryBuilder('a')
+            ->select('a.returned_at')
+            ->where("a.$field = :entity")
+            ->andWhere('a.returned_at IS NOT NULL')
+            ->setParameter('entity', $asset)
+            ->orderBy('a.returned_at', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        if ($result && isset($result['returnedAt'])) {
+            return $result['returnedAt'] instanceof \DateTime
+                ? $result['returnedAt']
+                : new \DateTime($result['returnedAt']);
+        }
+
+        return null;
     }
 }

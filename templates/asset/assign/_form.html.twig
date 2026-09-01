@@ -13,21 +13,27 @@
     {{ include('_partial/_form_row.html.twig', { field: form.workflow_id }) }}
 </div>
 
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', {
         field: form.assigned_to,
-        extra_attr: { 'data-select-dataset-target': '#' ~ form.department.vars.id } }) 
+        extra_attr: { 'data-select-dataset-targets': '#' ~ form.department.vars.id ~ ',#' ~ form.recipient_email.vars.id} }) 
     }}
 </div>
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.recipient_email }) }}
+</div>
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.department }) }}
 </div>
 
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.asset }) }}
 </div>
-<div class="col-12 col-md-6 form-group mb-3">
+<div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.accessories }) }}
+</div>
+<div class="col-12 col-md-4 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.delivery_mode }) }}
 </div>
 
 {% if form.returned_at is defined %}

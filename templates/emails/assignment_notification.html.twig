@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Attribution d'équipement</title>
+    </head>
+    <body>
+        <h2>Attribution d'un équipement</h2>
+        <p>Bonjour,</p>
+        <p>Un équipement vous a été attribué.</p>
+        <ul>
+            <li><strong>Asset :</strong>Tag : {{ assignment.asset.tag }} </li>
+            <li><strong>Mode de remise :</strong> {{ assignment.deliveryMode.label }}</li>
+            {# {% if assignment.trackingNumber %}
+                <li>
+                    <strong>Tracking :</strong> {{ assignment.trackingNumber }}
+                </li>
+            {% endif %} #}
+        </ul>
+        <p>
+            Merci de confirmer la réception en cliquant sur le bouton ci-dessous :
+        </p>
+        <p>
+            <a href="{{ confirmationLink }}" style="background:#0d6efd;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;">
+                Confirmer la réception
+            </a>
+        </p>
+        <p>Ce lien est valable 7 jours.</p>
+    </body>
+</html>

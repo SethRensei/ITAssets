@@ -2,16 +2,18 @@
 
 namespace App\Form;
 
-use App\Entity\OfferType;
+use App\Entity\SimBundle;
+use App\Entity\Supplier;
 use App\Enum\PackageType;
-use Symfony\Component\Form\AbstractType;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-class OfferTypeType extends AbstractType
+class SimBundleType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -27,28 +29,20 @@ class OfferTypeType extends AbstractType
             ->add('type', ChoiceType::class, [
                 'label' => 'Type de forfait',
                 'choices' => PackageType::cases(),
-                'choice_label' => fn (PackageType $choice): string => $choice->label(),
-                'choice_value' => fn (?PackageType $choice): ?string => $choice?->value,
+                'choice_label' => fn(PackageType $choice): string => $choice->label(),
+                'choice_value' => fn(?PackageType $choice): ?string => $choice?->value,
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => 'Choisir un type de forfait',
                     'data-allow-empty' => 'true',
                 ],
             ])
-            ->add('data_quota', TextType::class, [
-                'label' => 'Ref. Quota data',
+            ->add('price', TextType::class, [
+                'label' => 'Prix',
                 'required' => false,
                 'attr' => [
                     'class' => 'form-input',
-                    'placeholder' => 'Entrez le quota forfait data',
-                ],
-            ])
-            ->add('voice_quota', TextType::class, [
-                'label' => 'Ref. Quota voix',
-                'required' => false,
-                'attr' => [
-                    'class' => 'form-input',
-                    'placeholder' => 'Entrez le quota forfait minutes',
+                    'placeholder' => 'Entrez le prix du forfait',
                 ],
             ])
             ->add('status', ChoiceType::class, [
@@ -71,13 +65,24 @@ class OfferTypeType extends AbstractType
                     'placeholder' => "Entrez la description de l'offre",
                 ],
             ])
+            ->add('operator', EntityType::class, [
+                'class' => Supplier::class,
+                'label' => 'Opérateur',
+                'choice_label' => 'name',
+                'attr' => [
+                    'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un opérateur',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
+                ],
+            ])
         ;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => OfferType::class,
+            'data_class' => SimBundle::class,
         ]);
     }
 }

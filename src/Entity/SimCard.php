@@ -28,54 +28,15 @@ class SimCard
     )]
     private ?string $phone = null; // (MSISDN)
 
-    #[ORM\Column(length: 50, unique: true)]
-    #[Assert\NotBlank(message: 'L\'ICCID est obligatoire.')]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{19,22}$/',
-        message: 'Format invalide. L\'ICCID doit contenir 19 ou 22 chiffres.'
-    )]
-    private ?string $iccid = null; // Integrated Circuit Card ID = numéro de série de la puce/circuit intégré
-
     #[ORM\Column(enumType: SimStatutEnum::class)]
     #[Assert\NotBlank(message: 'Le statut de la SIM est obligatoire.')]
     private ?SimStatutEnum $sim_status = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{4}$/',
-        message: 'Format invalide. Le code PIN doit contenir 4 chiffres.'
-    )]
-    private ?string $pin_code = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{4}$/',
-        message: 'Format invalide. Le code PIN-2 doit contenir 4 chiffres.'
-    )]
-    private ?string $pin_code_2 = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{4}$/',
-        message: 'Format invalide. Le code PUK doit contenir 4 chiffres.'
-    )]
-    private ?string $puk_code = null;
-
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\Regex(
-        pattern: '/^[0-9]{4}$/',
-        message: 'Format invalide. Le code PUK-2 doit contenir 4 chiffres.'
-    )]
-    private ?string $puk_code_2 = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $activate_at = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $notes = null;
-
-    #[ORM\ManyToOne(inversedBy: 'simCards')]
-    private ?Package $package = null;
 
     #[ORM\ManyToOne(inversedBy: 'simCards')]
     private ?Status $status = null;
@@ -97,10 +58,17 @@ class SimCard
     #[ORM\OrderBy(['assigned_at' => 'DESC'])]
     private Collection $assignments;
 
+    /**
+     * @var Collection<int, SimBundle>
+     */
+    #[ORM\ManyToMany(targetEntity: SimBundle::class, mappedBy: 'sims')]
+    private Collection $simBundles;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assignments = new ArrayCollection();
+        $this->simBundles = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -120,18 +88,6 @@ class SimCard
         return $this;
     }
 
-    public function getIccid(): ?string
-    {
-        return $this->iccid;
-    }
-
-    public function setIccid(?string $iccid): static
-    {
-        $this->iccid = $iccid;
-
-        return $this;
-    }
-
     public function getSimStatus(): ?SimStatutEnum
     {
         return $this->sim_status;
@@ -140,54 +96,6 @@ class SimCard
     public function setSimStatus(?SimStatutEnum $sim_status): static
     {
         $this->sim_status = $sim_status;
-
-        return $this;
-    }
-
-    public function getPinCode(): ?string
-    {
-        return $this->pin_code;
-    }
-
-    public function setPinCode(?string $pin_code): static
-    {
-        $this->pin_code = $pin_code;
-
-        return $this;
-    }
-
-    public function getPinCode2(): ?string
-    {
-        return $this->pin_code_2;
-    }
-
-    public function setPinCode2(?string $pin_code_2): static
-    {
-        $this->pin_code_2 = $pin_code_2;
-
-        return $this;
-    }
-
-    public function getPukCode(): ?string
-    {
-        return $this->puk_code;
-    }
-
-    public function setPukCode(?string $puk_code): static
-    {
-        $this->puk_code = $puk_code;
-
-        return $this;
-    }
-
-    public function getPukCode2(): ?string
-    {
-        return $this->puk_code_2;
-    }
-
-    public function setPukCode2(?string $puk_code_2): static
-    {
-        $this->puk_code_2 = $puk_code_2;
 
         return $this;
     }
@@ -216,21 +124,15 @@ class SimCard
         return $this;
     }
 
-    public function getPackage(): ?Package
-    {
-        return $this->package;
-    }
-
-    public function setPackage(?Package $package): static
-    {
-        $this->package = $package;
-
-        return $this;
-    }
-
     public function getOperator(): ?Supplier
     {
-        return $this->package?->getOperator();
+        foreach ($this->simBundles as $simBundle) {
+            if ($simBundle->getOperator() !== null) {
+                return $simBundle->getOperator();
+            }
+        }
+
+        return null;
     }
 
     public function getStatus(): ?Status
@@ -299,6 +201,33 @@ class SimCard
             if ($assignment->getSimCard() === $this) {
                 $assignment->setSimCard(null);
             }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimBundle>
+     */
+    public function getSimBundles(): Collection
+    {
+        return $this->simBundles;
+    }
+
+    public function addSimBundle(SimBundle $simBundle): static
+    {
+        if (!$this->simBundles->contains($simBundle)) {
+            $this->simBundles->add($simBundle);
+            $simBundle->addSim($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimBundle(SimBundle $simBundle): static
+    {
+        if ($this->simBundles->removeElement($simBundle)) {
+            $simBundle->removeSim($this);
         }
 
         return $this;

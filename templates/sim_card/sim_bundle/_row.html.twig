@@ -1,0 +1,9 @@
+<tr id="row-{{ item.id }}">
+    <td>{{ item.name }}</td>
+    <td>{{ item.operator.name }}</td>
+    <td>{{ item.type.label }}</td>
+    <td>{{ item.price }}</td>
+    <td class="dt-cell-actions">
+        <a href="{{ path('app_sim_bundle_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
+    </td>
+</tr>

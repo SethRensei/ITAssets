@@ -1,3 +1,9 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        envelope:
+            sender: 'Applocal.Enicongo@eni.com'
+        headers:
+            From: 'Applocal.Enicongo@eni.com'
+            X-Mailer: 'Symfony Mailer'
+        message_bus: false # désactive l'async si pas de Messenger configuré

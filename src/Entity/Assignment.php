@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\DeliveryMode;
 use App\Repository\AssignmentRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -79,6 +80,34 @@ class Assignment
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
+    #[ORM\Column(enumType: DeliveryMode::class)]
+    #[Assert\NotNull(
+        groups: ['asset_assignment'],
+        message: "Le mode de livraison est obligatoire."
+    )]
+    private ?DeliveryMode $delivery_mode = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $valid_token = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $token_expire_at = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $confirmed_at = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $recipient_email = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?bool $is_confirmed = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $confirm_ipAddress = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $recipient_signature = null;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
@@ -142,7 +171,7 @@ class Assignment
         return $this->assigned_at;
     }
 
-    public function setAssignedAt(\DateTimeImmutable $assigned_at): static
+    public function setAssignedAt(?\DateTimeImmutable $assigned_at): static
     {
         $this->assigned_at = $assigned_at;
 
@@ -224,5 +253,101 @@ class Assignment
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->created_at;
+    }
+
+    public function getDeliveryMode(): ?DeliveryMode
+    {
+        return $this->delivery_mode;
+    }
+
+    public function setDeliveryMode(?DeliveryMode $delivery_mode): static
+    {
+        $this->delivery_mode = $delivery_mode;
+
+        return $this;
+    }
+
+    public function getValidToken(): ?string
+    {
+        return $this->valid_token;
+    }
+
+    public function setValidToken(?string $valid_token): static
+    {
+        $this->valid_token = $valid_token;
+
+        return $this;
+    }
+
+    public function getTokenExpireAt(): ?\DateTimeImmutable
+    {
+        return $this->token_expire_at;
+    }
+
+    public function setTokenExpireAt(?\DateTimeImmutable $token_expire_at): static
+    {
+        $this->token_expire_at = $token_expire_at;
+
+        return $this;
+    }
+
+    public function getConfirmedAt(): ?\DateTimeImmutable
+    {
+        return $this->confirmed_at;
+    }
+
+    public function setConfirmedAt(?\DateTimeImmutable $confirmed_at): static
+    {
+        $this->confirmed_at = $confirmed_at;
+
+        return $this;
+    }
+
+    public function getRecipientEmail(): ?string
+    {
+        return $this->recipient_email;
+    }
+
+    public function setRecipientEmail(?string $recipient_email): static
+    {
+        $this->recipient_email = $recipient_email;
+
+        return $this;
+    }
+
+    public function isConfirmed(): ?bool
+    {
+        return $this->is_confirmed;
+    }
+
+    public function setIsConfirmed(?bool $is_confirmed): static
+    {
+        $this->is_confirmed = $is_confirmed;
+
+        return $this;
+    }
+
+    public function getConfirmIpAddress(): ?string
+    {
+        return $this->confirm_ipAddress;
+    }
+
+    public function setConfirmIpAddress(?string $confirm_ipAddress): static
+    {
+        $this->confirm_ipAddress = $confirm_ipAddress;
+
+        return $this;
+    }
+
+    public function getRecipientSignature(): ?string
+    {
+        return $this->recipient_signature;
+    }
+
+    public function setRecipientSignature(?string $recipient_signature): static
+    {
+        $this->recipient_signature = $recipient_signature;
+
+        return $this;
     }
 }

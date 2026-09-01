@@ -26,7 +26,7 @@ class AssetType extends AbstractType
             if ($location->is_active == false)
                 continue;
 
-            $loactions[$location->name_location] = $location->name_location;
+            $loactions[$location->name] = $location->name;
         }
 
         ksort($loactions);

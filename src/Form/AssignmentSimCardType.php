@@ -41,8 +41,7 @@ class AssignmentSimCardType extends AbstractType
                     return sprintf(
                         '%s — %s (%s)',
                         $sim->getPhone(),
-                        $sim->getIccid(),
-                        $sim->getPackage()?->getOperator()?->getName() ?? 'Sans opérateur'
+                        $sim->getOperator()?->getName() ?? 'Sans opérateur'
                     );
                 },
                 'attr' => [

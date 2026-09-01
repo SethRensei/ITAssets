@@ -54,6 +54,7 @@ security:
         # Permettre à TOUT LE MONDE d'accéder à la page de login
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/access-denied, roles: PUBLIC_ACCESS }
+        - { path: ^/assignment/asset/confirm/, roles: PUBLIC_ACCESS }
           
         # Bloquer tout le reste de l'application
         - { path: ^/, roles: IS_AUTHENTICATED_FULLY }

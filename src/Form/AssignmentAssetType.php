@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Asset;
 use App\Entity\Assignment;
+use App\Enum\DeliveryMode;
 use App\Repository\ExternalRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\{ChoiceType, DateType, TextareaType, TextType};
@@ -20,6 +21,7 @@ class AssignmentAssetType extends AbstractType
         $departments = [];
         $users = [];
         $userDepartments = [];
+        $userEmails = [];
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -29,6 +31,7 @@ class AssignmentAssetType extends AbstractType
                 continue;
             $users[$u->fullname] = $u->fullname;
             $userDepartments[$u->fullname] = $u->dep_code;
+            $userEmails[$u->fullname] = $u->email;
         }
 
         ksort($departments);
@@ -37,7 +40,7 @@ class AssignmentAssetType extends AbstractType
         $builder
             ->add('asset', EntityType::class, [
                 'class' => Asset::class,
-                'choice_label' => 'id',
+                'choice_label' => fn(Asset $asset) => $asset->getTag() ?? $asset->getName() . ' — ' . $asset->getSerialNumber() ?? $asset->getModel()->getName(),
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => '— Choisir un asset —',
@@ -48,10 +51,22 @@ class AssignmentAssetType extends AbstractType
             ->add('assigned_to', ChoiceType::class, [
                 'label' => "Utilisateur",
                 'choices' => $users,
-                'choice_attr' => function (?string $choice) use ($userDepartments) {
-                    return $choice !== null && isset($userDepartments[$choice])
-                        ? ['data-department' => $userDepartments[$choice]]
-                        : [];
+                'choice_attr' => function (?string $choice) use ($userDepartments, $userEmails) {
+                    if ($choice === null) {
+                        return [];
+                    }
+
+                    $attrs = [];
+
+                    if (isset($userDepartments[$choice])) {
+                        $attrs['data-department'] = $userDepartments[$choice];
+                    }
+
+                    if (isset($userEmails[$choice])) {
+                        $attrs['data-email'] = $userEmails[$choice];
+                    }
+
+                    return $attrs;
                 },
                 'attr' => [
                     'class' => 'ui-select',
@@ -61,7 +76,7 @@ class AssignmentAssetType extends AbstractType
                     // Attributs Stimulus intégrés
                     'data-controller' => 'select-dataset',
                     'data-action' => 'select:change->select-dataset#change',
-                    'data-select-dataset-property' => 'department',
+                    'data-select-dataset-properties' => 'department,email',
                 ],
             ])
             ->add('department', ChoiceType::class, [
@@ -70,6 +85,26 @@ class AssignmentAssetType extends AbstractType
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => '— Choisir un département —',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
+                ],
+            ])
+            ->add('recipient_email', TextType::class, [
+                'label' => 'E-mail',
+                'required' => false,
+                'attr' => [
+                    'class' => 'form-input',
+                    'placeholder' => "Adresse e-mail du destinataire",
+                ],
+            ])
+            ->add('delivery_mode', ChoiceType::class, [
+                'label' => "Mode livraison",
+                'choices' => DeliveryMode::cases(),
+                'choice_label' => fn(DeliveryMode $mode): string => $mode->label(),
+                'choice_value' => fn(?DeliveryMode $mode): ?string => $mode?->value,
+                'attr' => [
+                    'class' => 'ui-select',
+                    'data-placeholder' => '— Mode de livraison —',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
                 ],

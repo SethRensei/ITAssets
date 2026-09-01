@@ -3,10 +3,15 @@
 namespace App\Controller\Asset;
 
 use App\Entity\Assignment;
+use App\Enum\DeliveryMode;
 use App\Form\AssignmentAssetType;
+use App\Form\AssetAssignmentConfirmationType;
 use App\Repository\AssignmentRepository;
+use App\Repository\StatusRepository;
+use App\Service\MailerService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,7 +29,11 @@ final class AssignmentAssetController extends AbstractController
     }
 
     #[Route('/new', name: 'app_assign_asset_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request,
+    EntityManagerInterface $entityManager,
+    AssignmentRepository $repository,
+    StatusRepository $statusRepository,
+    MailerService $mailer): Response
     {
         $assignment = new Assignment();
         $form = $this->createForm(AssignmentAssetType::class, $assignment, [
@@ -33,9 +42,62 @@ final class AssignmentAssetController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $assignment->setCreatedBy($this->getUser());
+            $active_assign = $repository->findOneBy([
+                'asset' => $assignment->getAsset(),
+                'returned_at' => null
+            ]);
+
+            if($active_assign)
+            {
+                $form->get('asset')->addError(new FormError(
+                        sprintf(
+                            "Cet asset a déjà une attribution.",
+                        )
+                    ));
+            }
+
+            $assignment->setCreatedBy($this->getUser());            
+
+            $asset = $assignment->getAsset();
+
+            $status = $statusRepository->findOneBy(['code' => 'ATR']);
+
+            if($asset) {
+                $last_return = $repository->findLastReturnedAt($asset);
+                if($last_return && $assignment->getAssignedAt() < $last_return)
+                {
+                    $form->get('assigned_at')->addError(new FormError(
+                        sprintf(
+                            "Cet asset a été restitué pour la dernière fois le %s. \nLa nouvelle attribution ne pas être antérieure.",
+                            $last_return->format('d/m/Y')
+                        )
+                    ));
+                }
+            }
+
+            $asset->setStatus($status);
+
+            if($assignment->getDeliveryMode() == DeliveryMode::SHIPPING)
+            {
+                $token = bin2hex(random_bytes(32));
+                $assignment->setValidToken($token)
+                    ->setTokenExpireAt(new \DateTimeImmutable('+7 days'))
+                    ->setIsConfirmed(false);
+            }
+
             $entityManager->persist($assignment);
+            $entityManager->persist($asset);
             $entityManager->flush();
+
+            if ($assignment->getDeliveryMode() == DeliveryMode::SHIPPING) {
+                $token = bin2hex(random_bytes(32));
+                $assignment->setValidToken($token)
+                    ->setTokenExpireAt(new \DateTimeImmutable('+7 days'))
+                    ->setIsConfirmed(false);
+            }
+
+            if($assignment->getDeliveryMode() == DeliveryMode::SHIPPING && $assignment->getValidToken())
+                $mailer->sendAssignmentNotification($assignment);
 
             $this->addFlash('success', "Nouvelle affection effectuée avec succès");
 
@@ -56,6 +118,85 @@ final class AssignmentAssetController extends AbstractController
             'item' => $assignment,
             'form' => $form,
         ]);
+    }
+
+    #[Route('/confirm/{token}', name: 'app_assign_asset_confirm', methods: ['GET'])]
+    public function confirm(string $token, AssignmentRepository $repo): Response
+    {
+        $assignment = $repo->findOneBy(["valid_token" => $token]);
+
+        if (!$assignment)
+            throw $this->createNotFoundException();
+
+        if ($assignment->getTokenExpireAt() && $assignment->getTokenExpireAt() < new \DateTimeImmutable())
+            throw $this->createAccessDeniedException('Le lien a expiré');
+
+        $form = $this->createForm(AssetAssignmentConfirmationType::class);
+
+        return $this->render("asset/assign/confirm.html.twig", [
+            'assignment' => $assignment,
+            'form' => $form->createView(),
+        ]);
+    }
+
+    #[Route('/validate/{token}', name: 'app_assign_asset_validated', methods: ['POST'])]
+    public function validatedAssignment(
+        Request $request,
+        string $token,
+        AssignmentRepository $repo,
+        StatusRepository $statusRepository,
+        EntityManagerInterface $em
+    )
+    {
+        $assignment = $repo->findOneBy(["valid_token" => $token]);
+
+        if (!$assignment)
+            throw $this->createNotFoundException();
+
+        // Vérification du CSRF pour éviter qu'un tiers ne valide à la place du bénéficiaire
+        if (!$this->isCsrfTokenValid('confirm_assignment_' . $assignment->getId(),
+                $request->request->get('_token')
+            )
+        )
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+
+        if ($assignment->getTokenExpireAt() && $assignment->getTokenExpireAt() < new \DateTimeImmutable())
+            throw $this->createAccessDeniedException('Le lien a expiré');
+
+        if ($assignment->getConfirmedAt() !== null) {
+            $this->addFlash('info', 'Cet équipement a déjà été confirmé');
+
+            return $this->redirectToRoute('app_assign_asset_confirm', [
+                'token' => $token
+            ]);
+        }
+
+        $signature = $request->files->get('signature');
+
+        if ($signature) {
+            $filename = uniqid() . '_sign.' . $signature->guessExtension();
+
+            $signature->move($this->getParameter('signature_directory'), $filename);
+
+            $assignment->setRecipientSignature($filename);
+        }
+
+        $assignment->setIsConfirmed(true)
+            ->setConfirmedAt(new \DateTimeImmutable())
+            ->setValidToken(null)
+            ->setTokenExpireAt(null);
+
+        $em->flush();
+
+        $this->addFlash('success', 'Merci. La réception de votre équipement a été confirmée.');
+
+        return $this->redirectToRoute('app_assign_asset_confirmed');
+    }
+
+    #[Route('/confirmed', name: 'app_assign_asset_confirmed')]
+    public function confirmed(): Response
+    {
+        return $this->render('asset/assign/confirmed.html.twig');
     }
 
     #[Route('/{id}', name: 'app_assign_asset_show', methods: ['GET'])]

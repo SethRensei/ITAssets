@@ -1,8 +1,8 @@
 <tr id="row-{{ item.id }}">
     <td>{{ item.assignedAt ? item.assignedAt|date('Y-m-d') : '' }}</td>
     <td>{{ item.simCard ? item.simCard.phone : "" }}</td>
-    <td>{{ item.simCard ? item.simCard.package.name : "" }}</td>
-    <td>{{ item.simCard ? item.simCard.getOperator().name : "" }}</td>
+    <td>{{ item.simCard and item.simCard.simBundles|length ? (item.simCard.simBundles|first).name : '' }}</td>
+    <td>{{ item.simCard and item.simCard.getOperator() ? item.simCard.getOperator().name : '' }}</td>
     <td>{{ item.assignedTo }}</td>
     <td>{{ item.department }}</td>
     <td>{{ item.returnedAt ? item.returnedAt|date('Y-m-d') : '' }}</td>

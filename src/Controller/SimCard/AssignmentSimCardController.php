@@ -7,6 +7,7 @@ use App\Form\AssignmentSimCardType;
 use App\Repository\AssignmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,7 +25,7 @@ final class AssignmentSimCardController extends AbstractController
     }
 
     #[Route('/new', name: 'app_assign_sim_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository): Response
     {
         $assignment = new Assignment();
         $form = $this->createForm(AssignmentSimCardType::class, $assignment, [
@@ -33,7 +34,21 @@ final class AssignmentSimCardController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $active_assign = $repository->findOneBy([
+                'simCard' => $assignment->getSimCard(),
+                'returned_at' => null
+            ]);
+
+            if ($active_assign) {
+                $form->get('simCard')->addError(new FormError(
+                    sprintf(
+                        "Cette carte SIM a déjà une attribution.",
+                    )
+                ));
+            }
+            
             $assignment->setCreatedBy($this->getUser());
+            $assignment->setDeliveryMode(\App\Enum\DeliveryMode::ON_SITE);
             $entityManager->persist($assignment);
             $entityManager->flush();
 

@@ -1,14 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edtion d'un type d'offre{% endblock %}
+{% block title %}SIM Bundle édition d'un type d'offre{% endblock %}
 
 {% block body %}
     <turbo-frame id="modal">
         {% include '_partial/_modal_panel.html.twig' with {
-            form_template: 'sim_card/offer_type/_form.html.twig',
+            form_template: 'sim_card/sim_bundle/_form.html.twig',
             title: "Modifiez le type d'offre " ~ item.name,
             form: form,
-            form_action: path('app_oftype_edit', {'id': item.id}),
+            form_action: path('app_sim_bundle_edit', {'id': item.id}),
             button_label: 'Modifier'
         } %}
     </turbo-frame>

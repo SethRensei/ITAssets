@@ -115,22 +115,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private Collection $simCards;
 
     /**
-     * @var Collection<int, OfferType>
-     */
-    #[ORM\OneToMany(targetEntity: OfferType::class, mappedBy: 'created_by')]
-    private Collection $offerTypes;
-
-    /**
-     * @var Collection<int, Package>
-     */
-    #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'created_by')]
-    private Collection $packages;
-
-    /**
      * @var Collection<int, Assignment>
      */
     #[ORM\OneToMany(targetEntity: Assignment::class, mappedBy: 'created_by')]
     private Collection $assignments;
+
+    /**
+     * @var Collection<int, SimBundle>
+     */
+    #[ORM\OneToMany(targetEntity: SimBundle::class, mappedBy: 'created_by')]
+    private Collection $simBundles;
 
     public function __construct()
     {
@@ -144,9 +138,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->suppliers = new ArrayCollection();
         $this->contracts = new ArrayCollection();
         $this->simCards = new ArrayCollection();
-        $this->offerTypes = new ArrayCollection();
-        $this->packages = new ArrayCollection();
         $this->assignments = new ArrayCollection();
+        $this->simBundles = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -553,66 +546,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * @return Collection<int, OfferType>
-     */
-    public function getOfferTypes(): Collection
-    {
-        return $this->offerTypes;
-    }
-
-    public function addOfferType(OfferType $offerType): static
-    {
-        if (!$this->offerTypes->contains($offerType)) {
-            $this->offerTypes->add($offerType);
-            $offerType->setCreatedBy($this);
-        }
-
-        return $this;
-    }
-
-    public function removeOfferType(OfferType $offerType): static
-    {
-        if ($this->offerTypes->removeElement($offerType)) {
-            // set the owning side to null (unless already changed)
-            if ($offerType->getCreatedBy() === $this) {
-                $offerType->setCreatedBy(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Package>
-     */
-    public function getPackages(): Collection
-    {
-        return $this->packages;
-    }
-
-    public function addPackage(Package $package): static
-    {
-        if (!$this->packages->contains($package)) {
-            $this->packages->add($package);
-            $package->setCreatedBy($this);
-        }
-
-        return $this;
-    }
-
-    public function removePackage(Package $package): static
-    {
-        if ($this->packages->removeElement($package)) {
-            // set the owning side to null (unless already changed)
-            if ($package->getCreatedBy() === $this) {
-                $package->setCreatedBy(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
      * @return Collection<int, Assignment>
      */
     public function getAssignments(): Collection
@@ -636,6 +569,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             // set the owning side to null (unless already changed)
             if ($assignment->getCreatedBy() === $this) {
                 $assignment->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimBundle>
+     */
+    public function getSimBundles(): Collection
+    {
+        return $this->simBundles;
+    }
+
+    public function addSimBundle(SimBundle $simBundle): static
+    {
+        if (!$this->simBundles->contains($simBundle)) {
+            $this->simBundles->add($simBundle);
+            $simBundle->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimBundle(SimBundle $simBundle): static
+    {
+        if ($this->simBundles->removeElement($simBundle)) {
+            // set the owning side to null (unless already changed)
+            if ($simBundle->getCreatedBy() === $this) {
+                $simBundle->setCreatedBy(null);
             }
         }
 

@@ -7,7 +7,6 @@ export default class extends Controller {
 
     sync() {
         const selected = this.element.selectedOptions?.[0];
-
         if (!selected) return;
 
         this.apply(selected.dataset);
@@ -23,11 +22,55 @@ export default class extends Controller {
     apply(dataset) {
         if (!dataset) return;
 
-        const property = this.element.dataset.selectDatasetProperty;
-        const targetSelector = this.element.dataset.selectDatasetTarget;
+        const pairs = this.getPairs();
+        if (pairs.length === 0) return;
 
-        if (!property || !targetSelector) return;
+        for (const { property, targetSelector } of pairs) {
+            this.applyOne(dataset, property, targetSelector);
+        }
+    }
 
+    // 🔁 Construit la liste [{ property, targetSelector }, ...]
+    // en supportant l'ancienne syntaxe (une seule paire) ET la nouvelle (plusieurs)
+    getPairs() {
+        const {
+            selectDatasetProperties,
+            selectDatasetTargets,
+            selectDatasetProperty,
+            selectDatasetTarget,
+        } = this.element.dataset;
+
+        // Nouvelle syntaxe multi-valeurs (prioritaire si présente)
+        if (selectDatasetProperties && selectDatasetTargets) {
+            const properties = selectDatasetProperties
+                .split(",")
+                .map((s) => s.trim());
+            const targets = selectDatasetTargets
+                .split(",")
+                .map((s) => s.trim());
+
+            return properties
+                .map((property, i) => ({
+                    property,
+                    targetSelector: targets[i],
+                }))
+                .filter((pair) => pair.property && pair.targetSelector);
+        }
+
+        // Ancienne syntaxe (une seule paire), gardée pour compatibilité
+        if (selectDatasetProperty && selectDatasetTarget) {
+            return [
+                {
+                    property: selectDatasetProperty,
+                    targetSelector: selectDatasetTarget,
+                },
+            ];
+        }
+
+        return [];
+    }
+
+    applyOne(dataset, property, targetSelector) {
         const value = dataset[property];
         if (!value) return;
 

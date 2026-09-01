@@ -74,23 +74,23 @@ class Supplier
     private Collection $contracts;
 
     /**
-     * @var Collection<int, Package>
-     */
-    #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'operator')]
-    private Collection $packages;
-
-    /**
      * @var Collection<int, Asset>
      */
     #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'supplier')]
     private Collection $assets;
 
+    /**
+     * @var Collection<int, SimBundle>
+     */
+    #[ORM\OneToMany(targetEntity: SimBundle::class, mappedBy: 'operator')]
+    private Collection $simBundles;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->contracts = new ArrayCollection();
-        $this->packages = new ArrayCollection();
         $this->assets = new ArrayCollection();
+        $this->simBundles = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -251,36 +251,6 @@ class Supplier
     }
 
     /**
-     * @return Collection<int, Package>
-     */
-    public function getPackages(): Collection
-    {
-        return $this->packages;
-    }
-
-    public function addPackage(Package $package): static
-    {
-        if (!$this->packages->contains($package)) {
-            $this->packages->add($package);
-            $package->setOperator($this);
-        }
-
-        return $this;
-    }
-
-    public function removePackage(Package $package): static
-    {
-        if ($this->packages->removeElement($package)) {
-            // set the owning side to null (unless already changed)
-            if ($package->getOperator() === $this) {
-                $package->setOperator(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
      * @return Collection<int, Asset>
      */
     public function getAssets(): Collection
@@ -304,6 +274,36 @@ class Supplier
             // set the owning side to null (unless already changed)
             if ($asset->getSupplier() === $this) {
                 $asset->setSupplier(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimBundle>
+     */
+    public function getSimBundles(): Collection
+    {
+        return $this->simBundles;
+    }
+
+    public function addSimBundle(SimBundle $simBundle): static
+    {
+        if (!$this->simBundles->contains($simBundle)) {
+            $this->simBundles->add($simBundle);
+            $simBundle->setOperator($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimBundle(SimBundle $simBundle): static
+    {
+        if ($this->simBundles->removeElement($simBundle)) {
+            // set the owning side to null (unless already changed)
+            if ($simBundle->getOperator() === $this) {
+                $simBundle->setOperator(null);
             }
         }
 

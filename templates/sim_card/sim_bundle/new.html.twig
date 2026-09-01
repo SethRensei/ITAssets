@@ -1,14 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nouveau type d'offre{% endblock %}
+{% block title %}SIM Bundle nouveau type d'offre{% endblock %}
 
 {% block body %}
     <turbo-frame id="modal">
         {% include '_partial/_modal_panel.html.twig' with {
-        form_template: 'sim_card/offer_type/_form.html.twig',
+        form_template: 'sim_card/sim_bundle/_form.html.twig',
         title: "Ajoutez un nouveau type d'offre",
         form: form,
-        form_action: path('app_oftype_new')
+        form_action: path('app_sim_bundle_new')
         } %}
     </turbo-frame>
 {% endblock %}

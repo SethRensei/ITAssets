@@ -3,7 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\PackageType;
-use App\Repository\OfferTypeRepository;
+use App\Repository\SimBundleRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -11,9 +11,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: OfferTypeRepository::class)]
+#[ORM\Entity(repositoryClass: SimBundleRepository::class)]
 #[UniqueEntity(fields: ['name'], message: "Ce type d'offre existe déjà.")]
-class OfferType
+class SimBundle
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -21,20 +21,16 @@ class OfferType
     private ?int $id = null;
 
     #[ORM\Column(length: 100)]
-    #[Assert\NotBlank(message: 'Le nom du type d\'offre est obligatoire.')]
+    #[Assert\NotBlank(message: 'Le nom du forfait ou bundle est obligatoire.')]
     private ?string $name = null;
 
     #[ORM\Column(enumType: PackageType::class)]
     #[Assert\NotBlank(message: 'Le type de forfait est obligatoire.')]
-    private ?PackageType $type = null; // voice | data | mixed
+    private ?PackageType $type = null;
 
-    #[ORM\Column(nullable: true)]
-    #[Assert\PositiveOrZero(message: 'Le quota de données ne peut pas être négatif.')]
-    private ?int $data_quota = null; // valeur "cible" indicative, à titre de comparaison
-
-    #[ORM\Column(nullable: true)]
-    #[Assert\PositiveOrZero(message: 'Le quota voix ne peut pas être négatif.')]
-    private ?int $voice_quota = null;  // valeur "cible" indicative, à titre de comparaison
+    #[ORM\Column(type: Types::DECIMAL, precision: 18, scale: 2)]
+    #[Assert\PositiveOrZero(message: 'Le prix ne peut pas être négatif.')]
+    private ?string $price = null;
 
     #[ORM\Column(nullable: true, options: ['default' => true])]
     private ?bool $status = null;
@@ -42,23 +38,27 @@ class OfferType
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\ManyToOne(inversedBy: 'offerTypes')]
+    /**
+     * @var Collection<int, SimCard>
+     */
+    #[ORM\ManyToMany(targetEntity: SimCard::class, inversedBy: 'simBundles')]
+    private Collection $sims;
+
+    #[ORM\ManyToOne(inversedBy: 'simBundles')]
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
-    /**
-     * @var Collection<int, Package>
-     */
-    #[ORM\OneToMany(targetEntity: Package::class, mappedBy: 'offerType')]
-    private Collection $packages;
+    #[ORM\ManyToOne(inversedBy: 'simBundles')]
+    #[ORM\JoinColumn(name: 'operator')]
+    private ?Supplier $operator = null;
 
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
-        $this->packages = new ArrayCollection();
+        $this->sims = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -71,7 +71,7 @@ class OfferType
         return $this->name;
     }
 
-    public function setName(?string $name): static
+    public function setName(string $name): static
     {
         $this->name = $name;
 
@@ -83,33 +83,21 @@ class OfferType
         return $this->type;
     }
 
-    public function setType(?PackageType $type): static
+    public function setType(PackageType $type): static
     {
         $this->type = $type;
 
         return $this;
     }
 
-    public function getDataQuota(): ?int
+    public function getPrice(): ?string
     {
-        return $this->data_quota;
+        return $this->price;
     }
 
-    public function setDataQuota(?int $data_quota): static
+    public function setPrice(string $price): static
     {
-        $this->data_quota = $data_quota;
-
-        return $this;
-    }
-
-    public function getVoiceQuota(): ?int
-    {
-        return $this->voice_quota;
-    }
-
-    public function setVoiceQuota(?int $voice_quota): static
-    {
-        $this->voice_quota = $voice_quota;
+        $this->price = $price;
 
         return $this;
     }
@@ -138,6 +126,30 @@ class OfferType
         return $this;
     }
 
+    /**
+     * @return Collection<int, SimCard>
+     */
+    public function getSims(): Collection
+    {
+        return $this->sims;
+    }
+
+    public function addSim(SimCard $sim): static
+    {
+        if (!$this->sims->contains($sim)) {
+            $this->sims->add($sim);
+        }
+
+        return $this;
+    }
+
+    public function removeSim(SimCard $sim): static
+    {
+        $this->sims->removeElement($sim);
+
+        return $this;
+    }
+
     public function getCreatedBy(): ?User
     {
         return $this->created_by;
@@ -155,32 +167,14 @@ class OfferType
         return $this->created_at;
     }
 
-    /**
-     * @return Collection<int, Package>
-     */
-    public function getPackages(): Collection
+    public function getOperator(): ?Supplier
     {
-        return $this->packages;
+        return $this->operator;
     }
 
-    public function addPackage(Package $package): static
+    public function setOperator(?Supplier $operator): static
     {
-        if (!$this->packages->contains($package)) {
-            $this->packages->add($package);
-            $package->setOfferType($this);
-        }
-
-        return $this;
-    }
-
-    public function removePackage(Package $package): static
-    {
-        if ($this->packages->removeElement($package)) {
-            // set the owning side to null (unless already changed)
-            if ($package->getOfferType() === $this) {
-                $package->setOfferType(null);
-            }
-        }
+        $this->operator = $operator;
 
         return $this;
     }

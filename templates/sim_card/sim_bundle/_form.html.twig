@@ -1,7 +1,7 @@
 {{ form_start(form, {
     'action': form_action,
     'attr': {
-        'id': 'offer_type',
+        'id': 'sim_bundle',
         'class': 'row',
         'data-turbo': 'true'
     }
@@ -14,10 +14,10 @@
 </div>
 
 <div class="col-12 col-md-4 form-group mb-3">
-    {{ include('_partial/_form_row.html.twig', { field: form.data_quota }) }}
+    {{ include('_partial/_form_row.html.twig', { field: form.price }) }}
 </div>
 <div class="col-12 col-md-4 form-group mb-3">
-    {{ include('_partial/_form_row.html.twig', { field: form.voice_quota }) }}
+    {{ include('_partial/_form_row.html.twig', { field: form.operator }) }}
 </div>
 <div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.status }) }}
@@ -27,4 +27,3 @@
     {{ include('_partial/_form_row.html.twig', { field: form.description }) }}
 </div>
 {{ form_end(form) }}
-
