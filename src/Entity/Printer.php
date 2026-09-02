@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\PrinterRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: PrinterRepository::class)]
+class Printer
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 170, nullable: true)]
+    private ?string $name = null;
+
+    #[ORM\Column(length: 170, nullable: true)]
+    private ?string $ipAddress = null;
+
+    #[ORM\Column(length: 170, nullable: true)]
+    private ?string $model = null;
+
+    /**
+     * External LocationDTO identifier
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $locationId = null;
+
+    /**
+     * Snapshot of location name
+     */
+    #[ORM\Column(length: 170, nullable: true)]
+    private ?string $locationName = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?bool $status = true;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $counterTotal = 0;
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $createdAt = null;
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    /**
+     * @var Collection<int, PrinterStat>
+     */
+    #[ORM\OneToMany(targetEntity: PrinterStat::class, mappedBy: 'printer_id')]
+    private Collection $printerStats;
+
+    public function __construct()
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
+        $this->printerStats = new ArrayCollection();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName(?string $name): self
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getIpAddress(): ?string
+    {
+        return $this->ipAddress;
+    }
+
+    public function setIpAddress(?string $ipAddress): self
+    {
+        $this->ipAddress = $ipAddress;
+
+        return $this;
+    }
+
+    public function getModel(): ?string
+    {
+        return $this->model;
+    }
+
+    public function setModel(?string $model): self
+    {
+        $this->model = $model;
+
+        return $this;
+    }
+
+    public function getLocationId(): ?int
+    {
+        return $this->locationId;
+    }
+
+    public function setLocationId(?int $locationId): self
+    {
+        $this->locationId = $locationId;
+
+        return $this;
+    }
+
+    public function getLocationName(): ?string
+    {
+        return $this->locationName;
+    }
+
+    public function setLocationName(?string $locationName): self
+    {
+        $this->locationName = $locationName;
+
+        return $this;
+    }
+
+    public function isStatus(): ?bool
+    {
+        return $this->status;
+    }
+
+    public function setStatus(?bool $status): self
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function getCounterTotal(): ?int
+    {
+        return $this->counterTotal;
+    }
+
+    public function setCounterTotal(?int $counterTotal): self
+    {
+        $this->counterTotal = $counterTotal;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(\DateTimeImmutable $createdAt): self
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function setUpdatedAt(\DateTimeImmutable $updatedAt): self
+    {
+        $this->updatedAt = $updatedAt;
+
+        return $this;
+    }
+
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * @return Collection<int, PrinterStat>
+     */
+    public function getPrinterStats(): Collection
+    {
+        return $this->printerStats;
+    }
+
+    public function addPrinterStat(PrinterStat $printerStat): static
+    {
+        if (!$this->printerStats->contains($printerStat)) {
+            $this->printerStats->add($printerStat);
+            $printerStat->setPrinterId($this);
+        }
+
+        return $this;
+    }
+
+    public function removePrinterStat(PrinterStat $printerStat): static
+    {
+        if ($this->printerStats->removeElement($printerStat)) {
+            // set the owning side to null (unless already changed)
+            if ($printerStat->getPrinterId() === $this) {
+                $printerStat->setPrinterId(null);
+            }
+        }
+
+        return $this;
+    }
+}
