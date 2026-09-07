@@ -6,52 +6,67 @@ use App\Repository\PrinterRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: PrinterRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Printer
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['printer:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read'])]
     private ?string $ipAddress = null;
 
     #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read'])]
     private ?string $model = null;
 
     /**
-     * External LocationDTO identifier
+     * External LocationDTO identifier.
      */
     #[ORM\Column(nullable: true)]
+    #[Groups(['printer:read'])]
     private ?int $locationId = null;
 
     /**
-     * Snapshot of location name
+     * Snapshot of location name.
      */
     #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read'])]
     private ?string $locationName = null;
 
     #[ORM\Column(nullable: true)]
+    #[Groups(['printer:read'])]
     private ?bool $status = true;
 
     #[ORM\Column(nullable: true)]
+    #[Groups(['printer:read'])]
     private ?int $counterTotal = 0;
 
     #[ORM\Column]
+    #[Groups(['printer:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column]
+    #[Groups(['printer:read'])]
     private ?\DateTimeImmutable $updatedAt = null;
 
     /**
      * @var Collection<int, PrinterStat>
      */
-    #[ORM\OneToMany(targetEntity: PrinterStat::class, mappedBy: 'printer_id')]
+    #[ORM\OneToMany(
+        targetEntity: PrinterStat::class,
+        mappedBy: 'printer'
+    )]
     private Collection $printerStats;
 
     public function __construct()
@@ -188,22 +203,21 @@ class Printer
         return $this->printerStats;
     }
 
-    public function addPrinterStat(PrinterStat $printerStat): static
+    public function addPrinterStat(PrinterStat $printerStat): self
     {
         if (!$this->printerStats->contains($printerStat)) {
             $this->printerStats->add($printerStat);
-            $printerStat->setPrinterId($this);
+            $printerStat->setPrinter($this);
         }
 
         return $this;
     }
 
-    public function removePrinterStat(PrinterStat $printerStat): static
+    public function removePrinterStat(PrinterStat $printerStat): self
     {
         if ($this->printerStats->removeElement($printerStat)) {
-            // set the owning side to null (unless already changed)
-            if ($printerStat->getPrinterId() === $this) {
-                $printerStat->setPrinterId(null);
+            if ($printerStat->getPrinter() === $this) {
+                $printerStat->setPrinter(null);
             }
         }
 
