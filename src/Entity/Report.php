@@ -4,35 +4,62 @@ namespace App\Entity;
 
 use App\Repository\ReportRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: ReportRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Report
 {
+    #[Groups(['report:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['report:read'])]
+    #[ORM\Column(length: 170)]
     private ?string $name = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $type = null;
+    #[Groups(['report:read'])]
+    #[ORM\Column(length: 50)]
+    private ?string $type = 'MONTHLY';
 
-    #[ORM\Column(nullable: true)]
+    #[Groups(['report:read'])]
+    #[ORM\Column]
     private ?int $month = null;
 
-    #[ORM\Column(nullable: true)]
+    #[Groups(['report:read'])]
+    #[ORM\Column]
     private ?int $year = null;
 
+    #[Groups(['report:read'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $filePath = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $status = null;
+    #[Groups(['report:read'])]
+    #[ORM\Column(length: 50)]
+    private ?string $status = 'DRAFT';
 
+    #[Groups(['report:read'])]
     #[ORM\Column]
     private ?\DateTimeImmutable $generatedAt = null;
+
+    #[Groups(['report:read'])]
+    #[ORM\Column]
+    private ?\DateTimeImmutable $createdAt = null;
+
+    #[Groups(['report:read'])]
+    #[ORM\Column]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    public function __construct()
+    {
+        $now = new \DateTimeImmutable();
+
+        $this->generatedAt = $now;
+        $this->createdAt = $now;
+        $this->updatedAt = $now;
+    }
 
     public function getId(): ?int
     {
@@ -116,10 +143,44 @@ class Report
         return $this->generatedAt;
     }
 
-    public function setGeneratedAt(\DateTimeImmutable $generatedAt): static
-    {
+    public function setGeneratedAt(
+        \DateTimeImmutable $generatedAt
+    ): static {
         $this->generatedAt = $generatedAt;
 
         return $this;
     }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(
+        \DateTimeImmutable $createdAt
+    ): static {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function setUpdatedAt(
+        \DateTimeImmutable $updatedAt
+    ): static {
+        $this->updatedAt = $updatedAt;
+
+        return $this;
+    }
+
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
 }
+
