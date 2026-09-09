@@ -45,6 +45,10 @@ class SimCard
     private ?Service $service = null;
 
     #[ORM\ManyToOne(inversedBy: 'simCards')]
+    #[ORM\JoinColumn(name: 'operator')]
+    private ?Supplier $operator = null;
+
+    #[ORM\ManyToOne(inversedBy: 'simCards')]
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
 
@@ -124,17 +128,6 @@ class SimCard
         return $this;
     }
 
-    public function getOperator(): ?Supplier
-    {
-        foreach ($this->simBundles as $simBundle) {
-            if ($simBundle->getOperator() !== null) {
-                return $simBundle->getOperator();
-            }
-        }
-
-        return null;
-    }
-
     public function getStatus(): ?Status
     {
         return $this->status;
@@ -155,6 +148,18 @@ class SimCard
     public function setService(?Service $service): static
     {
         $this->service = $service;
+
+        return $this;
+    }
+
+    public function getOperator(): ?Supplier
+    {
+        return $this->operator;
+    }
+
+    public function setOperator(?Supplier $operator): static
+    {
+        $this->operator = $operator;
 
         return $this;
     }

@@ -15,7 +15,11 @@
     </div>
 
     <div class="px-6 py-5" id="asset-form-errors">
-        {{ include(form_template|default('asset/_form.html.twig'), {form: form, form_action: form_action}) }}
+        {{ include(form_template|default('asset/_form.html.twig'), {
+            form: form,
+            form_action: form_action,
+            result: result|default(null),
+        }) }}
     </div>
 
     <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl">

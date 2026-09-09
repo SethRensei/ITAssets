@@ -3,9 +3,16 @@
 {% block title %}Cartes SIM{% endblock %}
 
 {% block body %}
-    <div class="mb-3">
-        <h2 class="h3 mb-3">Liste des cartes SIM</h2>
-        <a class="btn btn-primary" href="{{ path('app_sim_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>SIM</a>
+    <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="h3 mb-0">Liste des cartes SIM</h2>
+        <div class="flex items-center gap-2">
+            <a class="btn btn-outline" href="{{ path('app_sim_import') }}" data-turbo-frame="modal">
+                <i class="fas fa-file-import mr-1"></i> Importer
+            </a>
+            <a class="btn btn-primary" href="{{ path('app_sim_new') }}" data-turbo-frame="modal">
+                <i class="fas fa-plus mr-1"></i> SIM
+            </a>
+        </div>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
 
@@ -14,7 +21,7 @@
             <tr>
                 <th>Phone</th>
                 <th>Bundle</th>
-                <th>Opérateurs</th>
+                <th>Opérateur</th>
                 <th>Statut SIM</th>
                 <th>Notes</th>
                 <th>Crée par</th>

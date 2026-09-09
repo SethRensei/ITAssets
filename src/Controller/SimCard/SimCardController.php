@@ -4,9 +4,12 @@ namespace App\Controller\SimCard;
 
 use App\Entity\SimCard;
 use App\Form\SimCardType;
+use App\Form\SimCardImportType;
 use App\Repository\SimCardRepository;
+use App\Service\SimCardImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -53,6 +56,48 @@ final class SimCardController extends AbstractController
         return $this->render('sim_card/sim_card/new.html.twig', [
             'item' => $simCard,
             'form' => $form,
+        ]);
+    }
+
+    #[Route('/import', name: 'app_sim_import', methods: ['GET', 'POST'])]
+    public function import(Request $request, SimCardImportService $importService): Response
+    {
+        $form = $this->createForm(SimCardImportType::class);
+        $form->handleRequest($request);
+
+        $result = null;
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var UploadedFile $file */
+            $file = $form->get('file')->getData();
+
+            // No need to move the file to a permanent location: we only
+            // read it once, straight from its temporary upload path.
+            $result = $importService->importFromFile($file->getPathname(), $this->getUser());
+
+            if (empty($result->errors)) {
+                $this->addFlash('success', sprintf(
+                    '%d SIM importées, %d doublons ignorés.',
+                    $result->inserted,
+                    $result->skipped
+                ));
+
+                return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+            } else {
+                $this->addFlash('warning', sprintf(
+                    '%d SIM importées, %d doublons ignorés, %d lignes invalides.',
+                    $result->inserted,
+                    $result->skipped,
+                    $result->invalid
+                ));
+
+                return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        return $this->render('sim_card/sim_card/import.html.twig', [
+            'form' => $form,
+            'result' => $result,
         ]);
     }
 

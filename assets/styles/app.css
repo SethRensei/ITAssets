@@ -1,2 +1,8 @@
 @import "tailwindcss";
 @source "not ../../public";
+
+@layer components {
+    .input-pass {
+        @apply block w-full px-4 py-2.5 border-2 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white transition-all sm:text-sm;
+    }
+}
