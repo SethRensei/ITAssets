@@ -1,16 +1,29 @@
-{{ form_label(field) }}
-{# Fusion conditionnelle de la classe CSS dans le widget #}
+{% set is_password = field.vars.name in ['plainPassword', 'currentPassword'] %}
 {% set widget_class = field.vars.errors|length > 0 ? 'border-destructive-600' : '' %}
-
-{# On part des attrs déjà définis dans le FormType, PUIS on ajoute les extras #}
 {% set base_attr = field.vars.attr|default({}) %}
 {% set merged_attr = base_attr
     |merge(extra_attr|default({}))
     |merge({ 'class': (base_attr.class|default('') ~ ' ' ~ widget_class)|trim })
 %}
 
-
-{{ form_widget(field, { 'attr': merged_attr  }) }}
+{% if is_password %}
+    <div data-controller="password-toggle">
+        {{ form_label(field) }}
+        <div class="relative">
+            {{ form_widget(field, { 'attr': merged_attr|merge({ 'data-password-toggle-target': 'input' }) }) }}
+            <button type="button"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                    data-action="password-toggle#toggle"
+                    title="Afficher/Masquer le mot de passe"
+                    aria-label="Afficher/Masquer le mot de passe">
+                <span data-password-toggle-target="icon"></span>
+            </button>
+        </div>
+    </div>
+{% else %}
+    {{ form_label(field) }}
+    {{ form_widget(field, { 'attr': merged_attr }) }}
+{% endif %}
 
 {% if field.vars.errors|length > 0 %}
     <span class="text-muted text-destructive-600 italic">

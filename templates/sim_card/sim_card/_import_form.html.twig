@@ -1,0 +1,32 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'sim_card_import',
+        'enctype': 'multipart/form-data',
+        'data-turbo': 'true',
+        'data-turbo-frame': '_top',
+    }
+}) }}
+    <div class="mb-4 rounded-lg border border-primary-100 bg-primary-50 p-4">
+        <div class="flex items-start gap-3">
+            <i class="fas fa-file-csv mt-1 text-primary-600"></i>
+            <div>
+                <p class="font-medium mb-1">Importez un fichier CSV</p>
+                <p class="text-muted text-sm mb-0">Les doublons seront ignorés et les lignes invalides seront signalées après l'import.</p>
+            </div>
+        </div>
+    </div>
+
+    {{ form_row(form.file) }}
+
+    {% if result is not null and result.errors is not empty %}
+        <div class="mt-4 rounded-lg border border-warning-200 bg-warning-50 p-4">
+            <p class="font-medium mb-2"><i class="fas fa-exclamation-triangle mr-1"></i> Lignes non importées</p>
+            <ul class="mb-0 pl-5">
+                {% for error in result.errors %}
+                    <li class="text-destructive-600">{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{{ form_end(form) }}
