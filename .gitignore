@@ -22,3 +22,6 @@ yarn-error.log
 ###< symfony/webpack-encore-bundle ###
 
 *.sql
+###> lexik/jwt-authentication-bundle ###
+/config/jwt/*.pem
+###< lexik/jwt-authentication-bundle ###

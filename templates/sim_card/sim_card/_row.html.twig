@@ -9,10 +9,10 @@
             <span class="text-muted">—</span>
         {% endif %}
     </td>
-    <td>{{ item.getOperator() ? item.getOperator().name : '' }}</td>
+    <td>{{ item.operator.name ?? '' }}</td>
     <td><span class="badge badge-sm bg-{{ item.simStatus.badgeColor() }}">{{ item.simStatus.label() }}</span></td>
     <td>{{ item.notes }}</td>
-    <td>{{ '🧑 ' ~ item.createdBy.fullname }}</td>
+    <td>{{ '🧑 ' ~ item.createdBy.fullname ?? '' }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">
         <a href="{{ path('app_sim_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
