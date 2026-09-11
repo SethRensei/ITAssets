@@ -77,6 +77,7 @@ class InvoiceImportService
             if ($simCard) {
 
                 $usage->setSimCard($simCard);
+                // $usage->setPhoneNumber($normalizedPhoneNumber);
                 $usage->setReconciliationStatus(ReconciliationStatus::MATCHED);
                 // Vérification de cohérence : le bundle assigné correspond-il au bundle du fichier ?
                 $currentBundle = $simCard->getCurrentBundle();

@@ -96,5 +96,4 @@ final class MonthlyUsageController extends AbstractController
             ]
         );
     }
-   
 }
