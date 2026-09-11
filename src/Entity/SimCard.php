@@ -68,11 +68,18 @@ class SimCard
     #[ORM\ManyToMany(targetEntity: SimBundle::class, mappedBy: 'sims')]
     private Collection $simBundles;
 
+    /**
+     * @var Collection<int, MonthlyUsage>
+     */
+    #[ORM\OneToMany(targetEntity: MonthlyUsage::class, mappedBy: 'simCard')]
+    private Collection $monthlyUsages;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assignments = new ArrayCollection();
         $this->simBundles = new ArrayCollection();
+        $this->monthlyUsages = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -233,6 +240,48 @@ class SimCard
     {
         if ($this->simBundles->removeElement($simBundle)) {
             $simBundle->removeSim($this);
+        }
+
+        return $this;
+    }
+    /* Récupérer le bundle actuel pour déterminer  lequel est actif 
+                Une Sim peut avoir plusieurs bundles, seul l'actif est pris en compte
+        */
+    public function getCurrentBundle(): ?SimBundle
+    {
+        foreach ($this->simBundles as $bundle) {
+            if ($bundle->isStatus()) {
+                return $bundle;
+            }
+        }
+
+        return $this->simBundles->first() ?: null;
+    }
+    /**
+     * @return Collection<int, MonthlyUsage>
+     */
+    public function getMonthlyUsages(): Collection
+    {
+        return $this->monthlyUsages;
+    }
+
+    public function addMonthlyUsage(MonthlyUsage $monthlyUsage): static
+    {
+        if (!$this->monthlyUsages->contains($monthlyUsage)) {
+            $this->monthlyUsages->add($monthlyUsage);
+            $monthlyUsage->setSimCard($this);
+        }
+
+        return $this;
+    }
+
+    public function removeMonthlyUsage(MonthlyUsage $monthlyUsage): static
+    {
+        if ($this->monthlyUsages->removeElement($monthlyUsage)) {
+            // set the owning side to null (unless already changed)
+            if ($monthlyUsage->getSimCard() === $this) {
+                $monthlyUsage->setSimCard(null);
+            }
         }
 
         return $this;
