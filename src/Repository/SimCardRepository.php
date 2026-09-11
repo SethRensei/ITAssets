@@ -15,4 +15,25 @@ class SimCardRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, SimCard::class);
     }
+
+    public function findOneByNormalizedPhoneNumber( string $normalizedPhoneNumber): ?SimCard
+     {
+        $simCards = $this->createQueryBuilder('s')
+            ->getQuery()
+            ->getResult();
+
+        foreach ($simCards as $simCard) {
+
+            $digits = preg_replace( '/\D/', '', $simCard->getPhone() ?? ''  );
+
+            $digits = substr($digits, -9);
+            $digits = str_pad($digits, 9, '0', STR_PAD_LEFT);
+
+            if ($digits === $normalizedPhoneNumber) {
+                return $simCard;
+            }
+        }
+
+        return null;
+    }
 }

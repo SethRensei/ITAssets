@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}MonthlyUsage index{% endblock %}
+
+{% block body %}
+    <h1>MonthlyUsage index</h1>
+    <div class="mb-5">
+        <a class="btn btn-warning" href="{{ path('app_monthly_import_invoice') }}" data-turbo-frame="modal"><i class="fas fa-upload"></i>Importation fichier excel</a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+    <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Periode</th>
+                <th>PhoneNumber</th>
+                <th>Bundle</th>
+                <th>BundleCost</th>
+                <th>extraCost</th>
+                <th>Total amount</th>
+                <th data-filter="true">Status</th>
+                <th>Created_by</th>
+                <th>Created_at</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for monthly_usage in monthly_usages %}
+                {{ include('sim_card/monthly_usage/_row.html.twig', {
+                'item': monthly_usage
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

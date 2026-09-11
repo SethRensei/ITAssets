@@ -22,3 +22,13 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    App\Service\InvoiceParser\AirtelInvoiceParser:
+       tags: ['app.invoice_parser']
+
+    App\Service\InvoiceParser\MtnInvoiceParser:
+        tags: ['app.invoice_parser']
+
+    App\Service\InvoiceParser\InvoiceParserRegistry:
+        arguments:
+          $parsers: !tagged_iterator app.invoice_parser
