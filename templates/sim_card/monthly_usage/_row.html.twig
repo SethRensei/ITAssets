@@ -1,0 +1,13 @@
+<tr id="row-{{ item.id }}" class="{{ item.reconciliationStatus.badgeColor() }}">
+
+    <td>{{ item.billingPeriod ? item.billingPeriod|date('m-Y') : '' }}</td>
+    <td>{{ item.phoneNumber ?? item.simCard.phone }}</td>
+    <td>{{ item.offerName }}</td>
+    <td>{{ item.bundleCost }}</td>
+    <td>{{ item.otherCost }}</td>
+    <td>{{ item.bundleCost ?? 0 }} + {{ item.otherCost ?? 0}}</td>
+    <td>{{ item.reconciliationStatus.label() }}</td>
+    <td>{{ item.createdBy.fullname ?? '' }}</td>
+    <td>{{ item.createdAt ? item.createdAt|date('d-m-Y H:i:s') : '' }}</td>
+              
+</tr>

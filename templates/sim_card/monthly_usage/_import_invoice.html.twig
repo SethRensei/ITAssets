@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Importer une facture de consommation{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'sim_card/monthly_usage/_form.html.twig',
+        title: "Importer une facture de consommation",
+        form: form,
+        form_action: path('app_monthly_import_invoice'),
+        button_label: 'Importer'
+        }
+    %}
+    </turbo-frame>
+
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New MonthlyUsage{% endblock %}
+
+{% block body %}
+    <h1>Create new MonthlyUsage</h1>
+
+    {{ include('sim_card/monthly_usage/_form.html.twig') }}
+
+    <a href="{{ path('app_monthly_uses') }}">back to list</a>
+{% endblock %}
