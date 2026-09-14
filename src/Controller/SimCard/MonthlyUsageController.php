@@ -8,6 +8,7 @@ use App\Form\InvoiceImportType;
 use App\Form\MonthlyUsageType;
 use App\Repository\MonthlyUsageRepository;
 use App\Service\InvoiceImportService;
+use App\Service\UsageReportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -83,6 +84,17 @@ final class MonthlyUsageController extends AbstractController
                 'form' => $form,
                 'result' => $result,
         ]);
+    }
+
+    #[Route('/report', name: 'app_monthly_report')]
+    public function report(Request $request, UsageReportService $service ): Response 
+    {
+        $year = $request->query->getInt( 'year', (int) date('Y') );
+
+        return $this->render('sim_card/monthly_usage/report.html.twig', [
+                'report' => $service->generatePivotTable($year),
+            ]
+        );
     }
    
 }

@@ -48,4 +48,21 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult() > 0;
     }
+
+    public function findUsageForYear(int $year): array
+    {
+        $start = new \DateTimeImmutable("{$year}-01-01");
+        $end = new \DateTimeImmutable("{$year}-12-31");
+
+        return $this->createQueryBuilder('mu')
+            ->select('mu', 's')
+            ->leftJoin('mu.supplier', 's')
+            ->andWhere('mu.billingPeriod BETWEEN :start AND :end')
+            ->andWhere('mu.reconciliationStatus != :rejected')
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->setParameter( 'rejected', 'reconciliationStatus::REJECTED')
+            ->getQuery()
+            ->getResult();
+    }
 }
