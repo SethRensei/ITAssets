@@ -5,6 +5,7 @@
     <td>{{ item.offerName }}</td>
     <td>{{ item.bundleCost }}</td>
     <td>{{ item.otherCost }}</td>
+    <td>{{ (item.bundleCost ?? 0) + (item.otherCost ?? 0) }}</td>
     <td>{{ item.bundleCost ?? 0 }} + {{ item.otherCost ?? 0}}</td>
     <td>{{ item.reconciliationStatus.label() }}</td>
     <td>{{ item.createdBy.fullname ?? '' }}</td>

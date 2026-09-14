@@ -2,13 +2,11 @@
 
 namespace App\Controller\SimCard;
 
-use App\Entity\MonthlyUsage;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Form\InvoiceImportType;
-use App\Form\MonthlyUsageType;
 use App\Repository\MonthlyUsageRepository;
 use App\Service\InvoiceImportService;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\UsageReportService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -84,5 +82,15 @@ final class MonthlyUsageController extends AbstractController
                 'result' => $result,
         ]);
     }
-   
+
+    #[Route('/report', name: 'app_monthly_report')]
+    public function report(Request $request, UsageReportService $service ): Response 
+    {
+        $year = $request->query->getInt( 'year', (int) date('Y') );
+
+        return $this->render('sim_card/monthly_usage/report.html.twig', [
+                'report' => $service->generatePivotTable($year),
+            ]
+        );
+    }
 }
