@@ -1,750 +1,386 @@
 <?php
 
-namespace App\Controller\Api;
+namespace App\Controller;
 
 use App\Entity\Report;
 use App\Repository\ReportRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Uid\Uuid;
 
-#[Route('/api/reports')]
-final class ReportApiController extends AbstractController
+#[Route('/api/reports/monthly')]
+final class MonthlyReportApiController extends AbstractController
 {
     public function __construct(
-        private readonly ReportRepository $repository,
-        private readonly NormalizerInterface $normalizer,
+        private readonly ReportRepository $reportRepository,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
-    /**
-     * GET /api/reports
-     *
-     * Retourne tous les rapports,
-     * du plus récent au plus ancien.
-     */
-    #[Route('', name: 'api_report_index', methods: ['GET'])]
-    public function index(): JsonResponse
+    /* ============================================================
+       GET MONTHLY REPORT
+       GET /api/reports/monthly/{year}
+    ============================================================ */
+
+    #[Route('/{year}', methods: ['GET'])]
+    public function getMonthlyReport(int $year): JsonResponse
     {
-        $requestId = Uuid::v4()->toRfc4122();
-
-        try {
-            $reports = $this->repository->findAllOrdered();
-
-            $data = $this->normalizer->normalize(
-                $reports,
-                null,
-                ['groups' => ['report:read']]
-            );
-
-            $response = $this->json([
-                'data' => $data,
-                'count' => count($reports),
-            ]);
-
-            $response->headers->set(
-                'x-request-id',
-                $requestId
-            );
-
-            return $response;
-
-        } catch (\Throwable $e) {
-            return $this->errorResponse(
-                'Unable to retrieve reports',
-                500,
-                $requestId
-            );
-        }
-    }
-
-    /**
-     * GET /api/reports/{id}
-     */
-    #[Route('/{id}', name: 'api_report_show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
-    {
-        $requestId = Uuid::v4()->toRfc4122();
-
-        $report = $this->repository->find($id);
-
-        if (!$report) {
-            return $this->errorResponse(
-                'Report not found',
-                404,
-                $requestId
-            );
-        }
-
-        $response = $this->json([
-            'data' => $this->normalizer->normalize(
-                $report,
-                null,
-                ['groups' => ['report:read']]
-            ),
+        $report = $this->reportRepository->findOneBy([
+            'year' => $year,
+            'type' => 'MONTHLY',
         ]);
 
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
+        if (!$report) {
+            return $this->json([
+                'error' => 'Monthly report not found.',
+            ], Response::HTTP_NOT_FOUND);
+        }
 
-        return $response;
+        return $this->json([
+            'data' => $this->serializeReport($report),
+        ]);
     }
 
-    /**
-     * GET /api/reports/period/{year}/{month}
-     *
-     * Exemple :
-     * /api/reports/period/2026/9
-     */
-    #[Route(
-        '/period/{year}/{month}',
-        name: 'api_report_period',
-        methods: ['GET']
-    )]
-    public function byPeriod(
-        int $year,
-        int $month
-    ): JsonResponse {
-        $requestId = Uuid::v4()->toRfc4122();
+    /* ============================================================
+       SAVE MONTHLY REPORT
+       POST /api/reports/monthly
+    ============================================================ */
 
-        if (!$this->isValidYear($year)) {
-            return $this->errorResponse(
-                'Invalid year',
-                400,
-                $requestId
-            );
-        }
-
-        if (!$this->isValidMonth($month)) {
-            return $this->errorResponse(
-                'Month must be between 1 and 12',
-                400,
-                $requestId
-            );
-        }
-
-        $report = $this->repository->findByPeriod(
-            $year,
-            $month
+    #[Route('', methods: ['POST'])]
+    public function save(Request $request): JsonResponse
+    {
+        $payload = json_decode(
+            $request->getContent(),
+            true
         );
 
-        if (!$report) {
-            return $this->errorResponse(
-                'Report not found for this period',
-                404,
-                $requestId
-            );
+        if (!is_array($payload)) {
+            return $this->json([
+                'error' => 'Invalid JSON payload.',
+            ], Response::HTTP_BAD_REQUEST);
         }
 
-        $response = $this->json([
-            'data' => $this->normalizer->normalize(
-                $report,
-                null,
-                ['groups' => ['report:read']]
-            ),
+        $year = (int) ($payload['year'] ?? 0);
+
+        if ($year <= 0) {
+            return $this->json([
+                'error' => 'Year is required.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $report = $this->reportRepository->findOneBy([
+            'year' => $year,
+            'type' => 'MONTHLY',
         ]);
 
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
-
-        return $response;
-    }
-
-    /**
-     * GET /api/reports/year/{year}
-     */
-    #[Route(
-        '/year/{year}',
-        name: 'api_report_year',
-        methods: ['GET']
-    )]
-    public function byYear(int $year): JsonResponse
-    {
-        $requestId = Uuid::v4()->toRfc4122();
-
-        if (!$this->isValidYear($year)) {
-            return $this->errorResponse(
-                'Invalid year',
-                400,
-                $requestId
-            );
-        }
-
-        try {
-            $reports = $this->repository->findByYear($year);
-
-            $response = $this->json([
-                'data' => $this->normalizer->normalize(
-                    $reports,
-                    null,
-                    ['groups' => ['report:read']]
-                ),
-                'count' => count($reports),
-                'year' => $year,
-            ]);
-
-            $response->headers->set(
-                'x-request-id',
-                $requestId
-            );
-
-            return $response;
-
-        } catch (\Throwable $e) {
-            return $this->errorResponse(
-                'Unable to retrieve reports',
-                500,
-                $requestId
-            );
-        }
-    }
-
-    /**
-     * POST /api/reports
-     */
-    #[Route('', name: 'api_report_create', methods: ['POST'])]
-    public function create(
-        Request $request,
-        EntityManagerInterface $em
-    ): JsonResponse {
-        $requestId = Uuid::v4()->toRfc4122();
-
-        $data = $this->decodeJson($request);
-
-        if ($data instanceof JsonResponse) {
-            $data->headers->set(
-                'x-request-id',
-                $requestId
-            );
-
-            return $data;
-        }
-
-        /*
-         * YEAR
-         */
-        $year = isset($data['year'])
-            ? (int) $data['year']
-            : (int) date('Y');
-
-        if (!$this->isValidYear($year)) {
-            return $this->errorResponse(
-                'Invalid year',
-                400,
-                $requestId
-            );
-        }
-
-        /*
-         * MONTH
-         */
-        $month = array_key_exists('month', $data)
-            ? ($data['month'] === null
-                ? null
-                : (int) $data['month'])
-            : null;
-
-        if (
-            $month !== null &&
-            !$this->isValidMonth($month)
-        ) {
-            return $this->errorResponse(
-                'Month must be between 1 and 12',
-                400,
-                $requestId
-            );
-        }
-
-        /*
-         * TYPE
-         */
-        $type = strtoupper(
-            trim((string) ($data['type'] ?? 'MONTHLY'))
-        );
-
-        if (!$this->isValidType($type)) {
-            return $this->errorResponse(
-                'Invalid report type',
-                400,
-                $requestId
-            );
-        }
-
-        /*
-         * MONTHLY doit avoir un mois.
-         */
-        if ($type === 'MONTHLY' && $month === null) {
-            return $this->errorResponse(
-                'Month is required for a monthly report',
-                400,
-                $requestId
-            );
-        }
-
-        /*
-         * YEARLY ne nécessite pas de mois.
-         */
-        if ($type === 'YEARLY') {
-            $month = null;
-        }
-
-        /*
-         * STATUS
-         */
-        $status = strtoupper(
-            trim((string) ($data['status'] ?? 'DRAFT'))
-        );
-
-        if (!$this->isValidStatus($status)) {
-            return $this->errorResponse(
-                'Invalid report status',
-                400,
-                $requestId
-            );
-        }
-
-        /*
-         * NAME
-         */
-        $name = trim(
-            (string) ($data['name'] ?? '')
-        );
-
-        if ($name === '') {
-            $name = $this->generateReportName(
-                $type,
-                $year,
-                $month
-            );
-        }
-
-        /*
-         * Vérification doublon.
-         */
-        if ($this->repository->existsForPeriod(
-            $year,
-            $month
-        )) {
-            return $this->errorResponse(
-                'A report already exists for this period',
-                409,
-                $requestId
-            );
-        }
-
-        /*
-         * CREATE
-         */
-        $report = new Report();
-
-        $report
-            ->setName($name)
-            ->setType($type)
-            ->setYear($year)
-            ->setMonth($month)
-            ->setStatus($status);
-
-        if (
-            array_key_exists('filePath', $data) &&
-            $data['filePath'] !== null
-        ) {
-            $report->setFilePath(
-                trim((string) $data['filePath'])
-            );
-        }
-
-        try {
-            $em->persist($report);
-            $em->flush();
-
-        } catch (\Throwable $e) {
-            return $this->errorResponse(
-                'Unable to create report',
-                500,
-                $requestId
-            );
-        }
-
-        $response = $this->json([
-            'message' => 'Report created successfully',
-            'data' => $this->normalizer->normalize(
-                $report,
-                null,
-                ['groups' => ['report:read']]
-            ),
-        ], 201);
-
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
-
-        return $response;
-    }
-
-    /**
-     * PUT/PATCH /api/reports/{id}
-     */
-    #[Route(
-        '/{id}',
-        name: 'api_report_update',
-        methods: ['PUT', 'PATCH']
-    )]
-    public function update(
-        int $id,
-        Request $request,
-        EntityManagerInterface $em
-    ): JsonResponse {
-        $requestId = Uuid::v4()->toRfc4122();
-
-        $report = $this->repository->find($id);
-
         if (!$report) {
-            return $this->errorResponse(
-                'Report not found',
-                404,
-                $requestId
-            );
-        }
+            $report = new Report();
 
-        $data = $this->decodeJson($request);
-
-        if ($data instanceof JsonResponse) {
-            $data->headers->set(
-                'x-request-id',
-                $requestId
-            );
-
-            return $data;
-        }
-
-        /*
-         * NAME
-         */
-        if (array_key_exists('name', $data)) {
-            $name = trim((string) $data['name']);
-
-            if ($name === '') {
-                return $this->errorResponse(
-                    'Name cannot be empty',
-                    400,
-                    $requestId
-                );
-            }
-
-            $report->setName($name);
-        }
-
-        /*
-         * TYPE
-         */
-        if (array_key_exists('type', $data)) {
-            $type = strtoupper(
-                trim((string) $data['type'])
-            );
-
-            if (!$this->isValidType($type)) {
-                return $this->errorResponse(
-                    'Invalid report type',
-                    400,
-                    $requestId
-                );
-            }
-
-            $report->setType($type);
-
-            if ($type === 'YEARLY') {
-                $report->setMonth(null);
-            }
-        }
-
-        /*
-         * YEAR
-         */
-        if (array_key_exists('year', $data)) {
-            $year = (int) $data['year'];
-
-            if (!$this->isValidYear($year)) {
-                return $this->errorResponse(
-                    'Invalid year',
-                    400,
-                    $requestId
-                );
-            }
-
+            $report->setName("ENI Monthly Report $year");
+            $report->setType('MONTHLY');
             $report->setYear($year);
         }
 
-        /*
-         * MONTH
-         */
-        if (array_key_exists('month', $data)) {
-            $month = $data['month'] === null
-                ? null
-                : (int) $data['month'];
+        $status = $payload['status'] ?? 'DRAFT';
 
-            if (
-                $month !== null &&
-                !$this->isValidMonth($month)
-            ) {
-                return $this->errorResponse(
-                    'Month must be between 1 and 12',
-                    400,
-                    $requestId
-                );
-            }
-
-            if ($report->getType() === 'MONTHLY' && $month === null) {
-                return $this->errorResponse(
-                    'Month is required for a monthly report',
-                    400,
-                    $requestId
-                );
-            }
-
-            $report->setMonth($month);
-        }
+        $report->setStatus($status);
 
         /*
-         * STATUS
+         * Pour l'instant les lignes sont stockées dans le JSON
+         * du rapport uniquement si ton entity Report possède
+         * un champ rows.
+         *
+         * Si Report ne possède pas encore rows, il faudra utiliser
+         * LocationStat pour sauvegarder les lignes.
          */
-        if (array_key_exists('status', $data)) {
-            $status = strtoupper(
-                trim((string) $data['status'])
-            );
 
-            if (!$this->isValidStatus($status)) {
-                return $this->errorResponse(
-                    'Invalid report status',
-                    400,
-                    $requestId
-                );
-            }
+        $this->em->persist($report);
+        $this->em->flush();
 
-            $report->setStatus($status);
-        }
-
-        /*
-         * FILE PATH
-         */
-        if (array_key_exists('filePath', $data)) {
-            $report->setFilePath(
-                $data['filePath'] === null
-                    ? null
-                    : trim((string) $data['filePath'])
-            );
-        }
-
-        try {
-            $em->flush();
-
-        } catch (\Throwable $e) {
-            return $this->errorResponse(
-                'Unable to update report',
-                500,
-                $requestId
-            );
-        }
-
-        $response = $this->json([
-            'message' => 'Report updated successfully',
-            'data' => $this->normalizer->normalize(
+        return $this->json([
+            'data' => $this->serializeReport(
                 $report,
-                null,
-                ['groups' => ['report:read']]
+                $payload['rows'] ?? []
             ),
         ]);
-
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
-
-        return $response;
     }
 
-    /**
-     * DELETE /api/reports/{id}
-     */
-    #[Route(
-        '/{id}',
-        name: 'api_report_delete',
-        methods: ['DELETE']
-    )]
-    public function delete(
-        int $id,
-        EntityManagerInterface $em
-    ): JsonResponse {
-        $requestId = Uuid::v4()->toRfc4122();
+    /* ============================================================
+       IMPORT EXCEL
+       POST /api/reports/monthly/import
+    ============================================================ */
 
-        $report = $this->repository->find($id);
+    #[Route('/import', methods: ['POST'])]
+    public function import(Request $request): JsonResponse
+    {
+        /** @var UploadedFile|null $file */
+        $file = $request->files->get('file');
 
-        if (!$report) {
-            return $this->errorResponse(
-                'Report not found',
-                404,
-                $requestId
-            );
+        if (!$file) {
+            return $this->json([
+                'error' => 'File is required.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $extension = strtolower(
+            $file->getClientOriginalExtension()
+        );
+
+        if ($extension !== 'xlsx') {
+            return $this->json([
+                'error' => 'Only .xlsx Excel files are accepted.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         try {
-            $em->remove($report);
-            $em->flush();
+            $spreadsheet = IOFactory::load(
+                $file->getPathname()
+            );
+
+            $sheet = $spreadsheet->getActiveSheet();
+
+            $rows = $sheet->toArray(
+                null,
+                true,
+                true,
+                false
+            );
+
+            if (count($rows) < 2) {
+                return $this->json([
+                    'error' => 'Excel file is empty.',
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            /*
+             * Première ligne = header
+             */
+            array_shift($rows);
+
+            $result = [];
+
+            foreach ($rows as $row) {
+                $month = trim(
+                    (string) ($row[0] ?? '')
+                );
+
+                if (
+                    $month === '' ||
+                    strtoupper($month) === 'TOTAL'
+                ) {
+                    continue;
+                }
+
+                $result[] = [
+                    'month' => $month,
+
+                    'totalEni' => (int) (
+                        $row[1] ?? 0
+                    ),
+
+                    'nene' => (int) (
+                        $row[2] ?? 0
+                    ),
+
+                    'nenePercentage' => (float) (
+                        $row[3] ?? 0
+                    ),
+
+                    'litchindjili' => (int) (
+                        $row[4] ?? 0
+                    ),
+
+                    'litchindjiliPercentage' => (float) (
+                        $row[5] ?? 0
+                    ),
+
+                    'ecole' => (int) (
+                        $row[6] ?? 0
+                    ),
+
+                    'ecolePercentage' => (float) (
+                        $row[7] ?? 0
+                    ),
+
+                    'gnl' => (int) (
+                        $row[8] ?? 0
+                    ),
+
+                    'gnlPercentage' => (float) (
+                        $row[9] ?? 0
+                    ),
+
+                    'kitina' => (int) (
+                        $row[10] ?? 0
+                    ),
+
+                    'kitinaPercentage' => (float) (
+                        $row[11] ?? 0
+                    ),
+                ];
+            }
+
+            return $this->json([
+                'success' => true,
+                'rows' => $result,
+            ]);
 
         } catch (\Throwable $e) {
-            return $this->errorResponse(
-                'Unable to delete report',
-                500,
-                $requestId
-            );
+            return $this->json([
+                'success' => false,
+                'error' => 'Unable to read Excel file.',
+                'message' => $e->getMessage(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
+    }
 
-        $response = $this->json([
-            'message' => 'Report deleted successfully',
-            'request_id' => $requestId,
+    /* ============================================================
+       GENERATE
+       POST /api/reports/monthly/{year}/generate
+    ============================================================ */
+
+    #[Route('/{year}/generate', methods: ['POST'])]
+    public function generate(int $year): JsonResponse
+    {
+        $report = $this->reportRepository->findOneBy([
+            'year' => $year,
+            'type' => 'MONTHLY',
         ]);
 
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
-
-        return $response;
-    }
-
-    /**
-     * Decode JSON body.
-     */
-    private function decodeJson(
-        Request $request
-    ): array|JsonResponse {
-        $content = trim($request->getContent());
-
-        if ($content === '') {
+        if (!$report) {
             return $this->json([
-                'error' => 'Request body is empty',
-                'code' => 400,
-            ], 400);
+                'error' => 'Monthly report not found.',
+            ], Response::HTTP_NOT_FOUND);
         }
 
-        try {
-            $data = json_decode(
-                $content,
-                true,
-                512,
-                JSON_THROW_ON_ERROR
-            );
-        } catch (\JsonException) {
+        $report->setStatus('GENERATED');
+
+        $this->em->flush();
+
+        return $this->json([
+            'data' => $this->serializeReport($report),
+        ]);
+    }
+
+    /* ============================================================
+       VALIDATE
+       POST /api/reports/monthly/{year}/validate
+    ============================================================ */
+
+    #[Route('/{year}/validate', methods: ['POST'])]
+    public function validateReport(int $year): JsonResponse
+    {
+        $report = $this->reportRepository->findOneBy([
+            'year' => $year,
+            'type' => 'MONTHLY',
+        ]);
+
+        if (!$report) {
             return $this->json([
-                'error' => 'Invalid JSON payload',
-                'code' => 400,
-            ], 400);
+                'error' => 'Monthly report not found.',
+            ], Response::HTTP_NOT_FOUND);
         }
 
-        if (!is_array($data)) {
+        $report->setStatus('VALIDATED');
+
+        $this->em->flush();
+
+        return $this->json([
+            'data' => $this->serializeReport($report),
+        ]);
+    }
+
+    /* ============================================================
+       EXPORT EXCEL
+       GET /api/reports/monthly/export/{year}
+    ============================================================ */
+
+    #[Route('/export/{year}', methods: ['GET'])]
+    public function export(int $year): Response
+    {
+        $report = $this->reportRepository->findOneBy([
+            'year' => $year,
+            'type' => 'MONTHLY',
+        ]);
+
+        if (!$report) {
             return $this->json([
-                'error' => 'Invalid JSON payload',
-                'code' => 400,
-            ], 400);
+                'error' => 'Monthly report not found.',
+            ], Response::HTTP_NOT_FOUND);
         }
 
-        return $data;
-    }
+        $spreadsheet = new Spreadsheet();
 
-    /**
-     * Validate year.
-     */
-    private function isValidYear(int $year): bool
-    {
-        return $year >= 2000 && $year <= 2100;
-    }
+        $sheet = $spreadsheet->getActiveSheet();
 
-    /**
-     * Validate month.
-     */
-    private function isValidMonth(int $month): bool
-    {
-        return $month >= 1 && $month <= 12;
-    }
-
-    /**
-     * Validate report type.
-     */
-    private function isValidType(string $type): bool
-    {
-        return in_array(
-            $type,
-            ['MONTHLY', 'YEARLY'],
-            true
-        );
-    }
-
-    /**
-     * Validate report status.
-     */
-    private function isValidStatus(string $status): bool
-    {
-        return in_array(
-            $status,
+        $sheet->fromArray([
             [
-                'DRAFT',
-                'GENERATED',
-                'VALIDATED',
+                'Month',
+                'Total ENI',
+                'Nene',
+                'Nene %',
+                'Litchindjili',
+                'Litchindjili %',
+                'Ecole',
+                'Ecole %',
+                'GNL',
+                'GNL %',
+                'Kitina',
+                'Kitina %',
             ],
-            true
+        ]);
+
+        /*
+         * Pour le moment, on ajoute les lignes si elles sont
+         * disponibles dans le rapport.
+         *
+         * Si les lignes sont dans LocationStat, cette partie
+         * devra récupérer les LocationStat de l'année.
+         */
+
+        $tempFile = tempnam(
+            sys_get_temp_dir(),
+            'eni_report_'
+        );
+
+        $writer = new Xlsx($spreadsheet);
+
+        $writer->save($tempFile);
+
+        return $this->file(
+            $tempFile,
+            "ENI-Report-$year.xlsx",
+            ResponseHeaderBag::DISPOSITION_ATTACHMENT
         );
     }
 
-    /**
-     * Generate default report name.
-     */
-    private function generateReportName(
-        string $type,
-        int $year,
-        ?int $month
-    ): string {
-        if ($type === 'YEARLY') {
-            return sprintf(
-                'Rapport annuel %d',
-                $year
-            );
-        }
+    /* ============================================================
+       SERIALIZER
+    ============================================================ */
 
-        return sprintf(
-            'Rapport mensuel %02d/%d',
-            $month,
-            $year
-        );
-    }
-
-    /**
-     * Standard error response.
-     */
-    private function errorResponse(
-        string $message,
-        int $status,
-        string $requestId
-    ): JsonResponse {
-        $response = $this->json([
-            'error' => $message,
-            'code' => $status,
-            'request_id' => $requestId,
-        ], $status);
-
-        $response->headers->set(
-            'x-request-id',
-            $requestId
-        );
-
-        return $response;
+    private function serializeReport(
+        Report $report,
+        array $rows = []
+    ): array {
+        return [
+            'id' => $report->getId(),
+            'name' => $report->getName(),
+            'type' => $report->getType(),
+            'year' => $report->getYear(),
+            'month' => $report->getMonth(),
+            'status' => $report->getStatus(),
+            'filePath' => $report->getFilePath(),
+            'generatedAt' => $report->getGeneratedAt()?->format(
+                'Y-m-d H:i:s'
+            ),
+            'rows' => $rows,
+        ];
     }
 }
-

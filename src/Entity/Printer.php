@@ -37,12 +37,16 @@ class Printer
     #[Groups(['printer:read'])]
     private ?int $locationId = null;
 
+    #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read'])]
+    private ?string $locationName = null;
+
     /**
      * Snapshot of location name.
      */
     #[ORM\Column(length: 170, nullable: true)]
     #[Groups(['printer:read'])]
-    private ?string $locationName = null;
+    private ?string $locationSnapshot = null;
 
     #[ORM\Column(nullable: true)]
     #[Groups(['printer:read'])]
@@ -68,6 +72,10 @@ class Printer
         mappedBy: 'printer'
     )]
     private Collection $printerStats;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    #[Groups(['printer:read'])]
+    private ?string $Serial_Number = null;
 
     public function __construct()
     {
@@ -137,6 +145,18 @@ class Printer
     public function setLocationName(?string $locationName): self
     {
         $this->locationName = $locationName;
+
+        return $this;
+    }
+
+    public function getLocationSnapshot(): ?string
+    {
+        return $this->locationSnapshot;
+    }
+
+    public function setLocationSnapshot(?string $locationSnapshot): self
+    {
+        $this->locationSnapshot = $locationSnapshot;
 
         return $this;
     }
@@ -223,4 +243,17 @@ class Printer
 
         return $this;
     }
+
+    public function getSerialNumber(): ?string
+    {
+        return $this->Serial_Number;
+    }
+    
+    public function setSerialNumber(?string $serialNumber): self
+    {
+        $this->Serial_Number = $serialNumber;
+
+        return $this;
+    }
 }
+
