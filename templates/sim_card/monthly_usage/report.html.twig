@@ -1,0 +1,110 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    Monthly Usage Report
+{% endblock %}
+
+{% block body %}
+    <form method="get" class="mb-3 d-flex align-items-center gap-2">
+        <label for="year">Year:</label>
+
+        <select name="year"  id="year" class="form-select"
+            style="width: auto;" onchange="this.form.submit()">
+            {% for y in (report.year - 3)..(report.year + 1) %}
+                <option value="{{ y }}" {% if y == report.year %}selected{% endif %}>
+                    {{ y }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <div>
+        <table class="datatable dt-table" data-search="true" data-export="excel,pdf"  data-page-size="15">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Operator</th>
+                    {% for month, label in report.month_labels %}
+                        <th><strong>{{ label }}</strong></th>
+                    {% endfor %}
+                    <th>Yearly Total</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                {% for operatorName, data in report.operators %}
+                    {% set rowStyle =
+                        operatorName in ['MTN', 'MTN CONGO']
+                        ? 'background-color:#FFD600;color:#000;'
+                        : (operatorName in ['AIRTEL', 'AIRTEL CONGO']
+                        ? 'background-color:#E30613;color:#fff;'
+                        : '')
+                    %}
+                    <tr>
+
+                        {% if loop.first %}
+                            <td rowspan="{{ report.operators|length }}">
+                                {{ report.year }}
+                            </td>
+                        {% endif %}
+
+                        <td style="{{ rowStyle }}">
+                            <strong>{{ operatorName }}</strong>
+                        </td>
+
+                        {% for month in 1..12 %}
+                            <td style="{{ rowStyle }}">
+                                {{
+                                    data.values[month] > 0
+                                        ? data.values[month]|number_format(2, ',', ' ')
+                                        : ''
+                                }}
+                            </td>
+                        {% endfor %}
+
+                        <td style="{{ rowStyle }}">
+                            {{ data.yearly_total|number_format(2, ',', ' ') }}
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="15" class="text-center text-muted">
+                            No data available for this year.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                {% if report.operators|length > 0 %}
+                    <tr class="table-secondary">
+
+                        <td colspan="2"><strong>Total</strong></td>
+
+                        {% for month in 1..12 %}
+                            <td>
+                                <strong>
+                                    {{
+                                        report.monthly_totals[month] > 0
+                                            ? report.monthly_totals[month]|number_format(2, ',', ' ')
+                                            : ''
+                                    }}
+                                </strong>
+                            </td>
+                        {% endfor %}
+
+                        <td>
+                            <strong>
+                                {{ report.grand_total|number_format(2, ',', ' ') }}
+                            </strong>
+                        </td>
+
+                    </tr>
+                {% endif %}
+
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

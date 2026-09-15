@@ -292,6 +292,7 @@ class LocationStat
     public function setPrinterCount(int $printerCount): static
     {
         $this->printerCount = max(0, $printerCount);
+        $this->printerCount = max(0, $printerCount);
 
         return $this;
     }

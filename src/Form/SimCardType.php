@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\SimBundle;
 // use App\Entity\Service;
 use App\Entity\SimCard;
+use App\Entity\Supplier;
 // use App\Entity\Status;
 use App\Enum\SimStatutEnum;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -63,6 +64,17 @@ class SimCardType extends AbstractType
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
                     'data-array-format' => 'php',
+                ],
+            ])
+            ->add('operator', EntityType::class, [
+                'class' => Supplier::class,
+                'label' => 'Opérateur',
+                'choice_label' => 'name',
+                'attr' => [
+                    'class' => 'ui-select',
+                    'data-placeholder' => 'Choisir un opérateur',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ],
             ])
             /* ->add('status', EntityType::class, [

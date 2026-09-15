@@ -1,0 +1,96 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'invoice_import',
+        'class': 'row',
+        'enctype': 'multipart/form-data',
+        'data-turbo': 'true',
+    }
+}) }}
+
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', {field: form.supplier}) }}
+</div>
+
+<div class="col-12 mb-3 form-check">
+    {{ form_widget(form.forceReplacement, {'attr': {'class': 'form-check-input'}}) }}
+    {{ form_label(form.forceReplacement, null, {'label_attr': {'class': 'form-check-label'}}) }}
+</div>
+
+<div class="col-12 form-group mb-4  card shadow-sm border-0 ">
+    <div class="card-header bg-warning text-dark">
+        <div></div>
+        <div>
+            <i class="fas fa-pen mr-2"></i>
+            Fichier de consommation mensuelle
+        </div>
+    </div>
+
+    <div class="card-body">
+        {{ include('_partial/_form_row.html.twig', {field: form.file}) }}
+        <small class="text-muted">
+            Fichier Excel envoyé par l'opérateur (format .xlsx), avec la période à l'entête (MTN) et les colonnes
+            "Numéro appelé", "Services consommés", "Communications Hors Forfait", "Total HT".
+        </small>
+    </div>
+</div>
+{{ form_end(form) }}
+{% if result %}
+    <div class="card">
+        <div class="card-header bg-light">
+            <strong>  Résultat de l'import </strong>
+        </div>
+        <div class="card-body">
+            <div class="d-flex gap-3 mb-3">
+                <span class="badge bg-success fs-6">
+                    {{ result.created }}
+                    créées
+                </span>
+                <span class="badge bg-info text-dark fs-6">
+                    {{ result.updated }}
+                    mises à jour
+                </span>
+                {% if result.inexistent|length > 0 %}
+                    <span class="badge bg-danger fs-6">
+                        {{ result.inexistent|length }}
+                        numéros inexistants
+                    </span>
+                {% endif %}
+                {% if result.warnings|length > 0 %}
+                    <span class="badge bg-warning text-dark fs-6">
+                        {{ result.warnings|length }}
+                        incohérences
+                    </span>
+                {% endif %}
+            </div>
+
+            {% if result.inexistent|length > 0 %}
+                <h6 class="mt-3">
+                    Numéros non trouvés dans le parc SIM mais en attente de rapprochement
+                </h6>
+                <ul class="list-group mb-3">
+                    {% for numero in result.inexistent %}
+                        <li class="list-group-item text-danger">
+                            {{ numero }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            {% if result.warnings|length > 0 %}
+                <h6 class="mt-3">
+                    Incohérences bundle / offre facturée
+                </h6>
+                <ul class="list-group">
+                    {% for avert in result.warnings %}
+                        <li class="list-group-item text-warning">
+                            {{ avert }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+	
+

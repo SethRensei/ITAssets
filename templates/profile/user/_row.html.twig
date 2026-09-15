@@ -7,7 +7,12 @@
         {% endfor %}
     </td>
     <td>{{ item.tag }}</td>
-    <td>{{ item.status ? 'Yes' : 'No' }}</td>
+    <td>
+        <span class="badge badge-sm {{ item.status ? 'bg-success-100 text-success-700' : 'bg-destructive-100 text-destructive-700' }}">
+            <i class="fas {{ item.status ? 'fa-check-circle' : 'fa-times-circle' }} mr-1"></i>
+            {{ item.status ? 'Actif' : 'Inactif' }}
+        </span>
+    </td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">
         <a href="{{ path('app_user_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>

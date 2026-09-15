@@ -85,12 +85,26 @@ class Supplier
     #[ORM\OneToMany(targetEntity: SimBundle::class, mappedBy: 'operator')]
     private Collection $simBundles;
 
+    /**
+     * @var Collection<int, SimCard>
+     */
+    #[ORM\OneToMany(targetEntity: SimCard::class, mappedBy: 'operator')]
+    private Collection $simCards;
+
+    /**
+     * @var Collection<int, MonthlyUsage>
+     */
+    #[ORM\OneToMany(targetEntity: MonthlyUsage::class, mappedBy: 'supplier')]
+    private Collection $monthlyUsages;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->contracts = new ArrayCollection();
         $this->assets = new ArrayCollection();
         $this->simBundles = new ArrayCollection();
+        $this->simCards = new ArrayCollection();
+        $this->monthlyUsages = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -304,6 +318,66 @@ class Supplier
             // set the owning side to null (unless already changed)
             if ($simBundle->getOperator() === $this) {
                 $simBundle->setOperator(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, SimCard>
+     */
+    public function getSimCards(): Collection
+    {
+        return $this->simCards;
+    }
+
+    public function addSimCard(SimCard $simCard): static
+    {
+        if (!$this->simCards->contains($simCard)) {
+            $this->simCards->add($simCard);
+            $simCard->setOperator($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSimCard(SimCard $simCard): static
+    {
+        if ($this->simCards->removeElement($simCard)) {
+            // set the owning side to null (unless already changed)
+            if ($simCard->getOperator() === $this) {
+                $simCard->setOperator(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, MonthlyUsage>
+     */
+    public function getMonthlyUsages(): Collection
+    {
+        return $this->monthlyUsages;
+    }
+
+    public function addMonthlyUsage(MonthlyUsage $monthlyUsage): static
+    {
+        if (!$this->monthlyUsages->contains($monthlyUsage)) {
+            $this->monthlyUsages->add($monthlyUsage);
+            $monthlyUsage->setSupplier($this);
+        }
+
+        return $this;
+    }
+
+    public function removeMonthlyUsage(MonthlyUsage $monthlyUsage): static
+    {
+        if ($this->monthlyUsages->removeElement($monthlyUsage)) {
+            // set the owning side to null (unless already changed)
+            if ($monthlyUsage->getSupplier() === $this) {
+                $monthlyUsage->setSupplier(null);
             }
         }
 
