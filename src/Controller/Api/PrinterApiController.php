@@ -71,30 +71,56 @@ final class PrinterApiController extends AbstractController
 
         $printer = new Printer();
 
-        $printer->setName($data['name'] ?? null);
-        $printer->setIpAddress($data['ipAddress'] ?? null);
-        $printer->setModel($data['model'] ?? null);
+        $printer->setName(
+            isset($data['name'])
+            ? (string) $data['name']
+            : null
+        );
+
+        $printer->setIpAddress(
+            isset($data['ipAddress'])
+            ? (string) $data['ipAddress']
+            : null
+        );
+
+        $printer->setModel(
+            isset($data['model'])
+            ? (string) $data['model']
+            : null
+        );
 
         $printer->setLocationId(
             isset($data['locationId'])
-                ? (int) $data['locationId']
-                : null
+            ? (int) $data['locationId']
+            : null
         );
 
         $printer->setLocationName(
-            $data['locationName'] ?? null
+            isset($data['locationName'])
+            ? (string) $data['locationName']
+            : null
+        );
+
+        $printer->setSerialNumber(
+            isset($data['Serial_Number'])
+            ? (string) $data['Serial_Number']
+            : (
+                isset($data['Serial_Number'])
+                ? (string) $data['Serial_Number']
+                : null
+            )
         );
 
         $printer->setStatus(
             isset($data['status'])
-                ? (bool) $data['status']
-                : true
+            ? (bool) $data['status']
+            : true
         );
 
         $printer->setCounterTotal(
             isset($data['counterTotal'])
-                ? (int) $data['counterTotal']
-                : 0
+            ? (int) $data['counterTotal']
+            : 0
         );
 
         $printer->setCreatedAt(new \DateTimeImmutable());
@@ -138,28 +164,42 @@ final class PrinterApiController extends AbstractController
         }
 
         if (array_key_exists('name', $data)) {
-            $printer->setName($data['name']);
+            $printer->setName(
+                $data['name'] !== null
+                ? (string) $data['name']
+                : null
+            );
         }
 
         if (array_key_exists('ipAddress', $data)) {
-            $printer->setIpAddress($data['ipAddress']);
+            $printer->setIpAddress(
+                $data['ipAddress'] !== null
+                ? (string) $data['ipAddress']
+                : null
+            );
         }
 
         if (array_key_exists('model', $data)) {
-            $printer->setModel($data['model']);
+            $printer->setModel(
+                $data['model'] !== null
+                ? (string) $data['model']
+                : null
+            );
         }
 
         if (array_key_exists('locationId', $data)) {
             $printer->setLocationId(
                 $data['locationId'] !== null
-                    ? (int) $data['locationId']
-                    : null
+                ? (int) $data['locationId']
+                : null
             );
         }
 
         if (array_key_exists('locationName', $data)) {
             $printer->setLocationName(
-                $data['locationName']
+                $data['locationName'] !== null
+                ? (string) $data['locationName']
+                : null
             );
         }
 
@@ -172,6 +212,14 @@ final class PrinterApiController extends AbstractController
         if (array_key_exists('counterTotal', $data)) {
             $printer->setCounterTotal(
                 (int) $data['counterTotal']
+            );
+        }
+
+        if (array_key_exists('Serial_Number', $data)) {
+            $printer->setSerialNumber(
+                $data['Serial_Number'] !== null
+                ? (string) $data['Serial_Number']
+                : null
             );
         }
 
