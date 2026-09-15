@@ -292,6 +292,7 @@ class LocationStat
     public function setPrinterCount(int $printerCount): static
     {
         $this->printerCount = max(0, $printerCount);
+        $this->printerCount = max(0, $printerCount);
 
         return $this;
     }
@@ -350,28 +351,29 @@ class LocationStat
      * et non une entité Doctrine.
      */
     public function toArray(?string $locationName = null): array
-    {
-        return [
-            'id' => $this->id,
+{
+    return [
+        'id' => $this->id,
 
-            'locationId' => $this->locationId,
-            'locationName' => $locationName,
+        'locationId' => $this->locationId,
+        'locationName' => $locationName,
 
-            'year' => $this->year,
-            'month' => $this->month,
+        'year' => $this->year,
+        'month' => $this->month,
 
-            'totalImpressions' => $this->totalImpressions,
-            'eniTotalMonth' => $this->eniTotalMonth,
-            'percentage' => $this->percentage,
-            'printerCount' => $this->printerCount,
+        'totalImpressions' => $this->totalImpressions,
+        'eniTotalMonth' => $this->eniTotalMonth,
+        'percentage' => $this->percentage,
+        'printerCount' => $this->printerCount,
 
-            'createdAt' => $this->createdAt?->format(
-                \DateTimeInterface::ATOM
-            ),
+        'createdAt' => $this->createdAt?->format(
+            \DateTimeInterface::ATOM
+        ),
 
-            'updatedAt' => $this->updatedAt?->format(
-                \DateTimeInterface::ATOM
-            ),
-        ];
-    }
+        'updatedAt' => $this->updatedAt?->format(
+            \DateTimeInterface::ATOM
+        ),
+    ];
 }
+}
+
