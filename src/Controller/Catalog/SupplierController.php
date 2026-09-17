@@ -56,14 +56,6 @@ final class SupplierController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_supplier_show', methods: ['GET'])]
-    public function show(Supplier $supplier): Response
-    {
-        return $this->render('catalog/supplier/show.html.twig', [
-            'supplier' => $supplier,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'app_supplier_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Supplier $supplier, EntityManagerInterface $entityManager): Response
     {
@@ -89,7 +81,7 @@ final class SupplierController extends AbstractController
         }
 
         return $this->render('catalog/supplier/edit.html.twig', [
-            'supplier' => $supplier,
+            'item' => $supplier,
             'form' => $form,
         ]);
     }
