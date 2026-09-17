@@ -2,14 +2,6 @@
 
 namespace App\Controller\SimCard;
 
-use App\Entity\MonthlyUsage;
-use App\Exception\InvoiceImportAlreadyExistsException;
-use App\Form\InvoiceImportType;
-use App\Form\MonthlyUsageType;
-use App\Repository\MonthlyUsageRepository;
-use App\Service\InvoiceImportService;
-use App\Service\UsageReportService;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Form\InvoiceImportType;
 use App\Repository\MonthlyUsageRepository;
