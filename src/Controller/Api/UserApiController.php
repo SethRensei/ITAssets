@@ -66,6 +66,25 @@ class UserApiController extends AbstractController
             ['groups' => ['user:read']]
         );
     }
+    #[Route('/current', name: 'api_users_current', methods: ['GET'])]
+    public function current(): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+        return $this->json(
+            ['message' => 'Utilisateur non authentifié.'],
+            Response::HTTP_UNAUTHORIZED
+        );
+    }
+
+        return $this->json(
+        $user,
+        Response::HTTP_OK,
+        [],
+        ['groups' => ['user:read']]
+    );
+}
 
     /**
      * POST /api/users

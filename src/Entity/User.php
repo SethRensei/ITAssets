@@ -12,6 +12,8 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Serializer\Attribute\Groups;
+
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -25,10 +27,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 180, unique: true)]
+     #[Groups(['user:read'])]
     #[Assert\NotBlank(message: "L'identifiant est obligatoire.")]
     private ?string $username = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['user:read'])]
     #[Assert\NotBlank(message: "Le nom complet est obligatoire.")]
     private ?string $fullname = null;
 

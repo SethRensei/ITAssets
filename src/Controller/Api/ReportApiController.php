@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller;
+namespace App\Controller\Api;
 
 use App\Entity\Report;
 use App\Repository\ReportRepository;
@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/reports/monthly')]
-final class MonthlyReportApiController extends AbstractController
+final class ReportApiController extends AbstractController
 {
     public function __construct(
         private readonly ReportRepository $reportRepository,

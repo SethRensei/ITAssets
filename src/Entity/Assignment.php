@@ -45,9 +45,9 @@ class Assignment
     #[ORM\Column(length: 150, nullable: true)]
     private ?string $department = null;
 
-    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Assert\NotNull(
-        groups: ['asset_assignment', 'sim_assignment'],
+        groups: ['asset_assignment'],
         message: "Date d'assignation est obligatoire."
     )]
     private ?\DateTimeImmutable $assigned_at = null;
