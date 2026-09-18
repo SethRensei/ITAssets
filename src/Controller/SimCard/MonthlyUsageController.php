@@ -8,6 +8,7 @@ use App\Repository\MonthlyUsageRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +34,7 @@ final class MonthlyUsageController extends AbstractController
 
     #[Route('/import-invoice', name: 'app_monthly_import_invoice')]
     //#[IsGranted('ROLE_GESTION_SIM')]
-    public function invoiceImport( Request $request, InvoiceImportService $importService ): Response 
+    public function invoiceImport( Request $request, InvoiceImportService $importService, #[Autowire('%app.temp_upload_dir%')] string $tempDir, ): Response 
     {
        
         $form = $this->createForm(InvoiceImportType::class);
@@ -44,13 +45,16 @@ final class MonthlyUsageController extends AbstractController
 
             /** @var UploadedFile $file */
             $file = $form->get('file')->getData();
-            // dump($file);
-            // die();
+           
             $supplier = $form->get('supplier')->getData();
             $forceReplacement = $form->get('forceReplacement')->getData();
-
-            $tempFile = sprintf( '%s/%s.xlsx',sys_get_temp_dir(), uniqid('invoice_', true) );
-            $file->move(dirname($tempFile), basename($tempFile));
+            // Créer le dossier s'il n'existe pas
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0775, true);
+            }
+           $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
+          
+            $file->move($tempDir, basename($tempFile));
 
             try {
 
