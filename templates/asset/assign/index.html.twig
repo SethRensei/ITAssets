@@ -19,6 +19,7 @@
                 <th>Accessoires</th>
                 <th>Mode d'expédition</th>
                 <th>Date de retour</th>
+                <th>Date de retour prévue</th>
                 <th>Motif de retour</th>
                 <th>Comment</th>
                 <th>Crée par</th>
@@ -26,7 +27,7 @@
                 <th data-noexport="true">actions</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="table_list">
         {% for item in assignments %}
             {{ include ("asset/assign/_row.html.twig", {
                 'item': item

@@ -4,27 +4,65 @@
         <meta charset="UTF-8">
         <title>Attribution d'équipement</title>
     </head>
-    <body>
-        <h2>Attribution d'un équipement</h2>
-        <p>Bonjour,</p>
-        <p>Un équipement vous a été attribué.</p>
-        <ul>
-            <li><strong>Asset :</strong>Tag : {{ assignment.asset.tag }} </li>
-            <li><strong>Mode de remise :</strong> {{ assignment.deliveryMode.label }}</li>
-            {# {% if assignment.trackingNumber %}
-                <li>
-                    <strong>Tracking :</strong> {{ assignment.trackingNumber }}
-                </li>
-            {% endif %} #}
-        </ul>
-        <p>
-            Merci de confirmer la réception en cliquant sur le bouton ci-dessous :
-        </p>
-        <p>
-            <a href="{{ confirmationLink }}" style="background:#0d6efd;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;">
-                Confirmer la réception
-            </a>
-        </p>
-        <p>Ce lien est valable 7 jours.</p>
+    <body style="margin:0; padding:0; background-color:#f4f7fb; color:#25324a; font-family:Arial, Helvetica, sans-serif;">
+        {% set assetName = assignment.asset.tag ?? assignment.asset.name ?? 'Équipement attribué' %}
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f7fb;">
+            <tr>
+                <td align="center" style="padding:32px 16px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px; background-color:#ffffff; border:1px solid #dbe4ef; border-radius:12px; overflow:hidden;">
+                        <tr>
+                            <td style="padding:28px 32px; background-color:#123b63; color:#ffffff;">
+                                <div style="font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:#b9d9f2;">ICT Assets</div>
+                                <h1 style="margin:8px 0 0; font-size:24px; line-height:1.3; font-weight:700;">Attribution d'un équipement</h1>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:32px;">
+                                <p style="margin:0 0 16px; font-size:16px; line-height:1.6;">Bonjour,</p>
+                                <p style="margin:0 0 24px; font-size:16px; line-height:1.6;">Un équipement vous a été attribué. Merci de vérifier les informations ci-dessous, puis de confirmer sa réception.</p>
+
+                                <div style="margin-bottom:8px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#52708e;">Détails de l'équipement</div>
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px; border:1px solid #e1e8f0; border-radius:8px;">
+                                    <tr>
+                                        <td style="padding:12px 16px; border-bottom:1px solid #e1e8f0; color:#61738a;">Asset</td>
+                                        <td align="right" style="padding:12px 16px; border-bottom:1px solid #e1e8f0; font-weight:700; color:#25324a;">{{ assetName }}</td>
+                                    </tr>
+                                    {% if assignment.asset.serialNumber %}
+                                        <tr>
+                                            <td style="padding:12px 16px; border-bottom:1px solid #e1e8f0; color:#61738a;">Numéro de série</td>
+                                            <td align="right" style="padding:12px 16px; border-bottom:1px solid #e1e8f0; font-weight:700; color:#25324a;">{{ assignment.asset.serialNumber }}</td>
+                                        </tr>
+                                    {% endif %}
+                                    <tr>
+                                        <td style="padding:12px 16px; color:#61738a;">Mode de remise</td>
+                                        <td align="right" style="padding:12px 16px; font-weight:700; color:#25324a;">{{ assignment.deliveryMode.label }}</td>
+                                    </tr>
+                                </table>
+
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px; background-color:#edf6ff; border-left:4px solid #2d78b9;">
+                                    <tr>
+                                        <td style="padding:16px 18px; font-size:15px; line-height:1.6; color:#35536f;">Le lien de confirmation est valable pendant 7 jours.</td>
+                                    </tr>
+                                </table>
+
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 24px;">
+                                    <tr>
+                                        <td align="center" style="border-radius:7px; background-color:#2d78b9;">
+                                            <a href="{{ confirmationLink }}" style="display:inline-block; padding:14px 26px; border:1px solid #2d78b9; border-radius:7px; color:#ffffff; font-size:15px; font-weight:700; text-decoration:none;">Confirmer la réception</a>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <p style="margin:0; text-align:center; font-size:13px; line-height:1.5; color:#718096;">Si le bouton ne fonctionne pas, utilisez ce lien :<br><a href="{{ confirmationLink }}" style="color:#2d78b9; word-break:break-all;">{{ confirmationLink }}</a></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:20px 32px; background-color:#f8fafc; color:#718096; font-size:12px; line-height:1.5; text-align:center;">Message automatique d'ICT Assets. Merci de ne pas répondre à cet email.</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
     </body>
 </html>

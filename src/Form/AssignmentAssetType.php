@@ -40,6 +40,13 @@ class AssignmentAssetType extends AbstractType
         $builder
             ->add('asset', EntityType::class, [
                 'class' => Asset::class,
+                'query_builder' => function ($repository) {
+                    return $repository->createQueryBuilder('asset')
+                        ->innerJoin('asset.status', 'status')
+                        ->andWhere('status.code = :statusCode')
+                        ->setParameter('statusCode', 'NATR')
+                        ->orderBy('asset.tag', 'ASC');
+                },
                 'choice_label' => fn(Asset $asset) => $asset->getTag() ?? $asset->getName() . ' — ' . $asset->getSerialNumber() ?? $asset->getModel()->getName(),
                 'attr' => [
                     'class' => 'ui-select',
@@ -140,6 +147,14 @@ class AssignmentAssetType extends AbstractType
                     'class' => 'form-input',
                     'rows' => 4,
                     'placeholder' => 'Entrez une description',
+                ],
+            ])
+            ->add('planned_return_at', DateType::class, [
+                'label' => "Date prévue de récupération",
+                'required' => false,
+                'widget' => 'single_text',
+                'attr' => [
+                    'data-datepicker' => true,
                 ],
             ])
         ;
