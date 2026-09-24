@@ -58,4 +58,18 @@ class AssignmentRepository extends ServiceEntityRepository
 
         return null;
     }
+
+    /**
+     * @return list<Assignment>
+     */
+    public function findDueRecoveryAlerts(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.planned_return_at IS NOT NULL')
+            ->andWhere('a.returned_at IS NULL')
+            ->andWhere('a.recipient_email IS NOT NULL')
+            ->orderBy('a.planned_return_at', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

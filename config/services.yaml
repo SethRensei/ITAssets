@@ -9,6 +9,7 @@
 parameters:
     signature_directory: '%kernel.project_dir%/public/uploads/signatures'
     app.temp_upload_dir: '%kernel.project_dir%/var/tmp'
+    app.mail: '%env(APP_MAIL)%'
    
 
 services:
@@ -16,6 +17,8 @@ services:
     _defaults:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            string $appMail: '%app.mail%'
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name

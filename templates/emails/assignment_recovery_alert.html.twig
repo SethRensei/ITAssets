@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Equipment return reminder</title>
+    </head>
+    <body style="margin:0; padding:0; background-color:#f4f7fb; color:#25324a; font-family:Arial, Helvetica, sans-serif;">
+        {% set assetName = assignment.asset.tag ?? assignment.asset.name ?? 'Assigned equipment' %}
+        {% set returnDate = assignment.plannedReturnAt|date('d/m/Y') %}
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f7fb;">
+            <tr>
+                <td align="center" style="padding:32px 16px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px; background-color:#ffffff; border:1px solid #dbe4ef; border-radius:12px; overflow:hidden;">
+                        <tr>
+                            <td style="padding:28px 32px; background-color:#123b63; color:#ffffff;">
+                                <div style="font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:#b9d9f2;">ICT Assets</div>
+                                <h1 style="margin:8px 0 0; font-size:24px; line-height:1.3; font-weight:700;">Equipment return reminder</h1>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:32px;">
+                                <p style="margin:0 0 16px; font-size:16px; line-height:1.6;">Hello,</p>
+                                <p style="margin:0 0 24px; font-size:16px; line-height:1.6;">This is a reminder that the equipment assigned to you is scheduled to be returned on:</p>
+
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px; background-color:#edf6ff; border-left:4px solid #2d78b9;">
+                                    <tr>
+                                        <td style="padding:16px 18px;">
+                                            <div style="font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#52708e;">Planned return date</div>
+                                            <div style="margin-top:4px; font-size:22px; font-weight:700; color:#123b63;">{{ returnDate }}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <div style="margin-bottom:8px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#52708e;">Equipment details</div>
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px; border:1px solid #e1e8f0; border-radius:8px;">
+                                    <tr>
+                                        <td style="padding:12px 16px; border-bottom:1px solid #e1e8f0; color:#61738a;">Asset</td>
+                                        <td align="right" style="padding:12px 16px; border-bottom:1px solid #e1e8f0; font-weight:700; color:#25324a;">{{ assetName }}</td>
+                                    </tr>
+                                    {% if assignment.asset.serialNumber %}
+                                        <tr>
+                                            <td style="padding:12px 16px; color:#61738a;">Serial number</td>
+                                            <td align="right" style="padding:12px 16px; font-weight:700; color:#25324a;">{{ assignment.asset.serialNumber }}</td>
+                                        </tr>
+                                    {% endif %}
+                                </table>
+
+                                <p style="margin:0; font-size:15px; line-height:1.6;">Please make the necessary arrangements to return this equipment.</p>
+
+                                <div style="height:1px; margin:32px 0; background-color:#dbe4ef;"></div>
+
+                                <div style="font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:#52708e;">Version française</div>
+                                <h2 style="margin:8px 0 20px; font-size:21px; line-height:1.3; color:#123b63;">Rappel de récupération d'équipement</h2>
+                                <p style="margin:0 0 16px; font-size:16px; line-height:1.6;">Bonjour,</p>
+                                <p style="margin:0 0 24px; font-size:16px; line-height:1.6;">La récupération de l'équipement qui vous est attribué est prévue le :</p>
+
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px; background-color:#f1f8f3; border-left:4px solid #3b8c62;">
+                                    <tr>
+                                        <td style="padding:16px 18px;">
+                                            <div style="font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#527568;">Date prévue de récupération</div>
+                                            <div style="margin-top:4px; font-size:22px; font-weight:700; color:#236044;">{{ returnDate }}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <div style="margin-bottom:8px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#527568;">Détails de l'équipement</div>
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px; border:1px solid #dce9df; border-radius:8px;">
+                                    <tr>
+                                        <td style="padding:12px 16px; border-bottom:1px solid #dce9df; color:#617a6b;">Asset</td>
+                                        <td align="right" style="padding:12px 16px; border-bottom:1px solid #dce9df; font-weight:700; color:#25324a;">{{ assetName }}</td>
+                                    </tr>
+                                    {% if assignment.asset.serialNumber %}
+                                        <tr>
+                                            <td style="padding:12px 16px; color:#617a6b;">Numéro de série</td>
+                                            <td align="right" style="padding:12px 16px; font-weight:700; color:#25324a;">{{ assignment.asset.serialNumber }}</td>
+                                        </tr>
+                                    {% endif %}
+                                </table>
+
+                                <p style="margin:0; font-size:15px; line-height:1.6;">Merci de prendre les dispositions nécessaires pour restituer cet équipement.</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:20px 32px; background-color:#f8fafc; color:#718096; font-size:12px; line-height:1.5; text-align:center;">This is an automated message from ICT Assets / Message automatique d'ICT Assets.</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

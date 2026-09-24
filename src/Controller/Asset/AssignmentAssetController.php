@@ -89,13 +89,6 @@ final class AssignmentAssetController extends AbstractController
             $entityManager->persist($asset);
             $entityManager->flush();
 
-            if ($assignment->getDeliveryMode() == DeliveryMode::SHIPPING) {
-                $token = bin2hex(random_bytes(32));
-                $assignment->setValidToken($token)
-                    ->setTokenExpireAt(new \DateTimeImmutable('+7 days'))
-                    ->setIsConfirmed(false);
-            }
-
             if($assignment->getDeliveryMode() == DeliveryMode::SHIPPING && $assignment->getValidToken())
                 $mailer->sendAssignmentNotification($assignment);
 
