@@ -117,6 +117,14 @@ class AssignmentAssetType extends AbstractType
                     'data-datepicker' => true
                 ]
             ])
+            ->add('planned_return_at', DateType::class, [
+                'label' => "Date de retour prévue",
+                'required' => false,
+                'widget' => 'single_text',
+                'attr' => [
+                    'data-datepicker' => true
+                ]
+            ])
             ->add('workflow_id', TextType::class, [
                 'label' => 'Workflow',
                 'required' => false,

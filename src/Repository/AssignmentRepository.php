@@ -26,7 +26,7 @@ class AssignmentRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
-    
+
     public function findActiveSimAssignments(): array
     {
         return $this->createQueryBuilder('a')
@@ -57,5 +57,16 @@ class AssignmentRepository extends ServiceEntityRepository
         }
 
         return null;
+    }
+
+    public function findDueRecoveryAlerts(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.planned_return_at IS NOT NULL')
+            ->andWhere('a.returned_at IS NULL')
+            ->andWhere('a.recipient_email IS NOT NULL')
+            ->orderBy('a.planned_return_at', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

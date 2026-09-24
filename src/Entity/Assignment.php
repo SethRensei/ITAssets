@@ -60,6 +60,12 @@ class Assignment
     )]
     private ?\DateTimeImmutable $returned_at = null;
 
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $planned_return_at = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $alert_return = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $comment = null;
 
@@ -186,6 +192,30 @@ class Assignment
     public function setReturnedAt(?\DateTimeImmutable $returned_at): static
     {
         $this->returned_at = $returned_at;
+
+        return $this;
+    }
+
+    public function getPlannedReturnAt(): ?\DateTimeImmutable
+    {
+        return $this->planned_return_at;
+    }
+
+    public function setPlannedReturnAt(?\DateTimeImmutable $planned_return_at): static
+    {
+        $this->planned_return_at = $planned_return_at;
+
+        return $this;
+    }
+
+    public function getAlertReturn(): ?\DateTimeImmutable
+    {
+        return $this->alert_return;
+    }
+
+    public function setAlertReturn(?\DateTimeImmutable $alert_return): static
+    {
+        $this->alert_return = $alert_return;
 
         return $this;
     }

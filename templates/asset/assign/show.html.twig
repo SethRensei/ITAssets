@@ -28,6 +28,10 @@
                 <td>{{ assignment.returnedAt ? assignment.returnedAt|date('Y-m-d') : '' }}</td>
             </tr>
             <tr>
+                <th>Planned_return_at</th>
+                <td>{{ assignment.plannedReturnAt ? assignment.plannedReturnAt|date('Y-m-d') : '' }}</td>
+            </tr>
+            <tr>
                 <th>Comment</th>
                 <td>{{ assignment.comment }}</td>
             </tr>

@@ -6,6 +6,8 @@
     <td>{{ item.accessories }}</td>
     <td>{{ item.deliveryMode.label }}</td>
     <td>{{ item.returnedAt ? item.returnedAt|date('Y-m-d') : '' }}</td>
+    <td>{{ item.plannedReturnAt ? item.plannedReturnAt|date('Y-m-d') : '' }}</td>
+
     <td>{{ item.returnCondition }}</td>
     <td>{{ item.comment }}</td>
     <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>

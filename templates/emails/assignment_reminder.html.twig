@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Rappel de retour d'équipement</title>
+    </head>
+    <body>
+        <h2>Rappel de retour d'équipement</h2>
+
+        <p>Bonjour,</p>
+
+        <p>
+            Ceci est un rappel concernant le retour de votre équipement.
+        </p>
+
+        <p>
+            <strong>Date prévue de retour :</strong>
+            {{ assignment.plannedReturnAt|date('d/m/Y') }}
+        </p>
+
+        <p>
+            Merci de procéder au retour de l'équipement à la date prévue.
+        </p>
+
+        <p>
+            Cordialement,<br>
+            Équipe IT
+        </p>
+    </body>
+</html>

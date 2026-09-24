@@ -22,7 +22,7 @@ class ExternalRepository
     {
         try {
             // Exécution directe via la méthode native de Doctrine DBAL
-            $result = $this->connection->executeQuery("EXEC Hr_eni.tools.GetUsers");
+            $result = $this->connection->executeQuery("SELECT * FROM tools.GetUsers()");
 
             $items = [];
 
@@ -46,7 +46,7 @@ class ExternalRepository
     {
         try {
             // Exécution directe via la méthode native de Doctrine DBAL
-            $result = $this->connection->executeQuery("EXEC Hr_eni.tools.GetDepartments");
+            $result = $this->connection->executeQuery("SELECT * FROM tools.GetDepartments()");
 
             $items = [];
 
@@ -70,7 +70,7 @@ class ExternalRepository
     {
         try {
             // Exécution directe via la méthode native de Doctrine DBAL
-            $result = $this->connection->executeQuery("EXEC Hr_eni.tools.GetCurrencies");
+            $result = $this->connection->executeQuery("SELECT * FROM tools.GetCurrencies()");
 
             $items = [];
 
@@ -94,7 +94,7 @@ class ExternalRepository
     {
         try {
             // Exécution directe via la méthode native de Doctrine DBAL
-            $result = $this->connection->executeQuery("EXEC Hr_eni.tools.GetLocations");
+            $result = $this->connection->executeQuery("SELECT * FROM tools.GetLocations()");
 
             $items = [];
 

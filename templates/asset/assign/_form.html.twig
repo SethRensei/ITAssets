@@ -16,7 +16,7 @@
 <div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', {
         field: form.assigned_to,
-        extra_attr: { 'data-select-dataset-targets': '#' ~ form.department.vars.id ~ ',#' ~ form.recipient_email.vars.id} }) 
+        extra_attr: { 'data-select-dataset-targets': '#' ~ form.department.vars.id ~ ',#' ~ form.recipient_email.vars.id} })
     }}
 </div>
 <div class="col-12 col-md-4 form-group mb-3">
@@ -35,11 +35,15 @@
 <div class="col-12 col-md-4 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.delivery_mode }) }}
 </div>
+<div class="col-12 col-md-6 form-group mb-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.planned_return_at }) }}
+</div>
 
 {% if form.returned_at is defined %}
     <div class="col-12 col-md-6 form-group mb-3">
         {{ include('_partial/_form_row.html.twig', { field: form.returned_at }) }}
     </div>
+
     <div class="col-12 col-md-6 form-group mb-3">
         {{ include('_partial/_form_row.html.twig', { field: form.return_condition }) }}
     </div>
