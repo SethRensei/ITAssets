@@ -1,0 +1,88 @@
+{# monthly_usage/bulk_reconciliation.html.twig #}
+
+{% extends 'base.html.twig' %}
+
+{% block title %}Bulk Reconciliation{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ ('css') }}">
+{% endblock %}
+
+{% block body %}
+    <h1>Bulk Reconciliation</h1>
+
+    <form method="post" action="{{ path('app_monthly_bulk_reconciliation_submit') }}">
+        <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    {# <th>Supplier</th> #}
+                    <th>Phone Number</th>
+                    <th>Offer</th>
+                    <th>Total Cost</th>
+                    <th style="min-width: 260px;">SIM à associer</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for usage in usages %}
+                    <tr>
+                        <td data-filter="true">{{ usage.billingPeriod|date('m/Y') }}</td>
+                        {# <td>{{ usage.supplier.name }}</td> #}
+                        <td data-filter="true">{{ usage.PhoneNumber }}</td>
+                        <td>{{ usage.offerName }}</td>
+                        <td>{{ ((usage.bundleCost ?? 0) + (usage.otherCost ?? 0))|number_format(2, ',', ' ') }} FCFA</td>
+                        
+                        <td>
+                            <input type="hidden" name="associations[{{ usage.id }}][usageId]" value="{{ usage.id }}">
+                            {% if suggestions[usage.id] is defined %}
+                                {% set suggestion = suggestions[usage.id] %}
+                                <div class="sim-autocomplete">
+                                    <input
+                                        type="text"
+                                        class="form-control form-control-sm sim-autocomplete-input"
+                                        placeholder="Search phone number"
+                                        autocomplete="off"
+                                    >
+
+                                    <input
+                                        type="hidden"
+                                        name="associations[{{ usage.id }}][simCard]"
+                                        class="sim-autocomplete-hidden"
+                                        value="{{ suggestions[usage.id].id ?? '' }}"
+                                    >
+
+                                    <div class="sim-autocomplete-dropdown d-none"></div>
+
+                                    {% if suggestions[usage.id] is defined %}
+                                        <small class="text-success"><strong>
+                                                Suggested: {{ suggestions[usage.id].phone }}</strong>
+                                        </small>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            No inexistent usage found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if usages|length > 0 %}
+            <button class="btn btn-primary">
+                <i class="fas fa-link"></i>
+                Rapprocher la sélection
+            </button>
+        {% endif %}
+    </form>
+{% endblock %}
+

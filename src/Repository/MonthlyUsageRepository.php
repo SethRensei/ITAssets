@@ -65,4 +65,29 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /*
+        Rapprochement massif des phone number
+    */
+    public function findInexistentPaginated(int $page, int $limit, string $status): array
+    {
+        return $this->createQueryBuilder('mu')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('status', $status)
+            ->orderBy('mu.billingPeriod', 'DESC')
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countInexistent(): int
+    {
+        return (int) $this->createQueryBuilder('mu')
+            ->select('COUNT(mu.id)')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('status', 'reconciliationStatus::INEXISTENT')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

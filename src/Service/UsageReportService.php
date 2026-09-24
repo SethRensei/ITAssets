@@ -3,6 +3,9 @@
 namespace App\Service;
 
 use App\Repository\MonthlyUsageRepository;
+use App\Entity\{MonthlyUsage, SimCard};
+use App\Enum\ReconciliationStatus;
+use Doctrine\ORM\EntityManagerInterface;
 
 class UsageReportService
 {
@@ -21,9 +24,8 @@ class UsageReportService
         12 => 'Dec',
     ];
 
-    public function __construct(
-        private MonthlyUsageRepository $repository
-    ) {
+    public function __construct( private MonthlyUsageRepository $repository,
+        private EntityManagerInterface $em  ) {
     }
 
     /**
@@ -81,5 +83,40 @@ class UsageReportService
             'monthly_totals' => $monthlyTotals,
             'grand_total' => $grandTotal,
         ];
+    }
+
+    /*
+        Rapprochement massif des phone number
+        skipped== ignorés
+    */
+    /**
+     * @param array<array{usageId: int, simCard: ?SimCard}> $associations
+     * @return array{processed: int, skipped: int}
+     */
+    public function reconcileBulk(array $associations): array
+    {
+        $processed = 0;
+        $skipped = 0;
+
+        foreach ($associations as $association) {
+
+            if (!$association['simCard']) {
+                $skipped++;
+                continue;
+            }
+
+            $usage = $this->em->getRepository(MonthlyUsage::class)->find($association['usageId']);
+
+            if (!$usage || $usage->getReconciliationStatus() !== ReconciliationStatus::INEXISTENT) {
+
+                continue;
+            }
+
+            $usage->setSimCard($association['simCard']);
+            $usage->setReconciliationStatus(ReconciliationStatus::MATCHED);
+            $processed++;
+        }
+        $this->em->flush();
+        return ['processed' => $processed, 'skipped' => $skipped,];
     }
 }

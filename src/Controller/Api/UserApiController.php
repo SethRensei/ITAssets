@@ -43,29 +43,9 @@ class UserApiController extends AbstractController
             ['groups' => ['user:read']]
         );
     }
-
     /**
      * GET /api/users/{id}
      */
-    #[Route('/{id}', name: 'api_users_show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
-    {
-        $user = $this->userRepository->find($id);
-
-        if (!$user) {
-            return $this->json(
-                ['message' => 'Utilisateur introuvable.'],
-                Response::HTTP_NOT_FOUND
-            );
-        }
-
-        return $this->json(
-            $user,
-            Response::HTTP_OK,
-            [],
-            ['groups' => ['user:read']]
-        );
-    }
     #[Route('/current', name: 'api_users_current', methods: ['GET'])]
     public function current(): JsonResponse
     {

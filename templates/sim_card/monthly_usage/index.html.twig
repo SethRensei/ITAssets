@@ -7,20 +7,20 @@
     <div class="mb-5">
         <a class="btn btn-warning" href="{{ path('app_monthly_import_invoice') }}" data-turbo-frame="modal"><i class="fas fa-upload"></i>Importation fichier excel</a>
         <a class="btn btn-primary" href="{{ path('app_monthly_report') }}"><i class="fas fa-calendar"></i>Rapport annuel</a>
+        <a class="btn btn-primary" href="{{ path('app_monthly_bulk_reconciliation') }}"><i class="fas fa-fold"></i>Rapprochement massif</a>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
     <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
         <thead>
             <tr>
                 <th>Periode</th>
-                <th data-filter="true">PhoneNumber</th>
+                <th data-filter="true">Opérateur</th>
+                <th>PhoneNumber</th>
                 <th data-filter="true">Bundle</th>
                 <th>BundleCost</th>
                 <th>extraCost</th>
                 <th>Total amount</th>
                 <th data-filter="true">Status</th>
-                <th>Created_by</th>
-                <th>Created_at</th>
             </tr>
         </thead>
         <tbody id="table_list">

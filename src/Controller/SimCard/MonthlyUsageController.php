@@ -2,9 +2,11 @@
 
 namespace App\Controller\SimCard;
 
+use App\Enum\ReconciliationStatus;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Form\InvoiceImportType;
 use App\Repository\MonthlyUsageRepository;
+use App\Repository\SimCardRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +23,7 @@ final class MonthlyUsageController extends AbstractController
     public function index(Request $request, MonthlyUsageRepository $monthlyUsageRepository): Response
     { 
         $page = max(1, $request->query->getInt('page', 1));
-        $limit = 100;
+        $limit = 5000;
 
         $total = $monthlyUsageRepository->countAll();
         return $this->render('sim_card/monthly_usage/index.html.twig', [
@@ -96,5 +98,81 @@ final class MonthlyUsageController extends AbstractController
                 'report' => $service->generatePivotTable($year),
             ]
         );
+    }
+    /*
+        Rapprochement massif des phone number
+    */
+     #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation', methods: ['GET'] )]
+    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository,): Response
+    {
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 5000;
+
+        $usages = $repository->findInexistentPaginated($page, $limit, ReconciliationStatus::INEXISTENT->value);
+        
+        $allSimCards = $simCardRepository->findAll();
+        $normalizedSimCards = [];
+
+        foreach ($allSimCards as $simCard) {
+            $digits = preg_replace('/\D/','', $simCard->getPhone() ?? '' );
+
+            $digits = str_pad(substr($digits, -9),9, '0', STR_PAD_LEFT);
+
+            $normalizedSimCards[] = ['simCard' => $simCard, 'phone' => $digits, ];
+        }
+
+        $suggestions = [];
+
+        foreach ($usages as $usage) {
+
+            $suffix = substr($usage->getPhoneNumber(), -8);
+            
+            $candidates = array_filter($normalizedSimCards, fn(array $item) =>substr($item['phone'], -8) === $suffix);
+
+            if (count($candidates) === 1) {
+                $suggestions[$usage->getId()] = reset($candidates)['simCard'];
+            }
+        }
+
+        return $this->render( 'sim_card/monthly_usage/bulk_reconciliation.html.twig',[
+                'usages' => $usages,
+                'suggestions' => $suggestions,
+                'page' => $page,
+                'totalPages' => (int) ceil($repository->countInexistent() / $limit), ]
+        );
+    }
+
+    #[Route('/inexistent/bulk-reconciliation', name: 'app_monthly_bulk_reconciliation_submit', methods: ['POST'])]
+    public function bulkReconciliationSubmit(Request $request, UsageReportService $service, SimCardRepository $simCardRepository, ): Response
+    {
+        $data = $request->request->all('associations');
+
+        $associations = [];
+
+        foreach ($data as $row) {
+
+            $simCardId = $row['simCard'] ?? null;
+
+            if (!$simCardId) {
+                continue;
+            }
+
+            $associations[] = [
+                'usageId' => (int) $row['usageId'],
+                'simCard' => $simCardRepository->find($simCardId),
+            ];
+        }
+
+        $result = $service->reconcileBulk($associations);
+
+        $this->addFlash('success',
+         sprintf(
+                '%d lignes(s) rapprochées, %d non trouvées (aucune SIM sélectionnée).',
+                $result['processed'],
+                $result['skipped']
+            )
+        );
+
+        return $this->redirectToRoute('app_monthly_uses');
     }
 }
