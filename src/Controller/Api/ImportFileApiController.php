@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Controller\Api;
-
 use App\Entity\ImportFile;
 use App\Entity\LocationStat;
 use App\Entity\Report;
