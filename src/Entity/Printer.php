@@ -76,6 +76,10 @@ class Printer
     #[ORM\Column(length: 200, nullable: true)]
     #[Groups(['printer:read'])]
     private ?string $Serial_Number = null;
+    
+    #[Groups(['printer:read'])]
+    #[ORM\Column(nullable: true)]
+    private ?int $dept_id = null;
 
     public function __construct()
     {
@@ -252,6 +256,18 @@ class Printer
     public function setSerialNumber(?string $serialNumber): self
     {
         $this->Serial_Number = $serialNumber;
+
+        return $this;
+    }
+
+    public function getDeptId(): ?int
+    {
+        return $this->dept_id;
+    }
+
+    public function setDeptId(?int $dept_id): static
+    {
+        $this->dept_id = $dept_id;
 
         return $this;
     }
