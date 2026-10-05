@@ -8,6 +8,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class MyAccountType extends AbstractType
 {
@@ -31,9 +32,14 @@ final class MyAccountType extends AbstractType
                 ],
             ])
             ->add('plainPassword', PasswordType::class, [
-                'required' => false,
+                'required' => $options['password_change_required'],
                 'label' => 'Nouveau mot de passe',
-                'help' => 'Laissez ce champ vide pour conserver votre mot de passe actuel.',
+                'help' => $options['password_change_required']
+                    ? 'Vous devez choisir un nouveau mot de passe avant de continuer.'
+                    : 'Laissez ce champ vide pour conserver votre mot de passe actuel.',
+                'constraints' => $options['password_change_required']
+                    ? [new NotBlank(message: 'Veuillez saisir votre nouveau mot de passe.')]
+                    : [],
                 'attr' => [
                     'class' => 'input-pass border-primary-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500',
                     'autocomplete' => 'new-password',
@@ -46,6 +52,8 @@ final class MyAccountType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => MyAccountData::class,
+            'password_change_required' => false,
         ]);
+        $resolver->setAllowedTypes('password_change_required', 'bool');
     }
 }
