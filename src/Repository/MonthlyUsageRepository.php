@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\MonthlyUsage;
 use App\Entity\Supplier;
+use App\Enum\ReconciliationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -89,5 +90,24 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->setParameter('status', 'reconciliationStatus::INEXISTENT')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+    /* Repartition des coûts par département  */
+
+    public function findUsageWithAssignmentForYear(int $year): array
+    {
+        $start = new \DateTimeImmutable("{$year}-01-01");
+        $end = new \DateTimeImmutable("{$year}-12-31");
+
+        return $this->createQueryBuilder('mu')
+            ->select('mu', 'sc', 'a')
+            ->join('mu.simCard', 'sc')
+            ->leftJoin('sc.assignments', 'a')
+            ->andWhere('mu.billingPeriod BETWEEN :start AND :end')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->setParameter('status', ReconciliationStatus::MATCHED)
+            ->getQuery()
+            ->getResult();
     }
 }

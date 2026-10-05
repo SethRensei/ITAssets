@@ -21,6 +21,7 @@ class Asset
     private ?int $id = null;
 
     #[ORM\Column(length: 150, nullable: true)]
+    #[Assert\NotBlank(message: "Le nom de l'asset est obligatoire.")]
     private ?string $name = null;
 
     #[ORM\Column(length: 35, nullable: true)]
@@ -46,6 +47,7 @@ class Asset
     private ?Status $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
+    #[Assert\NotBlank(message: "Le model de l'asset est obligatoire.")]
     private ?Model $model = null;
 
     #[ORM\Column(length: 120, nullable: true)]

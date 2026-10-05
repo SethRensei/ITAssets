@@ -34,6 +34,17 @@ final class MonthlyUsageController extends AbstractController
         ]);
     }
 
+    #[Route('/power-dash', name: 'app_power_dash')]
+    public function powerDash(): Response
+    {
+        $power_bi = "https://app.powerbi.com/reportEmbed?reportId=7eb6834b-0b09-4163-aae4-8548a8f7928c&autoAuth=true&ctid=c16e514b-893e-4a01-9a30-b8fef514a650&actionBarEnabled=true&reportCopilotInEmbed=true";
+        return $this->render('sim_card/monthly_usage/power_dash.html.twig', [
+            "url_power" => $power_bi
+        ]);
+    }
+
+
+
     #[Route('/import-invoice', name: 'app_monthly_import_invoice')]
     //#[IsGranted('ROLE_GESTION_SIM')]
     public function invoiceImport( Request $request, InvoiceImportService $importService, #[Autowire('%app.temp_upload_dir%')] string $tempDir, ): Response 
@@ -174,5 +185,19 @@ final class MonthlyUsageController extends AbstractController
         );
 
         return $this->redirectToRoute('app_monthly_uses');
+    }
+
+    /* Service  repartition des coûts par département */
+    #[Route('/allocation', name: 'app_monthly_allocation_report')]
+    public function departmentAllocation(Request $request, UsageReportService $service): Response
+    {
+        $year = $request->query->getInt('year', (int) date('Y'));
+
+        return $this->render(
+            'sim_card/monthly_usage/monthly_allocation.html.twig',
+            [
+                'report' => $service->generatePivotTableForAllocation($year),
+            ]
+        );
     }
 }
