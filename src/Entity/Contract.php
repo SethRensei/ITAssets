@@ -3,8 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\ContractRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -59,15 +57,13 @@ class Contract
     #[ORM\Column(length: 85, nullable: true)]
     private ?string $cost_center = null;
 
+    #[ORM\ManyToOne(inversedBy: 'contracts2')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?Supplier $supplier = null;
+
     #[ORM\ManyToOne(inversedBy: 'contracts')]
     #[ORM\JoinColumn(name: 'created_by')]
     private ?User $created_by = null;
-
-    /**
-     * @var Collection<int, Supplier>
-     */
-    #[ORM\ManyToMany(targetEntity: Supplier::class, inversedBy: 'contracts')]
-    private Collection $suppliers;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
@@ -75,7 +71,6 @@ class Contract
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
-        $this->suppliers = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -215,6 +210,18 @@ class Contract
         return $this;
     }
 
+    public function getSupplier(): ?Supplier
+    {
+        return $this->supplier;
+    }
+
+    public function setSupplier(?Supplier $supplier): static
+    {
+        $this->supplier = $supplier;
+
+        return $this;
+    }
+
     public function getCreatedBy(): ?User
     {
         return $this->created_by;
@@ -223,30 +230,6 @@ class Contract
     public function setCreatedBy(?User $created_by): static
     {
         $this->created_by = $created_by;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Supplier>
-     */
-    public function getSuppliers(): Collection
-    {
-        return $this->suppliers;
-    }
-
-    public function addSupplier(Supplier $supplier): static
-    {
-        if (!$this->suppliers->contains($supplier)) {
-            $this->suppliers->add($supplier);
-        }
-
-        return $this;
-    }
-
-    public function removeSupplier(Supplier $supplier): static
-    {
-        $this->suppliers->removeElement($supplier);
 
         return $this;
     }

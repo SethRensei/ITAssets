@@ -68,12 +68,6 @@ class Supplier
     private ?\DateTimeImmutable $created_at = null;
 
     /**
-     * @var Collection<int, Contract>
-     */
-    #[ORM\ManyToMany(targetEntity: Contract::class, mappedBy: 'suppliers')]
-    private Collection $contracts;
-
-    /**
      * @var Collection<int, Asset>
      */
     #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'supplier')]
@@ -97,14 +91,20 @@ class Supplier
     #[ORM\OneToMany(targetEntity: MonthlyUsage::class, mappedBy: 'supplier')]
     private Collection $monthlyUsages;
 
+    /**
+     * @var Collection<int, Contract>
+     */
+    #[ORM\OneToMany(targetEntity: Contract::class, mappedBy: 'supplier')]
+    private Collection $contracts;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
-        $this->contracts = new ArrayCollection();
         $this->assets = new ArrayCollection();
         $this->simBundles = new ArrayCollection();
         $this->simCards = new ArrayCollection();
         $this->monthlyUsages = new ArrayCollection();
+        $this->contracts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -245,25 +245,27 @@ class Supplier
         return $this->contracts;
     }
 
-    public function addContract(Contract $contract): static
+    public function addContracts(Contract $contracts): static
     {
-        if (!$this->contracts->contains($contract)) {
-            $this->contracts->add($contract);
-            $contract->addSupplier($this);
+        if (!$this->contracts->contains($contracts)) {
+            $this->contracts->add($contracts);
+            $contracts->setSupplier($this);
         }
 
         return $this;
     }
 
-    public function removeContract(Contract $contract): static
+    public function removeContracts(Contract $contracts): static
     {
-        if ($this->contracts->removeElement($contract)) {
-            $contract->removeSupplier($this);
+        if ($this->contracts->removeElement($contracts)) {
+            // set the owning side to null (unless already changed)
+            if ($contracts->getSupplier() === $this) {
+                $contracts->setSupplier(null);
+            }
         }
 
         return $this;
     }
-
     /**
      * @return Collection<int, Asset>
      */

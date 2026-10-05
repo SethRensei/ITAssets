@@ -30,11 +30,14 @@ final class MyAccountController extends AbstractController
         }
 
         $data = new MyAccountData($user->getFullname() ?? '');
-        $form = $this->createForm(MyAccountType::class, $data);
+        $form = $this->createForm(MyAccountType::class, $data, [
+            'password_change_required' => $user->isDefaultPassword(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($data->getPlainPassword() !== null && $data->getPlainPassword() !== '') {
+            $passwordChanged = $data->getPlainPassword() !== null && $data->getPlainPassword() !== '';
+            if ($passwordChanged) {
                 if (!$userPasswordHasher->isPasswordValid($user, (string) $data->getCurrentPassword())) {
                     $form->get('currentPassword')->addError(new \Symfony\Component\Form\FormError('Votre mot de passe actuel est incorrect.'));
 
@@ -45,12 +48,13 @@ final class MyAccountController extends AbstractController
                 }
 
                 $user->setPassword($userPasswordHasher->hashPassword($user, $data->getPlainPassword()));
+                $user->setDefaultPassword(false);
             }
 
             $user->setFullname($data->getFullname());
             $entityManager->flush();
 
-            if ($data->getPlainPassword() !== null && $data->getPlainPassword() !== '') {
+            if ($passwordChanged) {
                 $tokenStorage->setToken(null);
                 $request->getSession()->invalidate();
                 $this->addFlash('success', 'Votre mot de passe a été modifié. Veuillez vous reconnecter.');

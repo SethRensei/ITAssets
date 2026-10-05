@@ -60,6 +60,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?bool $status = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $defaultPassword = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, options: ["default" => "CURRENT_TIMESTAMP"])]
     private ?\DateTimeImmutable $created_at = null;
 
@@ -255,6 +258,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
+        return $this;
+    }
+
+    public function isDefaultPassword(): bool
+    {
+        return $this->defaultPassword;
+    }
+
+    public function setDefaultPassword(bool $defaultPassword): static
+    {
+        $this->defaultPassword = $defaultPassword;
+
         return $this;
     }
 
