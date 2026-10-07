@@ -6,12 +6,15 @@ use App\Entity\Assignment;
 use App\Enum\DeliveryMode;
 use App\Form\AssignmentAssetType;
 use App\Form\AssetAssignmentConfirmationType;
+use App\Form\SimCardImportType;
 use App\Repository\AssignmentRepository;
 use App\Repository\StatusRepository;
+use App\Service\AssignmentAssetImportService;
 use App\Service\MailerService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -111,6 +114,49 @@ final class AssignmentAssetController extends AbstractController
             'item' => $assignment,
             'form' => $form,
         ]);
+    }
+
+    #[Route('/import', name: 'app_assign_asset_import', methods: ['GET', 'POST'])]
+    public function import(Request $request, AssignmentAssetImportService $importService): Response
+    {
+        $form = $this->createForm(SimCardImportType::class); // ou une copie AssignmentImportType
+        $form->handleRequest($request);
+
+        $result = null;
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var UploadedFile $file */
+            $file = $form->get('file')->getData();
+
+            try {
+                $result = $importService->importFromFile($file->getPathname(), $this->getUser());
+            } catch (\Throwable $e) {
+                $this->addFlash('danger', 'Import annulé : ' . $e->getMessage());
+                return $this->redirectToRoute('app_assign_asset_import', [], Response::HTTP_SEE_OTHER);
+            }
+
+            $summary = sprintf(
+                '%d attribution(s) ajoutée(s), %d ligne(s) ignorée(s), %d ligne(s) rejetée(s).',
+                $result->inserted,
+                $result->skipped,
+                $result->invalid
+            );
+
+            if (!$result->errors) {
+                $this->addFlash('success', $summary);
+                return $this->redirectToRoute('app_assign_assets', [], Response::HTTP_SEE_OTHER); // ta route de liste
+            }
+
+            // Avec des erreurs on réaffiche la page pour montrer le détail (422 requis par Turbo)
+            $this->addFlash('warning', $summary);
+            return $this->render(
+                'asset/assign/import.html.twig',
+                ['form' => $form, 'result' => $result],
+                new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY)
+            );
+        }
+
+        return $this->render('asset/assign/import.html.twig', ['form' => $form, 'result' => $result]);
     }
 
     #[Route('/confirm/{token}', name: 'app_assign_asset_confirm', methods: ['GET'])]

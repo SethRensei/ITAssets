@@ -22,6 +22,7 @@ class AssignmentAssetType extends AbstractType
         $users = [];
         $userDepartments = [];
         $userEmails = [];
+        $currentAsset = $builder->getData() instanceof Assignment ? $builder->getData()->getAsset() : null;
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -40,12 +41,26 @@ class AssignmentAssetType extends AbstractType
         $builder
             ->add('asset', EntityType::class, [
                 'class' => Asset::class,
-                'query_builder' => function ($repository) {
-                    return $repository->createQueryBuilder('asset')
-                        ->innerJoin('asset.status', 'status')
-                        ->andWhere('status.code = :statusCode')
-                        ->setParameter('statusCode', 'NATR')
+                'query_builder' => function ($repository) use ($currentAsset) {
+                    $queryBuilder = $repository->createQueryBuilder('asset')
+                        ->leftJoin('asset.status', 'status')
                         ->orderBy('asset.tag', 'ASC');
+
+                    if ($currentAsset === null) {
+                        return $queryBuilder
+                            ->andWhere('status.code = :statusCode')
+                            ->setParameter('statusCode', 'NATR');
+                    }
+
+                    return $queryBuilder
+                        ->andWhere(
+                            $queryBuilder->expr()->orX(
+                                'status.code = :statusCode',
+                                'asset = :currentAsset'
+                            )
+                        )
+                        ->setParameter('statusCode', 'NATR')
+                        ->setParameter('currentAsset', $currentAsset);
                 },
                 'choice_label' => fn(Asset $asset) => $asset->getTag() ?? $asset->getName() . ' — ' . $asset->getSerialNumber() ?? $asset->getModel()->getName(),
                 'attr' => [

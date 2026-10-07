@@ -79,30 +79,4 @@ final class MailerService
 
         $this->mailer->send($email);
     }
-
-    public function sendRecoveryAlert(Assignment $assignment): void
-    {
-        $plannedReturnAt = $assignment->getPlannedReturnAt();
-
-        if (
-            $plannedReturnAt === null
-            || $assignment->getReturnedAt() !== null
-            || $assignment->getRecipientEmail() === null
-            || trim($assignment->getRecipientEmail()) === ''
-        ) {
-            throw new \InvalidArgumentException('A recovery alert requires an active assignment with a planned return date.');
-        }
-
-        $email = (new TemplatedEmail())
-            ->from($this->appMail)
-            ->to($assignment->getRecipientEmail())
-            ->subject('Rappel de récupération d’un équipement')
-            ->htmlTemplate('emails/assignment_recovery_alert.html.twig')
-            ->context([
-                'assignment' => $assignment,
-                'plannedReturnAt' => $plannedReturnAt,
-            ]);
-
-        $this->mailer->send($email);
-    }
 }

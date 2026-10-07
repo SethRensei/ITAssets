@@ -7,6 +7,7 @@ use App\Entity\Model;
 use App\Entity\Service;
 use App\Entity\Status;
 use App\Entity\Supplier;
+use App\Enum\AssetState;
 use App\Repository\ExternalRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\{ChoiceType, DateType, TextType};
@@ -50,13 +51,9 @@ class AssetType extends AbstractType
             ])
             ->add('state', ChoiceType::class, [
                 'required' => false,
-                'choices' => [
-                    'neuf' => 'neuf',
-                    'usagé' => 'usagé',
-                    'endommag' => 'endommagé',
-                    'défectueux' => 'défectueux',
-                    'HS' => 'HS',
-                ],
+                'choices' => AssetState::cases(),
+                'choice_label' => fn(AssetState $state): string => $state->label(),
+                'choice_value' => fn(?AssetState $state): ?string => $state?->value,
                 'label' => 'Etat',
                 'placeholder' => 'Choisir un état',
                 'attr' => [
