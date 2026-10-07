@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Importation des affectations{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'asset/assign/_import_form.html.twig',
+            title: 'Importer des affectations',
+            form: form,
+            form_action: path('app_assign_asset_import'),
+            button_label: 'Importer',
+            size: 'lg',
+            result: result,
+        } %}
+    </turbo-frame>
+{% endblock %}
