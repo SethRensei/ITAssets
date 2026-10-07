@@ -27,14 +27,28 @@ class UserApiController extends AbstractController
         private SerializerInterface $serializer,
     ) {
     }
-    #[Route('/current', methods: ['GET'])]
-    public function currentUser(): JsonResponse
+
+    /**
+     * GET /api/users/{id}
+     */
+    #[Route('/current', name: 'api_users_current', methods: ['GET'])]
+    public function current(): JsonResponse
     {
-        return $this->json([
-            'id' => 1,
-            'username' => 'benie',
-            'email' => 'benie@eni.cg',
-            'roles' => ['ROLE_ADMIN']
-        ]);
+        $user = $this->getUser();
+
+        if (!$user) {
+            return $this->json(
+                ['message' => 'Utilisateur non authentifié.'],
+                Response::HTTP_UNAUTHORIZED
+            );
+        }
+
+            return $this->json(
+            $user,
+            Response::HTTP_OK,
+            [],
+            ['groups' => ['user:read']]
+        );
     }
+
 }

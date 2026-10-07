@@ -15,11 +15,11 @@ class Printer
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['printer:read'])]
+    #[Groups(['printer:read', 'printer_stat:read'])]
     private ?int $id = null;
 
-    #[ORM\Column(length: 170, nullable: true)]
-    #[Groups(['printer:read'])]
+    #[ORM\Column(length: 255)]
+    #[Groups(['printer:read', 'printer_stat:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 170, nullable: true)]
@@ -34,12 +34,16 @@ class Printer
      * External LocationDTO identifier.
      */
     #[ORM\Column(nullable: true)]
-    #[Groups(['printer:read'])]
+    #[Groups(['printer:read', 'printer_stat:read'])]
     private ?int $locationId = null;
 
     #[ORM\Column(length: 170, nullable: true)]
-    #[Groups(['printer:read'])]
+    #[Groups(['printer:read', 'printer_stat:read'])]
     private ?string $locationName = null;
+
+    #[ORM\Column(length: 170, nullable: true)]
+    #[Groups(['printer:read', 'printer_stat:read'])]
+    private ?string $dep_code = null;
 
     /**
      * Snapshot of location name.
@@ -76,10 +80,14 @@ class Printer
     #[ORM\Column(length: 200, nullable: true)]
     #[Groups(['printer:read'])]
     private ?string $Serial_Number = null;
-    
-    #[Groups(['printer:read'])]
+
+    #[Groups(['printer:read', 'printer_stat:read'])]
     #[ORM\Column(nullable: true)]
     private ?int $dept_id = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(['printer:read', 'printer_stat:read'])]
+    private ?string $deptName = null;
 
     public function __construct()
     {
@@ -149,6 +157,12 @@ class Printer
     public function setLocationName(?string $locationName): self
     {
         $this->locationName = $locationName;
+
+        return $this;
+    }
+    public function setDepCode(?string $depCode): self
+    {
+        $this->dep_code = $depCode;
 
         return $this;
     }
@@ -252,7 +266,7 @@ class Printer
     {
         return $this->Serial_Number;
     }
-    
+
     public function setSerialNumber(?string $serialNumber): self
     {
         $this->Serial_Number = $serialNumber;
@@ -271,5 +285,21 @@ class Printer
 
         return $this;
     }
-}
 
+    public function getDeptName(): ?string
+    {
+        return $this->deptName;
+    }
+
+    public function setDeptName(?string $deptName): self
+    {
+        $this->deptName = $deptName;
+
+        return $this;
+    }
+    public function getDepCode(): ?string
+    {
+        return $this->dep_code;
+    }
+
+}
