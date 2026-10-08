@@ -100,6 +100,16 @@ final class PrinterApiController extends AbstractController
             ? (string) $data['locationName']
             : null
         );
+        $printer->setDeptId(
+            isset($data['deptId'])
+            ? (int) $data['deptId']
+            : null
+        );
+        $printer->setDeptName(
+            isset($data['deptName'])
+            ? (string) $data['deptName']
+            : null
+        );
 
         $printer->setSerialNumber(
             isset($data['Serial_Number'])
@@ -191,6 +201,21 @@ final class PrinterApiController extends AbstractController
             $printer->setLocationId(
                 $data['locationId'] !== null
                 ? (int) $data['locationId']
+                : null
+            );
+        }
+        if (array_key_exists('deptId', $data)) {
+            $printer->setDeptId(
+             $data['deptId'] !== null
+            ? (int) $data['deptId']
+            : null
+        );
+        }
+
+        if (array_key_exists('deptName', $data)) {
+            $printer->setDeptName(
+                $data['deptName'] !== null
+                ? (string) $data['deptName']
                 : null
             );
         }

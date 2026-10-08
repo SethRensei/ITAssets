@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Controller\Api;
-
 use App\Entity\Report;
 use App\Repository\ReportRepository;
 use Doctrine\ORM\EntityManagerInterface;

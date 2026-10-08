@@ -18,7 +18,7 @@ final class LocationsDTO
     public static function fromArray(array $data): self
     {
         $dto = new self();
-        $dto->id = $data['id'] ?? null;
+        $dto->id = $data['loc_id'] ?? null;
         $dto->name = $data['name'] ?? null;
         $dto->description = $data['description'] ?? null;
         $dto->is_active = isset($data['is_active']) ? (bool) $data['is_active'] : null;

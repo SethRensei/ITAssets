@@ -129,6 +129,10 @@ final class PrinterStatApiController extends AbstractController
             $data['sourceType'] ?? 'MANUAL'
         );
 
+        $stat->setDeptId($printer->getDeptId());
+        $stat->setDeptName($printer->getDeptName());
+        $stat->setDepCode($printer->getDepCode());
+
         $stat->setCreatedAt(new \DateTimeImmutable());
         $stat->setUpdatedAt(new \DateTimeImmutable());
 
@@ -273,5 +277,130 @@ final class PrinterStatApiController extends AbstractController
         $response->headers->set('x-request-id', $requestId);
 
         return $response;
+    }
+
+    #[Route('/bulk-upsert', name: 'api_printer_stat_bulk_upsert', methods: ['POST'])]
+    public function bulkUpsert(
+        Request $request,
+        EntityManagerInterface $em
+    ): JsonResponse {
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!is_array($data)) {
+            return $this->json([
+                'error' => 'Invalid payload'
+            ], 400);
+        }
+
+        $rows = $data['rows'] ?? [];
+
+        $created = 0;
+        $updated = 0;
+        $notFound = [];
+
+        foreach ($rows as $row) {
+
+            $printerName = trim(
+                $row['printerName']
+                ?? $row['printer']
+                ?? ''
+            );
+
+            if (!$printerName) {
+                continue;
+            }
+
+            $printer = $this->printerRepository->findOneBy([
+                'name' => $printerName
+            ]);
+
+            if (!$printer) {
+                $notFound[] = $printerName;
+                continue;
+            }
+
+            $year = (int) ($row['year'] ?? date('Y'));
+            $month = (int) ($row['month'] ?? date('n'));
+
+            $bw = (int) ($row['bwImpressions'] ?? 0);
+            $color = (int) ($row['colorImpressions'] ?? 0);
+            $total = (int) ($row['totalImpressions'] ?? ($bw + $color));
+
+            $stat = $this->repository->findOneBy([
+                'printer' => $printer,
+                'year' => $year,
+                'month' => $month,
+            ]);
+
+            if (!$stat) {
+
+                $stat = new PrinterStat();
+
+                $stat->setPrinter($printer);
+
+                $stat->setYear($year);
+
+                $stat->setMonth($month);
+
+                $stat->setBwImpressions($bw);
+
+                $stat->setColorImpressions($color);
+
+                $stat->setTotalImpressions($total);
+
+
+
+                $stat->setSourceType(
+                    $row['sourceType'] ?? 'PAPERCUT'
+                );
+
+                $stat->setCreatedAt(
+                    new \DateTimeImmutable()
+                );
+                $stat->setDeptId($printer->getDeptId());
+                
+                $stat->setDeptName($printer->getDeptName());
+
+                $stat->setDepCode($printer->getDepCode());
+
+                $stat->setUpdatedAt(
+                    new \DateTimeImmutable()
+                );
+
+                $em->persist($stat);
+
+                $created++;
+
+            } else {
+
+                $stat->setBwImpressions(
+                    $stat->getBwImpressions() + $bw
+                );
+
+                $stat->setColorImpressions(
+                    $stat->getColorImpressions() + $color
+                );
+
+                $stat->setTotalImpressions(
+                    $stat->getTotalImpressions() + $total
+                );
+
+                $stat->setUpdatedAt(
+                    new \DateTimeImmutable()
+                );
+
+                $updated++;
+            }
+        }
+
+        $em->flush();
+
+        return $this->json([
+            'success' => true,
+            'created' => $created,
+            'updated' => $updated,
+            'notFoundPrinters' => $notFound,
+        ]);
     }
 }
