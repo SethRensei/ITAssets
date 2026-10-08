@@ -15,7 +15,8 @@ final class MailerService
 
     public function __construct(
         private readonly MailerInterface $mailer,
-        private readonly UrlGeneratorInterface $urlGenerator
+        private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly string $appMail
     ) {
     }
 
@@ -45,7 +46,7 @@ final class MailerService
         $link = $this->urlGenerator->generate(
             'app_assign_asset_confirm',
             [
-                'token' => $assignment->getRecipientEmail(),
+                'token' => $assignment->getValidToken(),
             ],
             UrlGeneratorInterface::ABSOLUTE_URL
         );
@@ -63,7 +64,7 @@ final class MailerService
         }
 
         $email = (new TemplatedEmail())
-            ->from('ict-assets@eni.com')
+            ->from($this->appMail)
             ->to($assignment->getRecipientEmail())
             ->subject('Attribution d\'un équipement')
             ->htmlTemplate(

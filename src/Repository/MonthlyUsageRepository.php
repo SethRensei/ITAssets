@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\MonthlyUsage;
 use App\Entity\Supplier;
+use App\Enum\ReconciliationStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -62,6 +63,50 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->setParameter('start', $start)
             ->setParameter('end', $end)
             ->setParameter( 'rejected', 'reconciliationStatus::REJECTED')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /*
+        Rapprochement massif des phone number
+    */
+    public function findInexistentPaginated(int $page, int $limit, string $status): array
+    {
+        return $this->createQueryBuilder('mu')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('status', $status)
+            ->orderBy('mu.billingPeriod', 'DESC')
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countInexistent(): int
+    {
+        return (int) $this->createQueryBuilder('mu')
+            ->select('COUNT(mu.id)')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('status', 'reconciliationStatus::INEXISTENT')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+    /* Repartition des coûts par département  */
+
+    public function findUsageWithAssignmentForYear(int $year): array
+    {
+        $start = new \DateTimeImmutable("{$year}-01-01");
+        $end = new \DateTimeImmutable("{$year}-12-31");
+
+        return $this->createQueryBuilder('mu')
+            ->select('mu', 'sc', 'a')
+            ->join('mu.simCard', 'sc')
+            ->leftJoin('sc.assignments', 'a')
+            ->andWhere('mu.billingPeriod BETWEEN :start AND :end')
+            ->andWhere('mu.reconciliationStatus = :status')
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->setParameter('status', ReconciliationStatus::MATCHED)
             ->getQuery()
             ->getResult();
     }

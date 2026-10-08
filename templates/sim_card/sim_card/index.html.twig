@@ -20,16 +20,16 @@
         <thead>
             <tr>
                 <th>Phone</th>
-                <th>Bundle</th>
-                <th>Opérateur</th>
-                <th>Statut SIM</th>
+                <th data-filter="true">Bundle</th>
+                <th data-filter="true">Opérateur</th>
+                <th data-filter="true">Statut SIM</th>
                 <th>Notes</th>
                 <th>Crée par</th>
                 <th>Crée le</th>
                 <th data-noexport="true">Actions</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="table_list">
         {% for item in sim_cards %}
             {{ include ("sim_card/sim_card/_row.html.twig", {
                 'item': item

@@ -45,7 +45,7 @@ class Assignment
     #[ORM\Column(length: 150, nullable: true)]
     private ?string $department = null;
 
-    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Assert\NotNull(
         groups: ['asset_assignment', 'sim_assignment'],
         message: "Date d'assignation est obligatoire."
@@ -59,6 +59,17 @@ class Assignment
         message: 'La date de retour ne doit pas être inférieure à la date d\'assignation'
     )]
     private ?\DateTimeImmutable $returned_at = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[Assert\GreaterThanOrEqual(
+        propertyPath: "assigned_at",
+        groups: ['asset_assignment'],
+        message: 'La date prévue de récupération ne doit pas être antérieure à la date d\'assignation'
+    )]
+    private ?\DateTimeImmutable $planned_return_at = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $recovery_alert_sent_at = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $comment = null;
@@ -186,6 +197,30 @@ class Assignment
     public function setReturnedAt(?\DateTimeImmutable $returned_at): static
     {
         $this->returned_at = $returned_at;
+
+        return $this;
+    }
+
+    public function getPlannedReturnAt(): ?\DateTimeImmutable
+    {
+        return $this->planned_return_at;
+    }
+
+    public function setPlannedReturnAt(?\DateTimeImmutable $planned_return_at): static
+    {
+        $this->planned_return_at = $planned_return_at;
+
+        return $this;
+    }
+
+    public function getRecoveryAlertSentAt(): ?\DateTimeImmutable
+    {
+        return $this->recovery_alert_sent_at;
+    }
+
+    public function setRecoveryAlertSentAt(?\DateTimeImmutable $recovery_alert_sent_at): static
+    {
+        $this->recovery_alert_sent_at = $recovery_alert_sent_at;
 
         return $this;
     }

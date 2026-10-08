@@ -32,8 +32,11 @@ security:
                 login_path: app_login
                 check_path: app_login
                 enable_csrf: true
+                success_handler: App\Security\AuthenticationSuccessHandler
                 # where to redirect after logout
                 # target: app_any_route
+
+            access_denied_handler: App\Security\AccessDeniedHandler
 
             # Si l'utilisateur n'est pas connecté, il est renvoyé vers 'app_login'
             entry_point: form_login
@@ -57,9 +60,12 @@ security:
         - { path: ^/assignment/asset/confirm/, roles: PUBLIC_ACCESS }
         
         - { path: ^/api, roles: PUBLIC_ACCESS }
-          
+
+        # Les utilisateurs avec un mot de passe provisoire ne peuvent modifier que leur compte.
+        - { path: ^/my-account(?:/|$), roles: IS_AUTHENTICATED_FULLY }
+
         # Bloquer tout le reste de l'application
-        - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/, allow_if: "is_granted('IS_AUTHENTICATED_FULLY') and not user.isDefaultPassword()" }
 
 when@test:
     security:

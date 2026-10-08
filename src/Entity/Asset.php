@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\AssetState;
 use App\Repository\AssetRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -21,14 +22,15 @@ class Asset
     private ?int $id = null;
 
     #[ORM\Column(length: 150, nullable: true)]
+    #[Assert\NotBlank(message: "Le nom de l'asset est obligatoire.")]
     private ?string $name = null;
 
     #[ORM\Column(length: 35, nullable: true)]
     private ?string $serial_number = null;
 
-    #[ORM\Column(length: 30)]
+    #[ORM\Column(enumType: AssetState::class)]
     #[Assert\NotBlank(message: "L'état de l'asset est obligatoire.")]
-    private ?string $state = null;
+    private ?AssetState $state = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Assert\LessThanOrEqual(
@@ -46,6 +48,7 @@ class Asset
     private ?Status $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
+    #[Assert\NotBlank(message: "Le model de l'asset est obligatoire.")]
     private ?Model $model = null;
 
     #[ORM\Column(length: 120, nullable: true)]
@@ -106,12 +109,12 @@ class Asset
         return $this;
     }
 
-    public function getState(): ?string
+    public function getState(): ?AssetState
     {
         return $this->state;
     }
 
-    public function setState(string $state): static
+    public function setState(?AssetState $state): static
     {
         $this->state = $state;
 

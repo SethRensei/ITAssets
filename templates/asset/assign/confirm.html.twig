@@ -36,10 +36,10 @@
                     <tbody class="divide-y divide-gray-200 bg-white text-sm text-gray-700">
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
-                                {{ assignment.asset.model.assetType.name }}
+                                {{ assignment.asset.model ? assignment.asset.model.assetType.name : '' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                {{ assignment.asset.model.name }}
+                                {{ assignment.asset.model ? assignment.asset.model.name : '' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="badge bg-primary-100 text-gray-800">

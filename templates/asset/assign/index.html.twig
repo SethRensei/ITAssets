@@ -3,9 +3,16 @@
 {% block title %}Affectation des assets{% endblock %}
 
 {% block body %}
-    <div class="mb-3">
-        <h2 class="h3 mb-3">Affectation des assets</h2>
-        <a class="btn btn-primary" href="{{ path('app_assign_asset_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Affectation</a>
+<div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="h3 mb-0">Affectation des assets</h2>
+        <div class="flex items-center gap-2">
+            <a class="btn btn-outline" href="{{ path('app_assign_asset_import') }}" data-turbo-frame="modal">
+                <i class="fas fa-file-import mr-1"></i> Importer
+            </a>
+            <a class="btn btn-primary" href="{{ path('app_assign_asset_new') }}" data-turbo-frame="modal">
+                <i class="fas fa-plus mr-1"></i> Affectation
+            </a>
+        </div>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
 
@@ -19,6 +26,7 @@
                 <th>Accessoires</th>
                 <th>Mode d'expédition</th>
                 <th>Date de retour</th>
+                <th>Date de retour prévue</th>
                 <th>Motif de retour</th>
                 <th>Comment</th>
                 <th>Crée par</th>
@@ -26,7 +34,7 @@
                 <th data-noexport="true">actions</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="table_list">
         {% for item in assignments %}
             {{ include ("asset/assign/_row.html.twig", {
                 'item': item

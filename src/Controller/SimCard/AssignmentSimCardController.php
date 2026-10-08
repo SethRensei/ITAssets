@@ -73,14 +73,6 @@ final class AssignmentSimCardController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_assign_sim_show', methods: ['GET'])]
-    public function show(Assignment $assignment): Response
-    {
-        return $this->render('sim_card/assign/show.html.twig', [
-            'assignment' => $assignment,
-        ]);
-    }
-
     #[Route('/{id}/edit', name: 'app_assign_sim_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Assignment $assignment, EntityManagerInterface $entityManager): Response
     {

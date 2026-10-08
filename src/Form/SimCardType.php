@@ -60,7 +60,7 @@ class SimCardType extends AbstractType
                 'by_reference' => false,
                 'attr' => [
                     'class' => 'ui-select',
-                    'data-placeholder' => 'Choisir un opérateur',
+                    'data-placeholder' => 'Choisir au moins un bundle',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
                     'data-array-format' => 'php',
