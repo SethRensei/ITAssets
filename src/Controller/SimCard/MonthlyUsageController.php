@@ -2,15 +2,17 @@
 
 namespace App\Controller\SimCard;
 
-use App\Entity\MonthlyUsage;
+use App\Entity\Supplier;
+use App\Enum\ReconciliationStatus;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Form\InvoiceImportType;
-use App\Form\MonthlyUsageType;
 use App\Repository\MonthlyUsageRepository;
+use App\Repository\SimCardRepository;
+use App\Repository\SupplierRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,23 +22,33 @@ use Symfony\Component\Routing\Attribute\Route;
 final class MonthlyUsageController extends AbstractController
 {
     #[Route(name: 'app_monthly_uses', methods: ['GET'])]
-    public function index(Request $request, MonthlyUsageRepository $monthlyUsageRepository): Response
+    public function index(Request $request, MonthlyUsageRepository $monthlyUsageRepository, SupplierRepository $supplierRepository): Response
     { 
         $page = max(1, $request->query->getInt('page', 1));
-        $limit = 100;
+        $limit = 5000;
 
-        $total = $monthlyUsageRepository->countAll();
+        $periodParam = $request->query->get('period');   // format "Y-m", ex: "2026-01"
+        $supplierId = $request->query->get('supplier');
+        $period = $periodParam ? new \DateTimeImmutable($periodParam . '-01') : null;
+        $supplier = $supplierId ? $supplierRepository->find($supplierId) : null;
+
+        $total = $monthlyUsageRepository->countAll($period, $supplier);
+
         return $this->render('sim_card/monthly_usage/index.html.twig', [
-            'monthly_usages' => $monthlyUsageRepository->findAllPaginatedDesc($page, $limit),
+            'monthly_usages' => $monthlyUsageRepository->findAllPaginatedDesc($page, $limit, $period, $supplier),
             'page' => $page,
             'totalPages' => (int) ceil($total / $limit),
             'total' => $total,
+            'suppliers' => $supplierRepository->findAll(),
+            'filterPeriod' => $periodParam,
+            'filterSupplier' => $supplierId,
         ]);
     }
 
-    #[Route('/import-invoice', name: 'app_monthly_import_invoice')]
+    private const SESSION_IMPORT = 'import_facture_inexistent';
+    #[Route('/import-invoice', name: 'app_monthly_import_invoice', methods: ['GET', 'POST'] )]
     //#[IsGranted('ROLE_GESTION_SIM')]
-    public function invoiceImport( Request $request, InvoiceImportService $importService ): Response 
+    public function invoiceImport( Request $request, InvoiceImportService $importService, #[Autowire('%app.temp_upload_dir%')] string $tempDir, ): Response 
     {
        
         $form = $this->createForm(InvoiceImportType::class);
@@ -47,45 +59,210 @@ final class MonthlyUsageController extends AbstractController
 
             /** @var UploadedFile $file */
             $file = $form->get('file')->getData();
-            // dump($file);
-            // die();
+            
             $supplier = $form->get('supplier')->getData();
-            $forceReplacement = $form->get('forceReplacement')->getData();
+            $forceReplacement = (bool) $form->get('forceReplacement')->getData();
+            $this->clearInexistentImport($request, $tempDir); // nettoie un import précédent non confirmé
 
-            $tempFile = sprintf( '%s/%s.xlsx',sys_get_temp_dir(), uniqid('invoice_', true) );
-            $file->move(dirname($tempFile), basename($tempFile));
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0775, true);
+            }
+            $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
+            $file->move($tempDir, basename($tempFile));
 
             try {
 
-                $result = $importService->import($tempFile, $supplier, $forceReplacement);
-
-                $this->addFlash( 'success',
-                    sprintf('Import terminé: %d created, %d updated, %d inexistent records.',
-                        $result['created'],
-                        $result['updated'],
-                        $result['inexistent']
-                    )
-                );
+                $analysis = $importService->analysis($tempFile, $supplier, $forceReplacement);
 
             } catch (InvoiceImportAlreadyExistsException $e) {
-                // traitement spécifique : message d'avertissement, proposition de cocher "Remplacer"
-                $this->addFlash('warning',  $e->getMessage() );
-
-            } catch (\Throwable $e) {
-
-                $this->addFlash( 'error',  'Erreur lors de l\'import: ' . $e->getMessage() );
-
-            } finally {
                 @unlink($tempFile);
+                $this->addFlash('warning', $e->getMessage());
+                $analysis = null;
+                // traitement spécifique : message d'avertissement, proposition de cocher "Remplacer"
+            } catch (\Throwable $e) {
+                @unlink($tempFile);
+                $this->addFlash( 'error',  'Erreur lors de l\'analyse: ' . $e->getMessage() );
+                $analysis = null;
+
+            }
+            if ($analysis !== null) {
+
+                //  Aucun doublon : import direct
+                if (!$analysis->hasDuplicates()) {
+
+                    try {
+                            $result = $importService->import($analysis, $supplier);
+
+                        return $this->finalizeImport($result, $supplier);
+
+                    } catch (\Throwable $e) {
+
+                        $this->addFlash('error','Import error: ' . $e->getMessage());
+
+                    } finally {
+                        @unlink($tempFile);
+                    }
+
+                } else {
+
+                    //  Doublons : on met en attente et on demande une décision
+                    $request->getSession()->set( self::SESSION_IMPORT,
+                        [
+                            'file' => $tempFile,
+                            'supplier_id' => $supplier->getId(),
+                            'force' => $forceReplacement,
+                            'billing_period' => array_map(fn(\DateTimeImmutable $period)=> $period->format('m/Y'), $analysis->periods()),
+                            'duplicates' => $analysis->summarizeDuplicates(),
+                        ]
+                    );
+
+                    return $this->redirectToRoute( 'app_invoice_import_verification');
+                }
             }
         }
 
         return $this->render( 'sim_card/monthly_usage/_import_invoice.html.twig', [
                 'form' => $form,
-                'result' => $result,
+                'form_action' => $this->generateUrl('app_monthly_import_invoice'),
         ]);
     }
+/* ADD METHODS 07-10-2026 */
 
+    #[Route( '/invoice-import/verification', name: 'app_invoice_import_verification', methods: ['GET'])]
+    public function importVerification(Request $request, SupplierRepository $supplierRepository): Response
+     {
+        $pendingImport = $request->getSession()->get(self::SESSION_IMPORT);
+
+        if (!$pendingImport) {
+            $this->addFlash('warning', 'Aucune importation n\'est en attente de  validation.');
+
+            return $this->redirectToRoute('app_monthly_uses');
+        }
+
+        return $this->render('sim_card/monthly_usage/import_verification.html.twig',
+            [
+                'duplicates' => $pendingImport['duplicates'],
+                'billingPeriod' => implode(', ', $pendingImport['billing_period']),
+                'supplier' => $supplierRepository->find($pendingImport['supplier_id']),
+            ]
+        );
+    }
+
+    #[Route('/invoice-import/confirm', name: 'app_invoice_import_confirm', methods: ['POST'] )]
+    public function importConfirm(Request $request, InvoiceImportService $importService, SupplierRepository $supplierRepository, 
+     #[Autowire('%app.temp_upload_dir%')]string $temporaryDirectory, ): Response 
+    {
+        $pendingImport = $request->getSession()->get(self::SESSION_IMPORT );
+
+        if (!$pendingImport || !$this->isCsrfTokenValid('invoice_import', (string) $request->request->get('_token') ))
+         {
+            $this->addFlash('error', 'Import session expired or invalid.');
+
+            return $this->redirectToRoute('app_monthly_uses');
+        }
+
+        $realFile = realpath($pendingImport['file']);
+        $realDirectory = realpath($temporaryDirectory);
+
+        if ($realFile === false || $realDirectory === false || !str_starts_with($realFile, $realDirectory) ) 
+        {
+            $this->addFlash( 'error','Import file not found.' );
+
+            return $this->redirectToRoute('app_monthly_uses');
+        }
+
+        $decisions = $request->request->all('decisions');
+
+        foreach ($pendingImport['duplicates'] as $duplicate) {
+
+            if (!in_array($decisions[$duplicate['key']] ?? null, ['merge', 'ignore'], true)) 
+            {
+                $this->addFlash('error', sprintf(
+                        'Please choose an action for phone number %s.', $duplicate['phoneNumber'] )
+                );
+
+                return $this->redirectToRoute( 'app_invoice_import_verification');
+            }
+        }
+
+        $supplier = $supplierRepository->find($pendingImport['supplier_id'] );
+
+        try {
+
+            $analysis = $importService->analysis($realFile, $supplier, $pendingImport['force'] );
+
+            $result = $importService->import($analysis, $supplier, $decisions );
+
+            return $this->finalizeImport($result, $supplier);
+
+        } catch (\Throwable $e) {
+
+            $this->addFlash('error', 'Import error: ' . $e->getMessage());
+
+            return $this->redirectToRoute('app_invoice_import_verification');
+
+        } finally {
+
+            if (isset($result)) {
+                $this->clearInexistentImport($request, $temporaryDirectory);
+            }
+        }
+    }
+
+    #[Route('/invoice-import/cancel',name: 'app_invoice_import_cancel',methods: ['POST'])]
+    public function importCancel(Request $request, #[Autowire('%app.temp_upload_dir%')] string $temporaryDirectory): Response
+    {
+
+        if ($this->isCsrfTokenValid('invoice_import', (string) $request->request->get('_token') ) ) 
+        {
+            $this->clearInexistentImport($request, $temporaryDirectory);
+
+            $this->addFlash( 'info', 'Importation annulée, aucune donnée enregistrée.');
+        }
+
+        return $this->redirectToRoute( 'app_monthly_uses');
+    }
+
+    private function finalizeImport(array $result, Supplier $supplier ): Response 
+    {
+        $this->addFlash('success', sprintf(
+                'Importation terminée: %d created, %d updated, %d inexistent (%d merged, %d ignored duplicates).',
+                implode(', ', array_map(fn(string $period) => substr($period, 5, 2) . '/' . substr($period, 0, 4), $result['periods'])),
+                $result['created'], $result['updated'], $result['inexistent'],
+                $result['merged'],  $result['ignored']
+            ) );
+
+         $params = ['supplier' => $supplier->getId()];
+         // Une seule période importée : on filtre dessus. Plusieurs : tout le fournisseur, trié du plus récent au plus ancien.
+         if (count($result['periods']) === 1) {
+            $params['period'] = $result['periods'][0];
+         }
+        return $this->redirectToRoute('app_monthly_uses',$params);
+    }
+
+    private function clearInexistentImport(Request $request, string $temporaryDirectory ): void 
+    {
+        $session = $request->getSession();
+
+        $pendingImport = $session->get(self::SESSION_IMPORT);
+
+        if ($pendingImport) {
+
+            $realFile = realpath($pendingImport['file']);
+            $realDirectory = realpath($temporaryDirectory);
+
+            if (
+                $realFile !== false
+                && $realDirectory !== false
+                && str_starts_with($realFile, $realDirectory)
+            ) {
+                @unlink($realFile);
+            }
+
+            $session->remove(self::SESSION_IMPORT);
+        }
+    }
+/* END ADD METHODS 07-10-2026 */
     #[Route('/report', name: 'app_monthly_report')]
     public function report(Request $request, UsageReportService $service ): Response 
     {
@@ -93,6 +270,90 @@ final class MonthlyUsageController extends AbstractController
 
         return $this->render('sim_card/monthly_usage/report.html.twig', [
                 'report' => $service->generatePivotTable($year),
+            ]
+        );
+    }
+
+    //Rapprochement massif
+    #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation', methods: ['GET'] )]
+    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository,): Response
+    {
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 3000;
+
+        $usages = $repository->findInexistentPaginated($page, $limit, ReconciliationStatus::INEXISTENT->value);
+        $allSimCards = $simCardRepository->findAll();
+        $normalizedSimCards = [];
+
+        foreach ($allSimCards as $simCard) {
+
+            $digits = preg_replace('/\D/','', $simCard->getPhone() ?? '' );
+            $digits = str_pad(substr($digits, -9),9, '0', STR_PAD_LEFT);
+            $normalizedSimCards[] = ['simCard' => $simCard, 'phone' => $digits, ];
+        }
+
+        $suggestions = [];
+
+        foreach ($usages as $usage) {
+
+            $suffix = substr($usage->getPhoneNumber(), -8);
+            $candidates = array_filter($normalizedSimCards, fn(array $item) =>substr($item['phone'], -8) === $suffix);
+
+            if (count($candidates) === 1) {
+                $suggestions[$usage->getId()] = reset($candidates)['simCard'];
+            }
+        }
+
+        return $this->render( 'sim_card/monthly_usage/bulk_reconciliation.html.twig',[
+                'usages' => $usages,
+                'suggestions' => $suggestions,
+                'page' => $page,
+                'totalPages' => (int) ceil($repository->countInexistent() / $limit), ]
+        );
+    }
+
+    #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation_submit', methods: ['POST'] )]
+    public function bulkReconciliationSubmit(Request $request, UsageReportService $service,SimCardRepository $simCardRepository,): Response
+     {
+        $data = $request->request->all('associations');
+
+        $associations = [];
+
+        foreach ($data as $row) {
+
+            $simCardId = $row['simCard'] ?? null;
+
+            if (!$simCardId) {
+                continue;
+            }
+
+            $associations[] = [
+                'usageId' => (int) $row['usageId'],
+                'simCard' => $simCardRepository->find($simCardId),
+            ];
+        }
+
+        $result = $service->reconcileBulk($associations);
+
+        $this->addFlash('success',
+            sprintf( '%d lignes(s) rapprochées, %d non trouvées (aucune SIM sélectionnée).',
+                $result['processed'],
+                $result['skipped']
+            )
+        );
+
+        return $this->redirectToRoute('app_monthly_uses' );
+    }
+
+     /* Service repartition des coûts */
+    #[Route('/allocation', name: 'app_monthly_allocation_report' )]
+    public function departmentAllocation(Request $request, UsageReportService $service ): Response
+    {
+        $year = $request->query->getInt('year', (int) date('Y') );
+
+        return $this->render('sim_card/monthly_usage/monthly_allocation.html.twig',
+            [
+                'report' => $service->generatePivotTableForAllocation($year),
             ]
         );
     }

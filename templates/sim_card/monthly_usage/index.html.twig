@@ -1,26 +1,53 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}MonthlyUsage index{% endblock %}
+{% block title %}{% endblock %}
 
 {% block body %}
-    <h1>MonthlyUsage index</h1>
+    <h1>Consommation Mensuelle</h1>
     <div class="mb-5">
         <a class="btn btn-warning" href="{{ path('app_monthly_import_invoice') }}" data-turbo-frame="modal"><i class="fas fa-upload"></i>Importation fichier excel</a>
         <a class="btn btn-primary" href="{{ path('app_monthly_report') }}"><i class="fas fa-calendar"></i>Rapport annuel</a>
+        <a class="btn btn-primary" href="{{ path('app_monthly_bulk_reconciliation') }}"><i class="fas fa-fold"></i>Rapprochement massif</a>
+        <a class="btn btn-primary" href="{{ path('app_monthly_allocation_report') }}"><i class="fas fa-fold"></i>Repartition</a>
+    
     </div>
+    <form method="get" class="d-flex gap-2 align-items-end mb-3">
+        <div>
+            <label class="form-label small mb-0">Période</label>
+            <input type="month" name="period" value="{{ filterPeriod }}" class="form-control form-control-sm">
+        </div>
+        <div>
+            <label class="form-label small mb-0">Opérateur</label>
+            <select name="supplier" class="form-select form-select-sm">
+                <option value="">Tous</option>
+                {% for s in suppliers %}
+                    <option value="{{ s.id }}" {% if filterSupplier == s.id %}selected{% endif %}>
+                        {{ s.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-search"></i> Filtrer
+        </button>
+        {% if filterPeriod or filterSupplier %}
+            <a href="{{ path('app_monthly_uses') }}" class="btn btn-sm btn-outline-secondary">
+                Réinitialiser
+            </a>
+        {% endif %}
+    </form>
     {% include "_partial/_modal_content.html.twig" %}
     <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
         <thead>
             <tr>
-                <th>Periode</th>
-                <th data-filter="true">PhoneNumber</th>
+                <th data-filter="true">Periode</th>
+                <th data-filter="true">Opérateur</th>
+                <th data-filter="true">Numéro</th>
                 <th data-filter="true">Bundle</th>
                 <th>BundleCost</th>
                 <th>extraCost</th>
                 <th>Total amount</th>
                 <th data-filter="true">Status</th>
-                <th>Created_by</th>
-                <th>Created_at</th>
             </tr>
         </thead>
         <tbody id="table_list">

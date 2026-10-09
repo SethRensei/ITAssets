@@ -39,7 +39,7 @@ class AssignmentSimCardType extends AbstractType
                 'class' => SimCard::class,
                 'choice_label' => function (SimCard $sim) {
                     return sprintf(
-                        '%s — %s (%s)',
+                        '%s — %s',
                         $sim->getPhone(),
                         $sim->getOperator()?->getName() ?? 'Sans opérateur'
                     );

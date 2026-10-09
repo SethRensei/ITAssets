@@ -30,7 +30,7 @@
         {{ include('_partial/_form_row.html.twig', {field: form.file}) }}
         <small class="text-muted">
             Fichier Excel envoyé par l'opérateur (format .xlsx), avec la période à l'entête (MTN) et les colonnes
-            "Numéro appelé", "Services consommés", "Communications Hors Forfait", "Total HT".
+            "Numéro" (MTN), "Numéro/SUBSCRIPTION_NUMBER" (Airtel) .
         </small>
     </div>
 </div>
@@ -52,7 +52,7 @@
                 </span>
                 {% if result.inexistent|length > 0 %}
                     <span class="badge bg-danger fs-6">
-                        {{ result.inexistent|length }}
+                        {{ result['inexistent']|length }}
                         numéros inexistants
                     </span>
                 {% endif %}

@@ -89,7 +89,7 @@ final class SupplierController extends AbstractController
         }
 
         return $this->render('catalog/supplier/edit.html.twig', [
-            'supplier' => $supplier,
+            'item' => $supplier,
             'form' => $form,
         ]);
     }

@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    Répartition par département
+{% endblock %}
+
+{% block body %}
+    <h1>
+        Répartition par département — {{ report.year }}
+    </h1>
+
+    <form method="get" class="mb-3 d-flex align-items-center gap-2">
+        <label for="year">Year:</label>
+
+        <select name="year" id="year"  class="form-select" style="width: auto;"  onchange="this.form.submit()" >
+            {% for y in (report.year - 3)..(report.year + 1) %}
+                <option value="{{ y }}" {% if y == report.year %}selected{% endif %}>
+                    {{ y }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <div class="table-responsive">
+        <table class="datatable dt-table" data-search="true" data-export="excel,pdf">
+            <thead class="table-light">
+                <tr>
+                    <th data-filter="true">Department</th>
+                    {% for month, label in report.month_labels %}
+                        <th class="text-end">{{ label }}</th>
+                    {% endfor %}
+
+                    <th class="text-end">Yearly Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for departmentName, data in report.departments %}
+                    <tr {% if departmentName == 'Unassigned' %}class="table-warning"{% endif %}>
+
+                        <td>
+                            <strong>{{ departmentName }}</strong>
+                        </td>
+
+                        {% for month in 1..12 %}
+                            <td class="text-end">
+                                {{
+                                    data.values[month] > 0
+                                        ? data.values[month]|number_format(2, ',', ' ')
+                                        : ''
+                                }}
+                            </td>
+                        {% endfor %}
+
+                        <td class="text-end fw-bold">
+                            {{ data.yearly_total|number_format(2, ',', ' ') }}
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="14" class="text-center text-muted">
+                            No data available for this year.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                {% if report.departments|length > 0 %}
+                    <tr class="table-secondary">
+
+                        <td>
+                            <strong>Total</strong>
+                        </td>
+
+                        {% for month in 1..12 %}
+                            <td class="text-end fw-bold">
+                                {{
+                                    report.monthly_totals[month] > 0
+                                        ? report.monthly_totals[month]|number_format(2, ',', ' ')
+                                        : ''
+                                }}
+                            </td>
+                        {% endfor %}
+
+                        <td class="text-end fw-bold">
+                            {{ report.grand_total|number_format(2, ',', ' ') }}
+                        </td>
+
+                    </tr>
+                {% endif %}
+
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

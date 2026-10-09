@@ -5,6 +5,7 @@ namespace App\Service\InvoiceParser;
 use App\DTO\ImportedUsageLine;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class AirtelInvoiceParser implements InvoiceParserInterface
 {
@@ -51,17 +52,56 @@ class AirtelInvoiceParser implements InvoiceParserInterface
                 $bundleCost = $this->getColumnValue($row, $headers,'TOTAL_HT' );
 
                 $outOfBundleCost = $this->getColumnValue($row, $headers, 'TOTAL_TAX_RENTAL_USAGE');
+                $periodSheet = null;
+                if (isset($headers['MONTH'])) {
+                    foreach ($rows as $i => $r) {
+                        if ($i === 0) continue;
+                        $periodSheet = $this->parseMonth($r[$headers['MONTH']] ?? null);
+                        if ($periodSheet !== null) break;
+                    }
+                }
+                $billingPeriod = $this->parseMonth($row[$headers['MONTH']] ?? null) ?? $periodSheet; // repli : période trouvée ailleurs sur la même feuille
+                if($billingPeriod === null){
+                    continue;
+                }
 
                 $lines[] = new ImportedUsageLine(
                     phoneNumber: $phoneNumber,
                     bundleCost: $bundleCost,
                     extraCost: $outOfBundleCost,
+                    billingPeriod:$billingPeriod,
                     offerName: isset($headers['TARIFF']) ? trim((string) ($row[$headers['TARIFF']] ?? ''))  : null,
+                    sheet: $sheet->getTitle(),
                 );
             }
         }
 
         return $lines;
+    }
+
+    private function parseMonth(mixed $value): ?\DateTimeImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        // Déjà une date
+        if ($value instanceof \DateTimeInterface) {
+            return \DateTimeImmutable::createFromInterface($value)->modify('first day of this month')->setTime(0, 0);
+        }
+
+        // Numéro de série Excel (cellule formatée en date)
+        if (is_numeric($value) && (float) $value > 1000) {
+            $date = ExcelDate::excelToDateTimeObject((float) $value);
+            return \DateTimeImmutable::createFromInterface($date)->modify('first day of this month')->setTime(0, 0);
+        }
+
+        
+        if (preg_match('/(\d{4})[\/\-](\d{1,2})/', trim((string) $value), $m)) {
+            return new \DateTimeImmutable(sprintf('%04d-%02d-01', $m[1], $m[2]));
+        }
+
+        return null;
     }
 
     public function extractBillingPeriod( Spreadsheet $spreadsheet ): \DateTimeImmutable 
