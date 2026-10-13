@@ -57,7 +57,7 @@ final class MonthlyUsageController extends AbstractController
     }
 
     #[Route('/import-invoice', name: 'app_monthly_import_invoice', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_GESTION_SIM')]
+    // #[IsGranted('ROLE_GESTION_SIM')]
     public function invoiceImport( Request $request, InvoiceImportService $importService, #[Autowire('%app.temp_upload_dir%')] string $tempDir, ): Response 
     {
        
