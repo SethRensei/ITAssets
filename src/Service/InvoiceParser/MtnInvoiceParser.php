@@ -13,7 +13,7 @@ class MtnInvoiceParser implements InvoiceParserInterface
         foreach ($spreadsheet->getAllSheets() as $sheet) {
             $valueA5 = trim((string) $sheet->getCell('A5')->getValue());
 
-            if ($valueA5 === 'Numéro appelé') {
+            if ($valueA5 === 'Numéro') {
                 return true;
             }
         }
@@ -29,19 +29,23 @@ class MtnInvoiceParser implements InvoiceParserInterface
         $lines = [];
 
         foreach ($spreadsheet->getAllSheets() as $sheet) {
-            $lines = array_merge(
-                $lines,
-                $this->parseSheet($sheet)
-            );
-        }
+            $periodSheet = $this->extractBillingPeriod($sheet);
 
+            if($periodSheet == null){
+                continue;  // feuille sans en-tête "Facture du ... au ..." (récapitulatif, notes...) : ignorée
+            }
+            $lines = array_merge($lines, $this->parseSheet($sheet, $periodSheet));
+        }
+        if (empty($lines)) {
+            throw new \RuntimeException('Aucune feuille de détail exploitable dans ce fichier MTN.');
+        }
         return $lines;
     }
 
     /**
      * @return ImportedUsageLine[]
      */
-    private function parseSheet(Worksheet $sheet): array
+    private function parseSheet(Worksheet $sheet, \DateTimeImmutable $period): array
     {
         $lines = [];
 
@@ -54,7 +58,7 @@ class MtnInvoiceParser implements InvoiceParserInterface
 
             if (
                 $columnA === ''
-                || $columnA === 'Numéro appelé'
+                || $columnA === 'Numéro'
                 || str_starts_with($columnA, 'Sous')
                 || str_starts_with($columnA, 'Numéro client')
                 || str_starts_with($columnA, 'Facture du')
@@ -69,28 +73,25 @@ class MtnInvoiceParser implements InvoiceParserInterface
 
             $lines[] = new ImportedUsageLine(
                 phoneNumber: $columnA,
-                bundleCost: (float) ($row[2] ?? 0),
-                extraCost: (float) ($row[5] ?? 0),
+                bundleCost: (float) ($row[1] ?? 0),
+                extraCost: (float) ($row[2] ?? 0) + (float) ($row[3] ?? 0) + (float) ($row[4] ?? 0) ,
+                billingPeriod: $period,
                 offerName: $currentOfferName,
+                sheet: $sheet->getTitle(),
+                discount: (float) ($row[5] ?? 0),
+                
             );
         }
 
         return $lines;
     }
-
-    public function extractBillingPeriod(
-        Spreadsheet $spreadsheet
-    ): \DateTimeImmutable {
-        foreach ($spreadsheet->getAllSheets() as $sheet) {
-
-            $cellB3 = (string) $sheet->getCell('B3')->getValue();
-
-            if ( preg_match( '/(\d{2})\/(\d{2})\/(\d{4})\s+au/', $cellB3, $matches)) {
-                return new \DateTimeImmutable(
-                    sprintf('%s-%s-01', $matches[3], $matches[2]) );
-            }
+    public function extractBillingPeriod(Worksheet $sheet ): \DateTimeImmutable
+    {
+        $colB = (string) $sheet->getCell('B3')->getValue();
+        if (preg_match('/(\d{2})\/(\d{2})\/(\d{4})\s+au/', $colB, $m)) {
+            return new \DateTimeImmutable("{$m[3]}-{$m[2]}-01");
         }
 
-        throw new \RuntimeException( 'Période introuvable dans le fichier MTN.');
+        throw new \RuntimeException(sprintf('Période introuvable sur la feuille "%s".', $sheet->getTitle()));
     }
 }

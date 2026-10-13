@@ -5,11 +5,14 @@
 {% endblock %}
 
 {% block body %}
+    <h1>
+        Répartition par département — {{ report.year }}
+    </h1>
 
     <form method="get" class="mb-3 d-flex align-items-center gap-2">
-        <label for="year"> Répartition des coûts </label>
+        <label for="year">Year:</label>
 
-        <select name="year" id="year" class="form-select" style="width: auto;" onchange="this.form.submit()">
+        <select name="year" id="year"  class="form-select" style="width: auto;"  onchange="this.form.submit()" >
             {% for y in (report.year - 3)..(report.year + 1) %}
                 <option value="{{ y }}" {% if y == report.year %}selected{% endif %}>
                     {{ y }}
