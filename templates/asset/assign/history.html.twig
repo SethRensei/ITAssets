@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des affectations d'asset{% endblock %}
+
+{% block body %}
+    <div class="mb-3 flex items-center justify-between gap-3">
+        <div>
+            <h2 class="h3 mb-1">Historique des affectations d'asset</h2>
+            <p class="mb-0">
+                Asset : <strong>{{ asset.tag ?? asset.name }}</strong>
+                {% if asset.serialNumber %} — N° de série : {{ asset.serialNumber }}{% endif %}
+                {% if asset.model %} — {{ asset.model.name }}{% endif %}
+            </p>
+        </div>
+        <a class="btn btn-outline" href="{{ path('app_assign_assets') }}">Retour aux affectations d'assets</a>
+    </div>
+
+    <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="25">
+        <thead>
+            <tr>
+                <th>Assigné le</th>
+                <th>Utilisateur</th>
+                <th>Département</th>
+                <th>Workflow</th>
+                <th>Accessoires</th>
+                <th>Mode de livraison</th>
+                <th>E-mail destinataire</th>
+                <th>Réception confirmée le</th>
+                <th>Retour prévu</th>
+                <th>Date de retour</th>
+                <th>Condition de retour</th>
+                <th>Commentaire</th>
+                <th>Créé le</th>
+                <th>Créé par</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in assignments %}
+            <tr>
+                <td>{{ item.assignedAt ? item.assignedAt|date('d/m/Y') : '' }}</td>
+                <td>{{ item.assignedTo }}</td>
+                <td>{{ item.department }}</td>
+                <td>{{ item.workflowId }}</td>
+                <td>{{ item.accessories }}</td>
+                <td>{{ item.deliveryMode ? item.deliveryMode.label : '' }}</td>
+                <td>{{ item.recipientEmail }}</td>
+                <td>{{ item.confirmedAt ? item.confirmedAt|date('d/m/Y H:i') : '' }}</td>
+                <td>{{ item.plannedReturnAt ? item.plannedReturnAt|date('d/m/Y') : '' }}</td>
+                <td>{{ item.returnedAt ? item.returnedAt|date('d/m/Y') : 'En cours' }}</td>
+                <td>{{ item.returnCondition }}</td>
+                <td>{{ item.comment }}</td>
+                <td>{{ item.createdAt ? item.createdAt|date('d/m/Y H:i') : '' }}</td>
+                <td>{{ item.createdBy ? item.createdBy.fullname : '' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="14" class="text-center">Aucune affectation enregistrée pour cet asset.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
