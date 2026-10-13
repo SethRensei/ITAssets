@@ -46,7 +46,9 @@ final class MonthlyUsageController extends AbstractController
     }
 
     private const SESSION_IMPORT = 'import_facture_inexistent';
-    #[Route('/import-invoice', name: 'app_monthly_import_invoice', methods: ['GET', 'POST'] )]
+
+    #[Route('/power-dash', name: 'app_power_dash')]
+    public function powerDash(): Response
     {
         $power_bi = "https://app.powerbi.com/reportEmbed?reportId=7eb6834b-0b09-4163-aae4-8548a8f7928c&autoAuth=true&ctid=c16e514b-893e-4a01-9a30-b8fef514a650&actionBarEnabled=true&reportCopilotInEmbed=true";
         return $this->render('sim_card/monthly_usage/power_dash.html.twig', [
@@ -54,9 +56,8 @@ final class MonthlyUsageController extends AbstractController
         ]);
     }
 
-
-
-    //#[IsGranted('ROLE_GESTION_SIM')]
+    #[Route('/import-invoice', name: 'app_monthly_import_invoice', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_GESTION_SIM')]
     public function invoiceImport( Request $request, InvoiceImportService $importService, #[Autowire('%app.temp_upload_dir%')] string $tempDir, ): Response 
     {
        
@@ -139,7 +140,6 @@ final class MonthlyUsageController extends AbstractController
                 'form_action' => $this->generateUrl('app_monthly_import_invoice'),
         ]);
     }
-/* ADD METHODS 07-10-2026 */
 
     #[Route( '/invoice-import/verification', name: 'app_invoice_import_verification', methods: ['GET'])]
     public function importVerification(Request $request, SupplierRepository $supplierRepository): Response
@@ -275,7 +275,7 @@ final class MonthlyUsageController extends AbstractController
             $session->remove(self::SESSION_IMPORT);
         }
     }
-/* END ADD METHODS 07-10-2026 */
+
     #[Route('/report', name: 'app_monthly_report')]
     public function report(Request $request, UsageReportService $service ): Response 
     {
@@ -363,11 +363,6 @@ final class MonthlyUsageController extends AbstractController
     public function departmentAllocation(Request $request, UsageReportService $service ): Response
     {
         $year = $request->query->getInt('year', (int) date('Y') );
-
-        return $this->render('sim_card/monthly_usage/monthly_allocation.html.twig',
-            [
-                'report' => $service->generatePivotTableForAllocation($year),
-        $year = $request->query->getInt('year', (int) date('Y'));
 
         return $this->render(
             'sim_card/monthly_usage/monthly_allocation.html.twig',

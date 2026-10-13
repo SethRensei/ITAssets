@@ -5,7 +5,6 @@
     'app_models', 'app_model_new', 'app_model_edit',
     'app_movetypes', 'app_movetype_new', 'app_movetype_edit',
     'app_status', 'app_status_new', 'app_status_edit',
-    'app_suppliers', 'app_supplier_new', 'app_supplier_edit',
     'app_profil_user', 'app_profil_user_new', 'app_profil_user_edit'
     ]
 %}
@@ -29,18 +28,10 @@
     ]
 %}
 
-{% set technical = ['app_sc_works', 'app_sc_work_new', 'app_sc_work_edit', 'app_sc_work_show', 'app_sc_work_delete',
-    'app_contracts', 'app_contract_new', 'app_contract_edit', 'app_contract_shwo', 'app_contract_delete',
-    'app_otcs', 'app_otc_new', 'app_otc_edit', 'app_otc_show', 'app_otc_delete',
-    'app_devis', 'app_devis_new', 'app_devis_edit', 'app_devis_shwo', 'app_devis_delete'
-    ]
-%}
-
 {# 2. Fusion des deux tableaux dans setting_routes #}
 {% set setting_routes = catalog_routes|merge(profil_routes) %}
 
 {% set is_asset_module = app.current_route in asset_module ? 'active' : '' %}
-{% set is_techinal = app.current_route in technical ? 'active' : '' %}
 {% set is_sim_module = app.current_route in sim_module ? 'active' : '' %}
 {# {% set is_impression_module = app.current_route in impression_module ? 'active' : '' %}#}
 
@@ -83,12 +74,6 @@
     'app_printer_statistics_show',
     'app_printer_statistics_delete'
 ] ? 'bg-primary-500' : '' %}
-
-
-{% set is_scope = app.current_route in ['app_sc_works', 'app_sc_work_new', 'app_sc_work_edit', 'app_sc_work_show', 'app_sc_work_delete'] ? 'bg-primary-500' : ''%}
-{% set is_otc = app.current_route in ['app_otcs', 'app_otc_new', 'app_otc_edit', 'app_otc_show', 'app_otc_delete'] ? 'bg-primary-500' : ''%}
-{% set is_contract = app.current_route in ['app_contracts', 'app_contract_new', 'app_contract_edit', 'app_contract_shwo', 'app_contract_delete'] ? 'bg-primary-500' : ''%}
-{% set is_devis = app.current_route in ['app_devis', 'app_devis_new', 'app_devis_edit', 'app_devis_shwo', 'app_devis_delete'] ? 'bg-primary-500' : ''%}
 
 {% set is_impression = app.current_route in ['app_printer', 'app_printer_new', 'app_printer_edit', 'app_printer_show', 'app_printer_delete'] ? 'bg-primary-500' : ''%}
 
@@ -162,17 +147,14 @@
                     </div>
                 </div>
             </div>
-                             <a href="http://10.184.190.27:8063/"
-                                     target="_blank"
-                                        rel="noopener noreferrer"
-                                 class="sidebar-item">
-                                <i class="fas fa-print fa-xl mr-1"></i>
-                                        Module Impression
-                            </a>
 
+            <a href="http://10.184.190.27:8063/" target="_blank" rel="noopener noreferrer" class="sidebar-item">
+                <i class="fas fa-print fa-xl mr-1"></i>Module Impression
+            </a>
             <a href="{{ path('app_my_account') }}" class="sidebar-item {{ app.current_route == 'app_my_account' ? 'active' : ''}}">
                 <i class="fas fa-user fa-xl mr-1"></i>Mon compte
             </a>
+
         </div>
     </div>
 </div>
