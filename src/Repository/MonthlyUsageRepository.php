@@ -18,36 +18,62 @@ class MonthlyUsageRepository extends ServiceEntityRepository
         parent::__construct($registry, MonthlyUsage::class);
     }
 
-    public function findAllPaginatedDesc(int $page, int $limit): array
+    public function findAllPaginatedDesc(int $page, int $limit, ?\DateTimeImmutable $period = null, ?Supplier $supplier = null): array
     {
-        return $this->createQueryBuilder('c')
+        $qb = $this->createQueryBuilder('c')
             ->orderBy('c.billingPeriod', 'DESC')
             ->addOrderBy('c.id', 'DESC')
             ->setFirstResult(($page - 1) * $limit)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->setMaxResults($limit);
+
+            if($period) {
+
+                $qb->andWhere('c.billingPeriod = :period')
+                 ->setParameter('period', $period);
+            }
+
+            if($supplier){
+                $qb->andWhere('c.supplier = :supplier')
+                ->setParameter('supplier', $supplier);
+            }
+           return $qb->getQuery()->getResult();
     }
 
-    public function countAll(): int
+    public function countAll(?\DateTimeImmutable $period = null, ?Supplier $supplier = null): int
     {
-        return (int) $this->createQueryBuilder('c')
-            ->select('COUNT(c.id)')
-            ->getQuery()
-            ->getSingleScalarResult();
+        $qb = $this->createQueryBuilder('c')->select('COUNT(c.id)');
+
+        if ($period) {
+            $qb->andWhere('c.billingPeriod = :period')
+                ->setParameter('period', $period);
+        }
+
+        if ($supplier) {
+            $qb->andWhere('c.supplier = :supplier')
+                ->setParameter('supplier', $supplier);
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
     }
-    /*Vérification données existantes de X période pour Y fournisseur
+    /*Vérification données existantes de X période pour chaque feuille du classeur pour Y fournisseur
         pour éviter les doublons */
-    public function existsImportedUsageForPeriodAndSupplier( \DateTimeImmutable $billingPeriod, Supplier $supplier ): bool
-     {
-        return (int) $this->createQueryBuilder('mu')
-            ->select('COUNT(mu.id)')
-            ->andWhere('mu.billingPeriod = :billingPeriod')
+
+    public function existsImportedUsageForPeriodAndSupplier( array $billingPeriod, Supplier $supplier ):array
+    {
+        if ($periods === []) {
+             return [];
+        }
+        $existingUsages = $this->createQueryBuilder('mu')
+            ->andWhere('mu.billingPeriod IN (:periods)')
             ->andWhere('mu.supplier = :supplier')
-            ->setParameter('billingPeriod', $billingPeriod)
+            ->setParameter('periods', $periods)
             ->setParameter('supplier', $supplier)
             ->getQuery()
-            ->getSingleScalarResult() > 0;
+            ->getResult();
+
+        return array_values(array_unique(
+            array_map(static fn(MonthlyUsage $usage) => $usage->getBillingPeriod()->format('Y-m'), $existingUsages)
+            ) );
     }
 
     public function findUsageForYear(int $year): array
@@ -67,19 +93,18 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /*
-        Rapprochement massif des phone number
-    */
-    public function findInexistentPaginated(int $page, int $limit, string $status): array
+    //Pour rapprochement massif
+    public function findInexistentPaginated(int $page, int $limit, string $status): array 
     {
-        return $this->createQueryBuilder('mu')
+       return  $this->createQueryBuilder('mu')
             ->andWhere('mu.reconciliationStatus = :status')
-            ->setParameter('status', $status)
+             ->setParameter('status', $status)
             ->orderBy('mu.billingPeriod', 'DESC')
             ->setFirstResult(($page - 1) * $limit)
-            ->setMaxResults($limit)
+             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+
     }
 
     public function countInexistent(): int
@@ -87,11 +112,33 @@ class MonthlyUsageRepository extends ServiceEntityRepository
         return (int) $this->createQueryBuilder('mu')
             ->select('COUNT(mu.id)')
             ->andWhere('mu.reconciliationStatus = :status')
-            ->setParameter('status', 'reconciliationStatus::INEXISTENT')
+            ->setParameter('status','reconciliationStatus::INEXISTENT' )
             ->getQuery()
             ->getSingleScalarResult();
     }
-    /* Repartition des coûts par département  */
+
+    //Repartitions par centre de coûts
+
+    // public function findUsageWithAssignment( \DateTimeImmutable $billingPeriod): array 
+    //{
+    //     return $this->createQueryBuilder('mu')
+    //         ->select('mu', 'sc', 'a', 'cc')
+    //         ->join('mu.simCard', 'sc')
+    //         ->leftJoin( 'sc.assignments', 'a', 'WITH',
+    //             'a.startDate <= :endPeriod
+    //          AND (a.endDate IS NULL OR a.endDate >= :startPeriod)')
+    //         ->leftJoin('a.costCenterAtAssignment', 'cc')
+    //         ->andWhere('mu.billingPeriod = :billingPeriod')
+    //         ->andWhere('mu.reconciliationStatus = :status')
+    //         ->setParameter('billingPeriod', $billingPeriod)
+    //         ->setParameter('startPeriod', $billingPeriod)
+    //         ->setParameter( 'endPeriod',$billingPeriod->modify('last day of this month') )
+    //         ->setParameter('status', 'reconciliationStatus::MATCHED')
+    //         ->getQuery()
+    //         ->getResult();
+    // }
+
+    
 
     public function findUsageWithAssignmentForYear(int $year): array
     {
@@ -109,5 +156,7 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->setParameter('status', ReconciliationStatus::MATCHED)
             ->getQuery()
             ->getResult();
+        
+
     }
 }

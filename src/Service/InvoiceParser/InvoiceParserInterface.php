@@ -14,7 +14,4 @@ interface InvoiceParserInterface
      */
     public function parse(Spreadsheet $spreadsheet): array;
 
-    public function extractBillingPeriod(
-        Spreadsheet $spreadsheet
-    ): \DateTimeImmutable;
 }

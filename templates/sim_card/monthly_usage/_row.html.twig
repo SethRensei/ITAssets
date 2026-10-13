@@ -1,7 +1,7 @@
 <tr id="row-{{ item.id }}" class="{{ item.reconciliationStatus.badgeColor() }}">
 
     <td>{{ item.billingPeriod ? item.billingPeriod|date('m-Y') : '' }}</td>
-    <td>{{ item.supplier.name }}</td>
+    <td>{{item.supplier.name  }}</td>
     <td>{{ item.phoneNumber ?? item.simCard.phone }}</td>
     <td>{{ item.offerName }}</td>
     <td>{{ item.bundleCost }}</td>
