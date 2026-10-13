@@ -3,6 +3,7 @@
 namespace App\Controller\Asset;
 
 use App\Entity\Assignment;
+use App\Entity\Asset;
 use App\Enum\DeliveryMode;
 use App\Form\AssignmentAssetType;
 use App\Form\AssetAssignmentConfirmationType;
@@ -246,8 +247,22 @@ final class AssignmentAssetController extends AbstractController
         ]);
     }
 
+    #[Route('/history/{id}', name: 'app_assign_asset_history', methods: ['GET'])]
+    public function history(Asset $asset, AssignmentRepository $assignmentRepository): Response
+    {
+        return $this->render('asset/assign/history.html.twig', [
+            'asset' => $asset,
+            'assignments' => $assignmentRepository->findAssetAssignmentHistory($asset),
+        ]);
+    }
+
     #[Route('/{id}/edit', name: 'app_assign_asset_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Assignment $assignment, EntityManagerInterface $entityManager): Response
+    public function edit(
+        Request $request,
+        Assignment $assignment,
+        EntityManagerInterface $entityManager,
+        StatusRepository $statusRepository
+    ): Response
     {
         $form = $this->createForm(AssignmentAssetType::class, $assignment, [
             'is_edit' => true,
@@ -255,6 +270,15 @@ final class AssignmentAssetController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($assignment->getReturnedAt() !== null && $assignment->getAsset() !== null) {
+                $status = $statusRepository->findOneBy(['code' => 'NATR']);
+                if ($status === null) {
+                    throw $this->createNotFoundException("Le statut NATR (non attribué) est introuvable.");
+                }
+
+                $assignment->getAsset()->setStatus($status);
+            }
+
             $entityManager->flush();
 
             $this->addFlash('success', "Assignation modifiée avec succès");

@@ -36,6 +36,34 @@ class AssignmentRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return list<Assignment>
+     */
+    public function findAssetAssignmentHistory(Asset $asset): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.asset = :asset')
+            ->setParameter('asset', $asset)
+            ->orderBy('a.assigned_at', 'DESC')
+            ->addOrderBy('a.created_at', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return list<Assignment>
+     */
+    public function findSimCardAssignmentHistory(SimCard $simCard): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.simCard = :simCard')
+            ->setParameter('simCard', $simCard)
+            ->orderBy('a.assigned_at', 'DESC')
+            ->addOrderBy('a.created_at', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findLastReturnedAt(Asset|SimCard $asset): ?\DateTime
     {
         $field = $asset instanceof Asset ? 'asset' : 'simCard';

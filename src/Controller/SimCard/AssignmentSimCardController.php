@@ -3,8 +3,10 @@
 namespace App\Controller\SimCard;
 
 use App\Entity\Assignment;
+use App\Entity\SimCard;
 use App\Form\AssignmentSimCardType;
 use App\Repository\AssignmentRepository;
+use App\Repository\StatusRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -41,30 +43,29 @@ final class AssignmentSimCardController extends AbstractController
 
             if ($active_assign) {
                 $form->get('simCard')->addError(new FormError(
-                    sprintf(
-                        "Cette carte SIM a déjà une attribution.",
-                    )
+                    "Cette carte SIM a déjà une attribution."
                 ));
+
+            } else {
+                $assignment->setCreatedBy($this->getUser());
+                $assignment->setDeliveryMode(\App\Enum\DeliveryMode::ON_SITE);
+                $entityManager->persist($assignment);
+                $entityManager->flush();
+
+                $this->addFlash('success', "Nouvelle affection effectuée avec succès");
+
+                if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                    $response = $this->render('_partial/_create_update.stream.html.twig', [
+                        'item' => $assignment,
+                        'row_path' => 'sim_card/assign'
+                    ]);
+                    $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                    return $response;
+                }
+
+                return $this->redirectToRoute('app_assign_sims', [], Response::HTTP_SEE_OTHER);
             }
-            
-            $assignment->setCreatedBy($this->getUser());
-            $assignment->setDeliveryMode(\App\Enum\DeliveryMode::ON_SITE);
-            $entityManager->persist($assignment);
-            $entityManager->flush();
-
-            $this->addFlash('success', "Nouvelle affection effectuée avec succès");
-
-            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
-                $response = $this->render('_partial/_create_update.stream.html.twig', [
-                    'item' => $assignment,
-                    'row_path' => 'sim_card/assign'
-                ]);
-                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
-
-                return $response;
-            }
-
-            return $this->redirectToRoute('app_assign_sims', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('sim_card/assign/new.html.twig', [
@@ -74,7 +75,13 @@ final class AssignmentSimCardController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_assign_sim_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Assignment $assignment, EntityManagerInterface $entityManager): Response
+    public function edit(
+        Request $request,
+        Assignment $assignment,
+        EntityManagerInterface $entityManager,
+        AssignmentRepository $repository,
+        StatusRepository $statusRepository
+    ): Response
     {
         $form = $this->createForm(AssignmentSimCardType::class, $assignment, [
             'is_edit' => true,
@@ -82,26 +89,60 @@ final class AssignmentSimCardController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $activeAssignment = $repository->createQueryBuilder('assignment')
+                ->andWhere('assignment.simCard = :simCard')
+                ->andWhere('assignment.returned_at IS NULL')
+                ->andWhere('assignment.id != :currentId')
+                ->setParameter('simCard', $assignment->getSimCard())
+                ->setParameter('currentId', $assignment->getId())
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult();
 
-            $this->addFlash('success', "Assignation modifiée avec succès");
+            if ($activeAssignment) {
+                $form->get('simCard')->addError(new FormError(
+                    "Cette carte SIM a déjà une attribution."
+                ));
+            } else {
+                if ($assignment->getReturnedAt() !== null && $assignment->getSimCard() !== null) {
+                    $status = $statusRepository->findOneBy(['code' => 'NATR']);
+                    if ($status === null) {
+                        throw $this->createNotFoundException("Le statut NATR (non attribué) est introuvable.");
+                    }
 
-            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
-                $response = $this->render('_partial/_create_update.stream.html.twig', [
-                    'item' => $assignment,
-                    'row_path' => 'sim_card/assign'
-                ]);
-                $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+                    $assignment->getSimCard()->setStatus($status);
+                }
 
-                return $response;
+                $entityManager->flush();
+
+                $this->addFlash('success', "Assignation modifiée avec succès");
+
+                if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                    $response = $this->render('_partial/_create_update.stream.html.twig', [
+                        'item' => $assignment,
+                        'row_path' => 'sim_card/assign'
+                    ]);
+                    $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
+
+                    return $response;
+                }
+
+                return $this->redirectToRoute('app_assign_sims', [], Response::HTTP_SEE_OTHER);
             }
-
-            return $this->redirectToRoute('app_assign_sims', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('sim_card/assign/edit.html.twig', [
             'item' => $assignment,
             'form' => $form,
+        ]);
+    }
+
+    #[Route('/history/{id}', name: 'app_assign_sim_history', methods: ['GET'])]
+    public function history(SimCard $simCard, AssignmentRepository $assignmentRepository): Response
+    {
+        return $this->render('sim_card/assign/history.html.twig', [
+            'simCard' => $simCard,
+            'assignments' => $assignmentRepository->findSimCardAssignmentHistory($simCard),
         ]);
     }
 

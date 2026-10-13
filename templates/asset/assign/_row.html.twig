@@ -1,4 +1,5 @@
 <tr id="row-{{ item.id }}">
+    <td>{{ item.asset ? (item.asset.tag ?? item.asset.name ?? item.asset.serialNumber) : '' }}</td>
     <td>{{ item.assignedTo }}</td>
     <td>{{ item.department }}</td>
     <td>{{ item.assignedAt ? item.assignedAt|date('Y-m-d') : '' }}</td>
@@ -12,6 +13,7 @@
     <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">
+        <a href="{{ path('app_assign_asset_history', {'id': item.asset.id}) }}" class="btn btn-outline btn-sm" title="Historique de l'asset" aria-label="Historique de l'asset"><i class="fas fa-history"></i></a>
         <a href="{{ path('app_assign_asset_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
     </td>
 </tr>
