@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des affectations SIM{% endblock %}
+
+{% block body %}
+    <div class="mb-3 flex items-center justify-between gap-3">
+        <div>
+            <h2 class="h3 mb-1">Historique des affectations SIM</h2>
+            <p class="mb-0">
+                Carte SIM : <strong>{{ simCard.phone }}</strong>
+                {% if simCard.operator %} — {{ simCard.operator.name }}{% endif %}
+            </p>
+        </div>
+        <a class="btn btn-outline" href="{{ path('app_assign_sims') }}">Retour aux affectations SIM</a>
+    </div>
+
+    <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="25">
+        <thead>
+            <tr>
+                <th>Assigné le</th>
+                <th>Utilisateur</th>
+                <th>Département</th>
+                <th>Mode de livraison</th>
+                <th>Date de retour</th>
+                <th>Condition de retour</th>
+                <th>Commentaire</th>
+                <th>Créé le</th>
+                <th>Créé par</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in assignments %}
+            <tr>
+                <td>{{ item.assignedAt ? item.assignedAt|date('d/m/Y') : '' }}</td>
+                <td>{{ item.assignedTo }}</td>
+                <td>{{ item.department }}</td>
+                <td>{{ item.deliveryMode ? item.deliveryMode.label : '' }}</td>
+                <td>{{ item.returnedAt ? item.returnedAt|date('d/m/Y') : 'En cours' }}</td>
+                <td>{{ item.returnCondition }}</td>
+                <td>{{ item.comment }}</td>
+                <td>{{ item.createdAt ? item.createdAt|date('d/m/Y H:i') : '' }}</td>
+                <td>{{ item.createdBy ? item.createdBy.fullname : '' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="9" class="text-center">Aucune affectation enregistrée pour cette carte SIM.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

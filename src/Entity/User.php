@@ -110,12 +110,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?Service $service = null;
 
     /**
-     * @var Collection<int, Contract>
-     */
-    #[ORM\OneToMany(targetEntity: Contract::class, mappedBy: 'created_by')]
-    private Collection $contracts;
-
-    /**
      * @var Collection<int, SimCard>
      */
     #[ORM\OneToMany(targetEntity: SimCard::class, mappedBy: 'created_by')]
@@ -149,7 +143,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->assets = new ArrayCollection();
         $this->services = new ArrayCollection();
         $this->suppliers = new ArrayCollection();
-        $this->contracts = new ArrayCollection();
         $this->simCards = new ArrayCollection();
         $this->assignments = new ArrayCollection();
         $this->simBundles = new ArrayCollection();
@@ -507,36 +500,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setService(?Service $service): static
     {
         $this->service = $service;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Contract>
-     */
-    public function getContracts(): Collection
-    {
-        return $this->contracts;
-    }
-
-    public function addContract(Contract $contract): static
-    {
-        if (!$this->contracts->contains($contract)) {
-            $this->contracts->add($contract);
-            $contract->setCreatedBy($this);
-        }
-
-        return $this;
-    }
-
-    public function removeContract(Contract $contract): static
-    {
-        if ($this->contracts->removeElement($contract)) {
-            // set the owning side to null (unless already changed)
-            if ($contract->getCreatedBy() === $this) {
-                $contract->setCreatedBy(null);
-            }
-        }
 
         return $this;
     }

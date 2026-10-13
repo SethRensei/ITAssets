@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Assignment;
 use App\Entity\SimCard;
 use App\Repository\ExternalRepository;
+use App\Repository\SimCardRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\{ChoiceType, DateType, TextareaType, TextType};
 use Symfony\Component\Form\AbstractType;
@@ -20,6 +21,7 @@ class AssignmentSimCardType extends AbstractType
         $departments = [];
         $users = [];
         $userDepartments = [];
+        $currentSimCard = $builder->getData() instanceof Assignment ? $builder->getData()->getSimCard() : null;
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -37,6 +39,26 @@ class AssignmentSimCardType extends AbstractType
         $builder
             ->add('simCard', EntityType::class, [
                 'class' => SimCard::class,
+                'query_builder' => function (SimCardRepository $repository) use ($currentSimCard) {
+                    $queryBuilder = $repository->createQueryBuilder('simCard')
+                        ->leftJoin(
+                            'simCard.assignments',
+                            'activeAssignment',
+                            'WITH',
+                            'activeAssignment.returned_at IS NULL'
+                        )
+                        ->andWhere('activeAssignment.id IS NULL')
+                        ->orderBy('simCard.phone', 'ASC')
+                        ->distinct();
+
+                    if ($currentSimCard !== null) {
+                        $queryBuilder
+                            ->orWhere('simCard = :currentSimCard')
+                            ->setParameter('currentSimCard', $currentSimCard);
+                    }
+
+                    return $queryBuilder;
+                },
                 'choice_label' => function (SimCard $sim) {
                     return sprintf(
                         '%s — %s',

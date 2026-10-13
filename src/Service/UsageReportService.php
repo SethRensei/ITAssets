@@ -2,20 +2,20 @@
 
 namespace App\Service;
 
-use App\Repository\MonthlyUsageRepository;
 use App\Entity\{MonthlyUsage, SimCard};
 use App\Enum\ReconciliationStatus;
+use App\Repository\MonthlyUsageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 class UsageReportService
 {
+    
     private const MONTH_LABELS = [
-        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May', 6 => 'Jun',
-        7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
+        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May',6 => 'Jun',
+        7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct',11 => 'Nov', 12 => 'Dec',
     ];
 
-    public function __construct( private MonthlyUsageRepository $repository,
-        private EntityManagerInterface $em  ) {
+    public function __construct(private MonthlyUsageRepository $repository, private EntityManagerInterface $em ) {
     }
 
     /**
@@ -27,7 +27,7 @@ class UsageReportService
      *         values: array<int, float>,
      *         yearly_total: float
      *     }>,
-    *      departments: array<string, array{
+     *     departments: array<string, array{
     *           values: array<int, float>,
     *           yearly_total: float
     *       }>,
@@ -51,10 +51,8 @@ class UsageReportService
                 ->getBillingPeriod()
                 ->format('n');
 
-            $totalAmount =
-                (float) $usage->getBundleCost()
-                + (float) $usage->getOtherCost();
-
+            $totalAmount = (float) $usage->getBundleCost()  + (float) $usage->getOtherCost();
+            
             if (!isset($operators[$operatorName])) {
                 $operators[$operatorName] = [
                     'year' => $year,
@@ -166,12 +164,8 @@ class UsageReportService
         ];
     }
 
-    private function addAmount(
-        array &$departments,
-        string $departmentName,
-        int $month,
-        float $amount
-    ): void {
+    private function addAmount(array &$departments, string $departmentName, int $month, float $amount): void
+    {
         if (!isset($departments[$departmentName])) {
             $departments[$departmentName] = [
                 'values' => array_fill(1, 12, 0.0),
@@ -229,5 +223,5 @@ class UsageReportService
         }
         
         return $allocations;
-    }
+    } 
 }

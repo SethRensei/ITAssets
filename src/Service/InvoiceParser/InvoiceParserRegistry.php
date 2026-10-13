@@ -23,7 +23,7 @@ class InvoiceParserRegistry
     ): InvoiceParserInterface {
         $class = match (strtoupper($supplier->getName())) {
             'MTN', 'MTN CONGO' => MtnInvoiceParser::class,
-            'AIRTEL', 'AIRTEL CONGO' => AirtelInvoiceParser::class,
+            'AIRTEL', 'AIRTEL CONGO'=> AirtelInvoiceParser::class,
 
             default => throw new \RuntimeException(sprintf(
                 'No parser available for supplier "%s".',

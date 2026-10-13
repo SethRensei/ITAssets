@@ -6,6 +6,11 @@
         'data-turbo': 'true'
     }
 }) }}
+{% if form.vars.errors|length > 0 %}
+    <div class="col-12 form-group mb-3">
+        <span class="text-muted text-destructive-600 italic">{{ form_errors(form) }}</span>
+    </div>
+{% endif %}
 <div class="col-12 col-md-6 form-group mb-3">
     {{ include('_partial/_form_row.html.twig', { field: form.simCard }) }}
 </div>
