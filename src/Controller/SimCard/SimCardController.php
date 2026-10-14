@@ -6,6 +6,7 @@ use App\Entity\SimCard;
 use App\Form\SimCardType;
 use App\Form\SimCardImportType;
 use App\Repository\SimCardRepository;
+use App\Exception\IncompatibleImportFormatException;
 use App\Service\SimCardImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -73,11 +74,17 @@ final class SimCardController extends AbstractController
 
             // No need to move the file to a permanent location: we only
             // read it once, straight from its temporary upload path.
-            $result = $importService->importFromFile($file->getPathname(), $this->getUser());
+            try {
+                $result = $importService->importFromFile($file->getPathname(), $this->getUser());
+            } catch (IncompatibleImportFormatException $exception) {
+                $this->addFlash('warning', $exception->getMessage());
+
+                return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+            }
 
             if (empty($result->errors)) {
                 $this->addFlash('success', sprintf(
-                    '%d SIM importées, %d doublons ignorés.',
+                    '%d lignes importées, %d lignes ignorées.',
                     $result->inserted,
                     $result->skipped
                 ));
@@ -85,7 +92,7 @@ final class SimCardController extends AbstractController
                 return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
             } else {
                 $this->addFlash('warning', sprintf(
-                    '%d SIM importées, %d doublons ignorés, %d lignes invalides.',
+                    '%d lignes importées, %d lignes ignorées, %d lignes invalides.',
                     $result->inserted,
                     $result->skipped,
                     $result->invalid
