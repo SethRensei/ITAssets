@@ -20,6 +20,9 @@ final class ImportResult
     public int $modelsCreated = 0;
     public int $assetsCreated = 0;
 
+    public int $bundlesCreated = 0;
+    public int $simsCreated = 0;
+
     public function reject(int $line, string $message): void
     {
         $this->invalid++;
