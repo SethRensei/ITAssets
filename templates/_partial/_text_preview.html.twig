@@ -1,0 +1,28 @@
+{% set text = text|default('')|trim %}
+<div class="inline-flex max-w-full items-center gap-1"
+     data-controller="text-preview">
+    <span class="whitespace-pre-wrap">{{ text|truncate_str(limit|default(50)) }}</span>
+    {% if text is not empty %}
+        <button type="button"
+                class="shrink-0 text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-current rounded"
+                aria-label="Afficher le texte complet"
+                title="Afficher le texte complet"
+                data-action="text-preview#open">
+            <i class="fas fa-expand-alt cursor-pointer" aria-hidden="true"></i>
+        </button>
+        <dialog class="ui-text-preview-dialog w-[min(90vw,48rem)] max-h-[80vh] rounded-xl p-0 shadow-xl backdrop:bg-gray-900/60"
+                data-text-preview-target="dialog"
+                data-action="click->text-preview#closeOnBackdrop">
+            <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-4">
+                <h2 class="text-lg font-semibold">Texte complet</h2>
+                <button type="button"
+                        class="text-gray-500 hover:text-gray-900"
+                        aria-label="Fermer"
+                        data-action="text-preview#close">
+                    <i class="fas fa-x text-destructive-600 cursor-pointer" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="max-h-[65vh] overflow-y-auto whitespace-pre-wrap break-words px-5 py-4">{{ text }}</div>
+        </dialog>
+    {% endif %}
+</div>

@@ -5,4 +5,11 @@
     .input-pass {
         @apply block w-full px-4 py-2.5 border-2 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white transition-all sm:text-sm;
     }
+
+    .ui-text-preview-dialog {
+        position: fixed;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+    }
 }

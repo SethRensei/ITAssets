@@ -41,14 +41,14 @@
                 <td>{{ item.assignedTo }}</td>
                 <td>{{ item.department }}</td>
                 <td>{{ item.workflowId }}</td>
-                <td>{{ item.accessories }}</td>
+                <td>{{ include('_partial/_text_preview.html.twig', { text: item.accessories, limit: 30 }) }}</td>
                 <td>{{ item.deliveryMode ? item.deliveryMode.label : '' }}</td>
                 <td>{{ item.recipientEmail }}</td>
                 <td>{{ item.confirmedAt ? item.confirmedAt|date('d/m/Y H:i') : '' }}</td>
                 <td>{{ item.plannedReturnAt ? item.plannedReturnAt|date('d/m/Y') : '' }}</td>
                 <td>{{ item.returnedAt ? item.returnedAt|date('d/m/Y') : 'En cours' }}</td>
-                <td>{{ item.returnCondition }}</td>
-                <td>{{ item.comment }}</td>
+                <td>{{ include('_partial/_text_preview.html.twig', { text: item.returnCondition, limit: 30 }) }}</td>
+                <td>{{ include('_partial/_text_preview.html.twig', { text: item.comment, limit: 50 }) }}</td>
                 <td>{{ item.createdAt ? item.createdAt|date('d/m/Y H:i') : '' }}</td>
                 <td>{{ item.createdBy ? item.createdBy.fullname : '' }}</td>
             </tr>

@@ -21,14 +21,14 @@
     },
 } %}
 
-{% set cfg = config[type] ?? config['info'] %}
+{% set cfg = config[type] ?? (type == 'danger' ? config['error'] : config['info']) %}
 
-<div class="ui-alert {{ cfg.class }} mt-5" data-dismissible>
+<div class="ui-alert {{ cfg.class }} mt-5" data-dismissible data-duration="5000">
 	<svg class="ui-alert-icon" viewbox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 		{{ cfg.icon|raw }}
 	</svg>
 	<div class="ui-alert-body">
 		<span class="ui-alert-title">{{ cfg.title }}</span>
-		<span class="ui-alert-text">{{ message|raw }}</span>
+		<span class="ui-alert-text">{{ message|nl2br }}</span>
 	</div>
 </div>

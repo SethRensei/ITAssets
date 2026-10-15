@@ -27,7 +27,7 @@ final class AssignmentSimCardController extends AbstractController
     }
 
     #[Route('/new', name: 'app_assign_sim_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository, StatusRepository $statusRepository,): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository, StatusRepository $statusRepository): Response
     {
         $assignment = new Assignment();
         $form = $this->createForm(AssignmentSimCardType::class, $assignment, [

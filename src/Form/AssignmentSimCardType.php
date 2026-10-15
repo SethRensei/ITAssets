@@ -50,6 +50,7 @@ class AssignmentSimCardType extends AbstractType
         $builder
             ->add('simCard', EntityType::class, [
                 'class' => SimCard::class,
+                'disabled' => $options['is_edit'],
                 'query_builder' => function (SimCardRepository $repository) use ($currentSimCard) {
                     $queryBuilder = $repository->createQueryBuilder('simCard')
                         ->leftJoin(
@@ -86,6 +87,7 @@ class AssignmentSimCardType extends AbstractType
             ])
             ->add('assigned_to', ChoiceType::class, [
                 'label' => "Utilisateur",
+                'disabled' => $options['is_edit'],
                 'choices' => $users,
                 'choice_attr' => function (?string $choice) use ($userDepartments) {
                     if ($choice === null) {
@@ -111,6 +113,7 @@ class AssignmentSimCardType extends AbstractType
             ])
             ->add('department', ChoiceType::class, [
                 'label' => "Département",
+                'disabled' => $options['is_edit'],
                 'choices' => $departments,
                 'attr' => [
                     'class' => 'ui-select',

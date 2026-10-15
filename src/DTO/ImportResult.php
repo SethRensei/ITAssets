@@ -26,12 +26,12 @@ final class ImportResult
     public function reject(int $line, string $message): void
     {
         $this->invalid++;
-        $this->errors[] = sprintf('Ligne %d : %s', $line, $message);
+        $this->errors[] = sprintf('Ligne rejetée %d : %s', $line, $message);
     }
 
     public function skip(int $line, string $message): void
     {
         $this->skipped++;
-        $this->skippedMessages[] = sprintf('Ligne %d : %s', $line, $message);
+        $this->skippedMessages[] = sprintf('Ligne ignorée %d : %s', $line, $message);
     }
 }
