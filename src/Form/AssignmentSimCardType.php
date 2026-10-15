@@ -18,10 +18,14 @@ class AssignmentSimCardType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var Assignment|null $simAssignment */
+        $simAssignment = $options['data'] ?? null;
+
         $departments = [];
         $users = [];
         $userDepartments = [];
         $currentSimCard = $builder->getData() instanceof Assignment ? $builder->getData()->getSimCard() : null;
+        $currentAssignedTo = $builder->getData() instanceof Assignment ? $builder->getData()->getAssignedTo() : null;
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -32,6 +36,13 @@ class AssignmentSimCardType extends AbstractType
             $users[$u->fullname] = $u->fullname;
             $userDepartments[$u->fullname] = $u->dep_code;
         }
+
+        // L'utilisateur actuellement assigné peut avoir été désactivé/supprimé
+        // entre temps : on le réinjecte pour qu'il reste sélectionnable/affiché,
+        // sinon ChoiceType rejette la valeur stockée en base avec
+        // "The selected choice is invalid."
+        if ($currentAssignedTo !== null && !isset($users[$currentAssignedTo]))
+            $users[$currentAssignedTo] = $currentAssignedTo;
 
         ksort($departments);
         ksort($users);
@@ -77,15 +88,21 @@ class AssignmentSimCardType extends AbstractType
                 'label' => "Utilisateur",
                 'choices' => $users,
                 'choice_attr' => function (?string $choice) use ($userDepartments) {
-                    return $choice !== null && isset($userDepartments[$choice])
-                        ? ['data-department' => $userDepartments[$choice]]
-                        : [];
+                    if ($choice === null) {
+                        return [];
+                    }
+                    $attrs = [];
+                    if (isset($userDepartments[$choice])) {
+                        $attrs['data-department'] = $userDepartments[$choice];
+                    }
+                    return $attrs;
                 },
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => '— Choisir un utilisateur —',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
+                    'data-creatable' => 'true',
                     // Attributs Stimulus intégrés
                     'data-controller' => 'select-dataset',
                     'data-action' => 'select:change->select-dataset#change',

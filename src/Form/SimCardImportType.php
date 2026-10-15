@@ -17,7 +17,7 @@ final class SimCardImportType extends AbstractType
             'mapped' => false,
             'attr' => [
                     'class' => 'form-file',
-                    'accept' => '.xlxs, .xlsx, .xlx'
+                    'accept' => '.xlsx, .xls'
             ],
             'constraints' => [
                 new Assert\NotBlank(['message' => 'Veuillez sélectionner un fichier.']),

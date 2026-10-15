@@ -18,11 +18,15 @@ class AssignmentAssetType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var Assignment|null $simAssignment */
+        $simAssignment = $options['data'] ?? null;
+
         $departments = [];
         $users = [];
         $userDepartments = [];
         $userEmails = [];
         $currentAsset = $builder->getData() instanceof Assignment ? $builder->getData()->getAsset() : null;
+        $currentAssignedTo = $builder->getData() instanceof Assignment ? $builder->getData()->getAssignedTo() : null;
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -34,6 +38,9 @@ class AssignmentAssetType extends AbstractType
             $userDepartments[$u->fullname] = $u->dep_code;
             $userEmails[$u->fullname] = $u->email;
         }
+
+        if ($currentAssignedTo !== null && !isset($users[$currentAssignedTo]))
+            $users[$currentAssignedTo] = $currentAssignedTo;
 
         ksort($departments);
         ksort($users);
@@ -95,6 +102,7 @@ class AssignmentAssetType extends AbstractType
                     'data-placeholder' => '— Choisir un utilisateur —',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
+                    'data-creatable' => 'true',
                     // Attributs Stimulus intégrés
                     'data-controller' => 'select-dataset',
                     'data-action' => 'select:change->select-dataset#change',
