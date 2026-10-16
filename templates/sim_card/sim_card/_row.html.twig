@@ -11,11 +11,14 @@
     </td>
     <td>{{ item.operator.name ?? '' }}</td>
     <td><span class="badge badge-sm bg-{{ item.simStatus.badgeColor() }}">{{ item.simStatus.label() }}</span></td>
-    <td>{{ item.notes }}</td>
+        <td>{{ item.status.label }}</td>
+    <td>{{ include('_partial/_text_preview.html.twig', { text: item.notes, limit: 50 }) }}</td>
     <td>{{ '🧑 ' ~ item.createdBy.fullname ?? '' }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">
         <a href="{{ path('app_assign_sim_history', {'id': item.id}) }}" class="btn btn-outline btn-sm" title="Historique de la carte SIM" aria-label="Historique de la carte SIM"><i class="fas fa-history"></i></a>
-        <a href="{{ path('app_sim_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
+        {% if item.status is null or item.status.code != 'ATR' %}
+            <a href="{{ path('app_sim_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
+        {% endif %}
     </td>
 </tr>

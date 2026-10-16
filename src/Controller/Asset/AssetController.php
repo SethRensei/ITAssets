@@ -67,6 +67,10 @@ final class AssetController extends AbstractController
     #[Route('/{id}/edit', name: 'app_asset_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Asset $asset, EntityManagerInterface $entityManager): Response
     {
+        if ($asset->getStatus()?->getCode() === 'ATR') {
+            throw $this->createAccessDeniedException('Un asset attribué ne peut pas être modifié.');
+        }
+
         $form = $this->createForm(AssetType::class, $asset);
         $form->handleRequest($request);
 
@@ -97,6 +101,10 @@ final class AssetController extends AbstractController
     #[Route('/{id}', name: 'app_asset_delete', methods: ['POST'])]
     public function delete(Request $request, Asset $asset, EntityManagerInterface $entityManager): Response
     {
+        if ($asset->getStatus()?->getCode() === 'ATR') {
+            throw $this->createAccessDeniedException('Un asset attribué ne peut pas être supprimé.');
+        }
+
         if ($this->isCsrfTokenValid('delete'.$asset->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($asset);
             $entityManager->flush();

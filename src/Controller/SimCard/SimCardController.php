@@ -6,6 +6,8 @@ use App\Entity\SimCard;
 use App\Form\SimCardType;
 use App\Form\SimCardImportType;
 use App\Repository\SimCardRepository;
+use App\Exception\IncompatibleImportFormatException;
+use App\Repository\StatusRepository;
 use App\Service\SimCardImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,14 +29,16 @@ final class SimCardController extends AbstractController
     }
 
     #[Route('/new', name: 'app_sim_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, StatusRepository $statusRepository): Response
     {
         $simCard = new SimCard();
         $form = $this->createForm(SimCardType::class, $simCard);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $status = $statusRepository->findOneBy(['code' => 'NATR']);
             $simCard->setCreatedBy($this->getUser());
+            $simCard->setStatus($status);
             $entityManager->persist($simCard);
             $entityManager->flush();
 
@@ -60,7 +64,7 @@ final class SimCardController extends AbstractController
     }
 
     #[Route('/import', name: 'app_sim_import', methods: ['GET', 'POST'])]
-    public function import(Request $request, SimCardImportService $importService): Response
+    public function import(Request $request, SimCardImportService $importService, StatusRepository $statusRepository): Response
     {
         $form = $this->createForm(SimCardImportType::class);
         $form->handleRequest($request);
@@ -73,26 +77,38 @@ final class SimCardController extends AbstractController
 
             // No need to move the file to a permanent location: we only
             // read it once, straight from its temporary upload path.
-            $result = $importService->importFromFile($file->getPathname(), $this->getUser());
-
-            if (empty($result->errors)) {
-                $this->addFlash('success', sprintf(
-                    '%d SIM importées, %d doublons ignorés.',
-                    $result->inserted,
-                    $result->skipped
-                ));
-
-                return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
-            } else {
-                $this->addFlash('warning', sprintf(
-                    '%d SIM importées, %d doublons ignorés, %d lignes invalides.',
-                    $result->inserted,
-                    $result->skipped,
-                    $result->invalid
-                ));
+            try {
+                $result = $importService->importFromFile($file->getPathname(), $this->getUser(), $statusRepository);
+            } catch (IncompatibleImportFormatException $exception) {
+                $this->addFlash('warning', $exception->getMessage());
 
                 return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
             }
+
+            $summary = sprintf(
+                '%d lignes importées, %d lignes ignorées, %d lignes rejetées.',
+                $result->inserted,
+                $result->skipped,
+                $result->invalid
+            );
+            $details = array_merge($result->skippedMessages, $result->errors);
+            usort($details, static function (string $first, string $second): int {
+                preg_match('/^Ligne (?:ignorée|rejetée) (\d+)/', $first, $firstLine);
+                preg_match('/^Ligne (?:ignorée|rejetée) (\d+)/', $second, $secondLine);
+
+                return (int) ($firstLine[1] ?? 0) <=> (int) ($secondLine[1] ?? 0);
+            });
+            $message = $summary . ($details === [] ? '' : "\n" . implode("\n", $details));
+
+            if ($details === []) {
+                $this->addFlash('success', $message);
+
+                return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+            }
+
+            $this->addFlash('warning', $message);
+
+            return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('sim_card/sim_card/import.html.twig', [
@@ -112,6 +128,10 @@ final class SimCardController extends AbstractController
     #[Route('/{id}/edit', name: 'app_sim_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
     {
+        if ($simCard->getStatus()?->getCode() === 'ATR') {
+            throw $this->createAccessDeniedException('Une carte SIM attribuée ne peut pas être modifiée.');
+        }
+
         $form = $this->createForm(SimCardType::class, $simCard);
         $form->handleRequest($request);
 
@@ -142,6 +162,10 @@ final class SimCardController extends AbstractController
     #[Route('/{id}', name: 'app_sim_delete', methods: ['POST'])]
     public function delete(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
     {
+        if ($simCard->getStatus()?->getCode() === 'ATR') {
+            throw $this->createAccessDeniedException('Une carte SIM attribuée ne peut pas être supprimée.');
+        }
+
         if ($this->isCsrfTokenValid('delete'.$simCard->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($simCard);
             $entityManager->flush();

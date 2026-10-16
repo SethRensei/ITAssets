@@ -37,6 +37,8 @@ class PrinterStat
     #[Groups(['printer_stat:read'])]
     private ?int $colorImpressions = null;
 
+
+
     #[ORM\Column(nullable: true)]
     #[Groups(['printer_stat:read'])]
     private ?int $totalImpressions = null;
@@ -56,11 +58,17 @@ class PrinterStat
     #[Groups(['printer_stat:read'])]
     private ?string $depCode = null;
 
+    
+
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column]
     private ?\DateTimeImmutable $updatedAt = null;
+
+    #[Groups(['printer_stat:read'])]
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $fullname = null;
 
     public function __construct()
     {
@@ -223,5 +231,17 @@ class PrinterStat
     public function updateTimestamp(): void
     {
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function getFullname(): ?string
+    {
+        return $this->fullname;
+    }
+
+    public function setFullname(?string $fullname): static
+    {
+        $this->fullname = $fullname;
+
+        return $this;
     }
 }

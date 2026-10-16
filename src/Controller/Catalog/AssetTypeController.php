@@ -70,7 +70,7 @@ final class AssetTypeController extends AbstractController
             if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                 $response = $this->render('_partial/_create_update.stream.html.twig', [
                     'item' => $assetType,
-                    'row_path' => 'catalo/asset_type'
+                    'row_path' => 'catalog/asset_type'
                 ]);
                 $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html');
 

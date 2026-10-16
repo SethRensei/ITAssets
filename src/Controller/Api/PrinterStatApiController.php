@@ -132,6 +132,8 @@ final class PrinterStatApiController extends AbstractController
         $stat->setDeptId($printer->getDeptId());
         $stat->setDeptName($printer->getDeptName());
         $stat->setDepCode($printer->getDepCode());
+        $stat->setFullname($data['fullname'] ?? null);
+
 
         $stat->setCreatedAt(new \DateTimeImmutable());
         $stat->setUpdatedAt(new \DateTimeImmutable());
@@ -229,6 +231,9 @@ final class PrinterStatApiController extends AbstractController
                 strtoupper($data['sourceType'])
             );
         }
+        if (array_key_exists('fullname', $data)) {
+            $stat->setFullname($data['fullname']);
+        }
 
         $stat->setUpdatedAt(
             new \DateTimeImmutable()
@@ -322,6 +327,12 @@ final class PrinterStatApiController extends AbstractController
 
             $year = (int) ($row['year'] ?? date('Y'));
             $month = (int) ($row['month'] ?? date('n'));
+            $fullname = trim(
+                $row['fullname']
+                ?? $row['user']
+                ?? $row['username']
+                ?? ''
+            );
 
             $bw = (int) ($row['bwImpressions'] ?? 0);
             $color = (int) ($row['colorImpressions'] ?? 0);
@@ -331,8 +342,9 @@ final class PrinterStatApiController extends AbstractController
                 'printer' => $printer,
                 'year' => $year,
                 'month' => $month,
+                'fullname' => $fullname,
             ]);
-
+            
             if (!$stat) {
 
                 $stat = new PrinterStat();
@@ -359,10 +371,12 @@ final class PrinterStatApiController extends AbstractController
                     new \DateTimeImmutable()
                 );
                 $stat->setDeptId($printer->getDeptId());
-                
+
                 $stat->setDeptName($printer->getDeptName());
 
                 $stat->setDepCode($printer->getDepCode());
+
+                $stat->setFullname($fullname);
 
                 $stat->setUpdatedAt(
                     new \DateTimeImmutable()
@@ -375,16 +389,19 @@ final class PrinterStatApiController extends AbstractController
             } else {
 
                 $stat->setBwImpressions(
-                    $stat->getBwImpressions() + $bw
+                    ($stat->getBwImpressions() ?? 0) + $bw
                 );
 
                 $stat->setColorImpressions(
-                    $stat->getColorImpressions() + $color
+                    ($stat->getColorImpressions() ?? 0) + $color
                 );
 
                 $stat->setTotalImpressions(
-                    $stat->getTotalImpressions() + $total
+                    ($stat->getTotalImpressions() ?? 0) + $total
                 );
+
+                $stat->setFullname($fullname);
+
 
                 $stat->setUpdatedAt(
                     new \DateTimeImmutable()

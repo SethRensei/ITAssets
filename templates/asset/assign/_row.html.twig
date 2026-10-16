@@ -4,12 +4,12 @@
     <td>{{ item.department }}</td>
     <td>{{ item.assignedAt ? item.assignedAt|date('Y-m-d') : '' }}</td>
     <td>{{ item.workflowId }}</td>
-    <td>{{ item.accessories }}</td>
+    <td>{{ include('_partial/_text_preview.html.twig', { text: item.accessories, limit: 30 }) }}</td>
     <td>{{ item.deliveryMode.label }}</td>
     <td>{{ item.returnedAt ? item.returnedAt|date('Y-m-d') : '' }}</td>
     <td>{{ item.plannedReturnAt ? item.plannedReturnAt|date('Y-m-d') : '' }}</td>
-    <td>{{ item.returnCondition }}</td>
-    <td>{{ item.comment }}</td>
+    <td>{{ include('_partial/_text_preview.html.twig', { text: item.returnCondition, limit: 30 }) }}</td>
+    <td>{{ include('_partial/_text_preview.html.twig', { text: item.comment, limit: 50 }) }}</td>
     <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
     <td class="dt-cell-actions">

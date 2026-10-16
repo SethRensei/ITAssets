@@ -27,7 +27,7 @@ final class AssignmentSimCardController extends AbstractController
     }
 
     #[Route('/new', name: 'app_assign_sim_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository, StatusRepository $statusRepository): Response
     {
         $assignment = new Assignment();
         $form = $this->createForm(AssignmentSimCardType::class, $assignment, [
@@ -49,7 +49,14 @@ final class AssignmentSimCardController extends AbstractController
             } else {
                 $assignment->setCreatedBy($this->getUser());
                 $assignment->setDeliveryMode(\App\Enum\DeliveryMode::ON_SITE);
+
+                $sim = $assignment->getSimCard();
+                $status = $statusRepository->findOneBy(['code' => 'ATR']);
+                $sim->setStatus($status)
+                    ->setSimStatus(\App\Enum\SimStatutEnum::ACTIVE);
+
                 $entityManager->persist($assignment);
+                $entityManager->persist($sim);
                 $entityManager->flush();
 
                 $this->addFlash('success', "Nouvelle affection effectuée avec succès");

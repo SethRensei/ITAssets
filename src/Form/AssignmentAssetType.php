@@ -18,11 +18,15 @@ class AssignmentAssetType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var Assignment|null $simAssignment */
+        $simAssignment = $options['data'] ?? null;
+
         $departments = [];
         $users = [];
         $userDepartments = [];
         $userEmails = [];
         $currentAsset = $builder->getData() instanceof Assignment ? $builder->getData()->getAsset() : null;
+        $currentAssignedTo = $builder->getData() instanceof Assignment ? $builder->getData()->getAssignedTo() : null;
 
         foreach ($this->extRepo->getDepartments() ?? [] as $dep)
             $departments[$dep->name] = $dep->dep_code;
@@ -35,12 +39,16 @@ class AssignmentAssetType extends AbstractType
             $userEmails[$u->fullname] = $u->email;
         }
 
+        if ($currentAssignedTo !== null && !isset($users[$currentAssignedTo]))
+            $users[$currentAssignedTo] = $currentAssignedTo;
+
         ksort($departments);
         ksort($users);
 
         $builder
             ->add('asset', EntityType::class, [
                 'class' => Asset::class,
+                'disabled' => $options['is_edit'],
                 'query_builder' => function ($repository) use ($currentAsset) {
                     $queryBuilder = $repository->createQueryBuilder('asset')
                         ->leftJoin('asset.status', 'status')
@@ -72,6 +80,7 @@ class AssignmentAssetType extends AbstractType
             ])
             ->add('assigned_to', ChoiceType::class, [
                 'label' => "Utilisateur",
+                'disabled' => $options['is_edit'],
                 'choices' => $users,
                 'choice_attr' => function (?string $choice) use ($userDepartments, $userEmails) {
                     if ($choice === null) {
@@ -95,6 +104,7 @@ class AssignmentAssetType extends AbstractType
                     'data-placeholder' => '— Choisir un utilisateur —',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
+                    'data-creatable' => 'true',
                     // Attributs Stimulus intégrés
                     'data-controller' => 'select-dataset',
                     'data-action' => 'select:change->select-dataset#change',
@@ -103,6 +113,7 @@ class AssignmentAssetType extends AbstractType
             ])
             ->add('department', ChoiceType::class, [
                 'label' => "Département",
+                'disabled' => $options['is_edit'],
                 'choices' => $departments,
                 'attr' => [
                     'class' => 'ui-select',
@@ -114,6 +125,7 @@ class AssignmentAssetType extends AbstractType
             ->add('recipient_email', TextType::class, [
                 'label' => 'E-mail',
                 'required' => false,
+                'disabled' => $options['is_edit'],
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Adresse e-mail du destinataire",
@@ -121,6 +133,7 @@ class AssignmentAssetType extends AbstractType
             ])
             ->add('delivery_mode', ChoiceType::class, [
                 'label' => "Mode livraison",
+                'disabled' => $options['is_edit'],
                 'choices' => DeliveryMode::cases(),
                 'choice_label' => fn(DeliveryMode $mode): string => $mode->label(),
                 'choice_value' => fn(?DeliveryMode $mode): ?string => $mode?->value,
@@ -142,6 +155,7 @@ class AssignmentAssetType extends AbstractType
             ->add('workflow_id', TextType::class, [
                 'label' => 'Workflow',
                 'required' => false,
+                'disabled' => $options['is_edit'],
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Saisir l'ID du workflow associé",
@@ -150,6 +164,7 @@ class AssignmentAssetType extends AbstractType
             ->add('accessories', TextType::class, [
                 'label' => 'Accéssoires',
                 'required' => false,
+                'disabled' => $options['is_edit'],
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Entrez les accessoires",
@@ -167,6 +182,7 @@ class AssignmentAssetType extends AbstractType
             ->add('planned_return_at', DateType::class, [
                 'label' => "Date prévue de récupération",
                 'required' => false,
+                'disabled' => $options['is_edit'],
                 'widget' => 'single_text',
                 'attr' => [
                     'data-datepicker' => true,
