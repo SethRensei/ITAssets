@@ -15,7 +15,7 @@ class DashboardService
     private const STATUS_PENDING = 'inexistent';
     private const MONTHS = ['Jan', 'Fév', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'];
 
-    private const SUPPLIER_COLORS = ['MTN' => '#eda100', 'AIRTEL' => '#e34948'];
+    private const SUPPLIER_COLORS = ['MTN' => '#FFCC08', 'AIRTEL' => '#D40000'];
     private const FALLBACK_COLORS = ['#2a78d6', '#1baf7a', '#6250d6', '#e87ba4'];
 
 // Statuts SIM sans jaune ni rouge, réservés aux opérateurs
