@@ -39,7 +39,7 @@ final class MonthlyUsageController extends AbstractController
             'page' => $page,
             'totalPages' => (int) ceil($total / $limit),
             'total' => $total,
-            'suppliers' => $supplierRepository->findAll(),
+            'suppliers' => $supplierRepository->findTelecomSuppliers(),
             'filterPeriod' => $periodParam,
             'filterSupplier' => $supplierId,
         ]);
@@ -191,7 +191,7 @@ final class MonthlyUsageController extends AbstractController
             if (!in_array($decisions[$duplicate['key']] ?? null, ['merge', 'ignore'], true)) 
             {
                 $this->addFlash('error', sprintf(
-                        'Please choose an action for phone number %s.', $duplicate['phoneNumber'] )
+                        'Please choisissez une action pour ce numéro de phone  %s.', $duplicate['phoneNumber'] )
                 );
 
                 return $this->redirectToRoute( 'app_invoice_import_verification');
@@ -370,5 +370,23 @@ final class MonthlyUsageController extends AbstractController
                 'report' => $service->generatePivotTableForAllocation($year),
             ]
         );
+    }
+
+    /* Détails de consommation par département : consommation par utilisateur*/
+    #[Route('/allocation/detail', name: 'app_monthly_allocation_detail' , methods: ['GET'])]
+    public function departmentAllocationDetail(Request $request, UsageReportService $service): Response
+    {
+        $year = $request->query->getInt( 'year', (int) date('Y'));
+        $department = trim((string) $request->query->get('department', '') );
+
+        if ($department === '') {
+            throw $this->createNotFoundException();
+        }
+        $isTurboFrame = $request->headers->get('Turbo-Frame') === 'modal';
+        return $this->render( $isTurboFrame ? 'sim_card/monthly_usage/department_allocation_detail.html.twig'
+            : 'sim_card/monthly_usage/department_allocation_detail.html.twig',
+            [
+                'details' => $service->generateDepartmentDetails($year, $department),
+            ]);
     }
 }

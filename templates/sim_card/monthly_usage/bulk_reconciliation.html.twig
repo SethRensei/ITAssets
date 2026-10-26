@@ -8,16 +8,19 @@
 {% endblock %}
 
 {% block body %}
-    <h1>Bulk Reconciliation</h1>
-
+    {% include "sim_card/monthly_usage/index_link.html.twig" with {
+        'title': 'Rapprochement massif',
+        'active_page': 'bulk_reconciliation'
+        } %}
+    {% include "_partial/_modal_content.html.twig" %}
     <form method="post" action="{{ path('app_monthly_bulk_reconciliation_submit') }}">
         <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
             <thead>
                 <tr>
-                    <th>Period</th>
-                    <th>Phone Number</th>
-                    <th>Offer</th>
-                    <th>Total Cost</th>
+                    <th>Période</th>
+                    <th>Numéro</th>
+                    <th>Bundle</th>
+                    <th>Prix total </th>
                     <th style="min-width: 260px;">SIM à associer</th>
                 </tr>
             </thead>
@@ -35,15 +38,9 @@
                             {% if suggestions[usage.id] is defined %}
                                 {% set suggestion = suggestions[usage.id] %}
                             <div class="sim-autocomplete">
-                                <input type="text"
-                                    class="form-control form-control-sm sim-autocomplete-input"
-                                    placeholder="Search phone number"
-                                    autocomplete="off" >
+                                <input type="text" class="form-control form-control-sm sim-autocomplete-input" placeholder="Search phone number" autocomplete="off" >
 
-                                <input type="hidden"
-                                    name="associations[{{ usage.id }}][simCard]"
-                                    class="sim-autocomplete-hidden"
-                                    value="{{ suggestions[usage.id].id ?? '' }}">
+                                <input type="hidden" name="associations[{{ usage.id }}][simCard]" class="sim-autocomplete-hidden" value="{{ suggestions[usage.id].id ?? '' }}">
 
                                 <div class="sim-autocomplete-dropdown d-none"></div>
 
