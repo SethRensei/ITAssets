@@ -13,11 +13,11 @@
             </tr>
             <tr>
                 <th>Assigned_to</th>
-                <td>{{ assignment.assignedTo }}</td>
+                <td><span data-username="{{ assignment.assignedTo }}">{{ assignment.assignedTo }}</span></td>
             </tr>
             <tr>
                 <th>Department</th>
-                <td>{{ assignment.department }}</td>
+                <td><span data-org-code="{{ assignment.department }}" data-format="name-code">{{ assignment.department }}</span></td>
             </tr>
             <tr>
                 <th>Assigned_at</th>

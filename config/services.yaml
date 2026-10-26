@@ -38,3 +38,8 @@ services:
     App\Service\InvoiceParser\InvoiceParserRegistry:
         arguments:
           $parsers: !tagged_iterator app.invoice_parser
+
+    App\EniCore\EniCoreDirectory:
+        arguments:
+            $http: '@enicore.client'
+            $cache: '@cache.enicore'

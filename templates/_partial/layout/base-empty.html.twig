@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-enicore-api="{{ enicore_api_url }}">
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}IT Asset Management{% endblock %} | IT Asset Management</title>
@@ -27,5 +27,6 @@
     <body class="ui-page prose">
         {% block body %}{% endblock %}
         <script src="{{ asset('sethrensei-ui/sethrensei-ui.umd.js') }}"></script>
+        <script type="module" src="{{ asset('js/enicore/enicore-boot.js') }}"></script>
     </body>
 </html>

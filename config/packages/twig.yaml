@@ -1,5 +1,7 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        enicore_api_url: '%env(ENICORE_API_URL)%'
 
 when@test:
     twig:
