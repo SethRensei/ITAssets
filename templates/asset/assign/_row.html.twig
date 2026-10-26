@@ -1,7 +1,7 @@
 <tr id="row-{{ item.id }}">
     <td>{{ item.asset ? (item.asset.tag ?? item.asset.name ?? item.asset.serialNumber) : '' }}</td>
-    <td>{{ item.assignedTo }}</td>
-    <td>{{ item.department }}</td>
+    <td><span data-username="{{ item.assignedTo }}">{{ item.assignedTo }}</span></td>
+    <td><span data-org-code="{{ item.department }}" data-format="name-costCenter">{{ item.department }}</span></td>
     <td>{{ item.assignedAt ? item.assignedAt|date('Y-m-d') : '' }}</td>
     <td>{{ item.workflowId }}</td>
     <td>{{ include('_partial/_text_preview.html.twig', { text: item.accessories, limit: 30 }) }}</td>

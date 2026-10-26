@@ -1,6 +1,20 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
+    http_client:
+        scoped_clients:
+            enicore.client:
+                base_uri: '%env(ENICORE_API_URL)%/'   # e.g. https://enicore.enicongo.intranet/api
+                timeout: 5
+                max_duration: 10
+                headers:
+                    Accept: 'application/json'
+
+    cache:
+        pools:
+            cache.enicore:
+                adapter: cache.app
+                default_lifetime: 600
 
     # Note that the session will be started ONLY if you read or write from it.
     session: true
