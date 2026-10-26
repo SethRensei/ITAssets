@@ -14,7 +14,7 @@ class UsageReportService
         1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May',6 => 'Jun',
         7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct',11 => 'Nov', 12 => 'Dec',
     ];
-
+    private const UNASSIGNED = 'Unassigned';
     public function __construct(private MonthlyUsageRepository $repository, private EntityManagerInterface $em ) {
     }
 
@@ -35,17 +35,18 @@ class UsageReportService
      *     grand_total: float
      * }
      */
+
+    /* Tableau croisé département × mois. */
     public function generatePivotTable(int $year): array
     {
         $usages = $this->repository->findUsageForYear($year);
-
         $operators = [];
         $monthlyTotals = array_fill(1, 12, 0.0);
         $grandTotal = 0.0;
 
         foreach ($usages as $usage) {
 
-            $operatorName = $usage->getSupplier()?->getName() ?? 'Unknown';
+            $operatorName = $usage->getSupplier()?->getName() ?? 'Unassigned';
 
             $month = (int) $usage
                 ->getBillingPeriod()
@@ -127,10 +128,7 @@ class UsageReportService
         foreach ($usages as $usage) {
 
             $simCard = $usage->getSimCard();
-
             $billingPeriod = $usage->getBillingPeriod();
-            
-
             $month = (int) $billingPeriod->format('n');
 
             $totalAmount = (float) $usage->getBundleCost() + (float) $usage->getOtherCost();
@@ -164,6 +162,99 @@ class UsageReportService
         ];
     }
 
+    /* Add le 16/10/2026  */
+
+    private function allocateByAssignments(int $year): \Generator
+    {
+        foreach ($this->repository->findUsageWithAssignmentForYear($year) as $usage )
+         {
+
+            $simCard = $usage->getSimCard();
+            $billingPeriod = $usage->getBillingPeriod();
+            $totalAmount = (float) $usage->getBundleCost() + (float) $usage->getOtherCost();;
+
+            foreach ($this->calculateProratedAllocation($simCard, $billingPeriod) as $part) 
+            {
+
+                yield [
+                    'department' => $part['department'],
+                    'user' => $part['user'],
+                    'month' => (int) $billingPeriod->format('n'),
+                    'sim_id' => $simCard->getId(),
+                    'phone' => $simCard->getPhone(),
+                    'amount' => $totalAmount * $part['ratio'],
+                ];
+            }
+        }
+    }
+
+    /** Détail d'un département : consommation mensuelle par utilisateur. */
+    public function generateDepartmentDetails(int $year, string $department): array 
+    {
+        $users = [];
+        $monthlyTotals = array_fill(1, 12, 0.0);
+        $grandTotal = 0.0;
+
+        foreach ($this->allocateByAssignments($year) as $allocation)
+         {
+
+            if ($allocation['department'] !== $department) {
+                continue;
+            }
+
+            $user = $allocation['user'];
+            $month = $allocation['month'];
+            $simId = $allocation['sim_id'];
+            //$amount = $allocation['amount'];
+
+            $users[$user] ??= [
+                'sim_cards' => [],
+                'values' => array_fill(1, 12, 0.0),
+                'yearly_total' => 0.0,
+            ];
+            $users[$user]['sim_cards'][$simId] ??= [
+                'phone' => $allocation['phone'],
+                'values' => array_fill(1, 12, 0.0),
+                'yearly_total' => 0.0,
+            ];
+
+        //Montant de la SIM
+            $users[$user]['sim_cards'][$simId]['values'][$month] += $allocation['amount'];
+            $users[$user]['sim_cards'][$simId]['yearly_total'] += $allocation['amount'];
+        //Sous-total de l'utilisateur
+            $users[$user]['values'][$month] += $allocation['amount'];
+            $users[$user]['yearly_total'] += $allocation['amount'];
+
+            // $users[$user]['sim_cards'][$allocation['sim_id']] = true;
+            // $users[$user]['sim_phones'] [$allocation['sim_phone']] = true;
+            $monthlyTotals[$month] += $allocation['amount'];
+            $grandTotal += $allocation['amount'];
+        }
+    //Numéros triés au sein de chaque utilisateur
+        foreach ($users as &$data) {
+            uasort($data['sim_cards'], fn(array $a, array $b) => strcmp($a['phone'], $b['phone']));
+            // $data['sim_count'] = count($data['sim_cards']);
+            // $data['sim_phones'] = array_keys($data['sim_phones']);
+            // unset($data['sim_cards']);
+        }
+
+        unset($data);
+        // Plus gros consommateurs en premier
+        uasort($users, fn(array $a, array $b) => $b['yearly_total'] <=> $a['yearly_total'] );
+
+        return [
+            'year' => $year,
+            'department' => $department,
+            'month_labels' => self::MONTH_LABELS,
+            'users' => $users,
+            'monthly_totals' => $monthlyTotals,
+            'grand_total' => $grandTotal,
+        ];
+    }
+
+    
+    /* END */
+
     private function addAmount(array &$departments, string $departmentName, int $month, float $amount): void
     {
         if (!isset($departments[$departmentName])) {
@@ -176,52 +267,82 @@ class UsageReportService
         $departments[$departmentName]['values'][$month] += $amount;
         $departments[$departmentName]['yearly_total'] += $amount;
     }
-
+    /* Modifié le 16.10.2026*/
     /**
-     * @return array<array{department: string, ratio: float}>
+     * @return array<array{department: string, user:string, ratio: float}>
      */
     private function calculateProratedAllocation(SimCard $simCard, \DateTimeImmutable $billingPeriod ): array
      {
          $monthStart = $billingPeriod->modify('first day of this month') ->setTime(0, 0);
-
         $monthEnd = $billingPeriod ->modify('last day of this month') ->setTime(23, 59, 59);
-
         $totalDays = (int) $monthStart ->diff($monthEnd) ->days + 1;
         
-        $daysByDepartment = [];
+        $daysByDepartment = []; // "département|utilisateur" => ['department', 'user', 'days']
         
-        foreach ($simCard->getAssignments() as $assignment) {
-
-            $assignmentStart = max($assignment->getAssignedAt(), $monthStart);
+        foreach ($simCard->getAssignments() as $assignment)
+         {
+            $assignedAt =$assignment->getAssignedAt()?? $monthStart;
+            $assignmentStart = max($assignedAt, $monthStart);
             $assignmentEnd = $assignment->getReturnedAt() ? min($assignment->getReturnedAt(), $monthEnd): $monthEnd;
-             if ($assignmentStart > $assignmentEnd) {
+             
+            if ($assignmentStart > $assignmentEnd) {
                 continue;
             }
-            
-            $days = (int) $assignmentStart ->diff($assignmentEnd)->days + 1;
-            
-            $departmentName = $assignment?->getDepartment()?? 'Non affecté';
+            $department = trim( (string) $assignment->getDepartment());
+            $department =  $department !== '' ? $department : self::UNASSIGNED;
 
-            if(!isset($daysByDepartment[$departmentName])){
-                $daysByDepartment[$departmentName] = 0;
-            }
+            $user = trim((string) $assignment->getAssignedTo());
+            $user = $user !== '' ? $user : self::UNASSIGNED;
             
-            $daysByDepartment[$departmentName] +=  $days;
+            $key = $department . '|' . $user;
+            $daysByDepartment[$key] ??= ['department' => $department, 'user' => $user, 'days' => 0,];
+            $daysByDepartment[$key]['days'] += (int) $assignmentStart->diff($assignmentEnd)->days + 1;
         }
-        
-        if (empty($daysByDepartment)) {
-            return [];
-        }
+        // Jours du mois sans affectation : le coût correspondant reste « Non affecté »
+             $assignedDays = array_sum(array_column($daysByDepartment, 'days'));
+               if ($assignedDays < $totalDays) {
 
-        $allocations = [];
-        foreach ($daysByDepartment as $departmentName => $days)
-         {
-            $allocations[] = [
-                'department' => $departmentName,
-                'ratio' => $days / $totalDays,
+            $key =self::UNASSIGNED . '|' .self::UNASSIGNED;
+
+            $daysByDepartment[$key] ??= ['department' => self::UNASSIGNED,
+                'user' => self::UNASSIGNED,
+                'days' => 0,
             ];
+            $daysByDepartment[$key]['days'] += $totalDays - $assignedDays;
+            $assignedDays = $totalDays;
         }
+        // Si des affectations se chevauchent, on normalise pour ne jamais dépasser 100 %
+            $base = max($totalDays, $assignedDays );
+
+           //$departmentName = $assignment?->getDepartment()?? 'Non affecté';
+        //     $departmentName = $assignment?->getDepartment() ?? 'Unassigned';
+        //     if(!isset($daysByDepartment[$departmentName])){
+        //         $daysByDepartment[$departmentName] = 0;
+        //     }
+            
+        //     $daysByDepartment[$departmentName] +=  $days;
+        // }
         
-        return $allocations;
+        // if (empty($daysByDepartment)) {
+        //     return [];
+        // }
+
+        // $allocations = [];
+        // foreach ($daysByDepartment as $departmentName => $days)
+        //  {
+        //     $allocations[] = [
+        //         'department' => $departmentName,
+        //         'ratio' => $days / $totalDays,
+        //     ];
+        // }
+        
+        return array_map(
+            static fn(array $item) => [
+                'department' => $item['department'],
+                'user' => $item['user'],
+                'ratio' => $item['days'] / $base,
+            ],
+            array_values($daysByDepartment)
+        );
     } 
 }

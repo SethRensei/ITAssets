@@ -169,4 +169,10 @@ class MonthlyUsage
     {
         return $this->created_at;
     }
+
+    //PAs de colonne juste un calcul : add method the 26.10.26
+    public function getTotalCost(): float
+    {
+        return (float) $this->bundleCost + (float) $this->otherCost;
+    }
 }

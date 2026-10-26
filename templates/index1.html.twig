@@ -1,0 +1,285 @@
+{% extends 'base.html.twig' %}
+{% import _self as ui %}
+
+{% macro chart(type, series, height, options) %}
+    <div class="relative {{ height|default('h-64') }}"
+         data-controller="chart"
+         data-chart-type-value="{{ type }}"
+         data-chart-labels-value="{{ series.labels|json_encode }}"
+         data-chart-datasets-value="{{ [{ data: series.values, backgroundColor: series.colors|default(null) }]|json_encode }}"
+         {% if options %}data-chart-options-value="{{ options|json_encode }}"{% endif %}>
+        <canvas></canvas>
+    </div>
+{% endmacro %}
+{% macro stat(label, value, hint) %}
+    <div class="bg-gray-50 rounded-lg p-3">
+        <div class="text-xs text-gray-500">{{ label }}</div>
+        <div class="text-lg font-semibold text-gray-900">{{ value }}</div>
+        {% if hint %}<div class="text-xs text-gray-400">{{ hint }}</div>{% endif %}
+    </div>
+{% endmacro %}
+{% macro kpi(label, value, hint, icon, tone, trend) %}
+    {% set tones = {
+        blue: 'bg-blue-50 text-blue-600', green: 'bg-green-50 text-green-600',
+        amber: 'bg-amber-50 text-amber-600', red: 'bg-red-50 text-red-600', gray: 'bg-gray-100 text-gray-600'
+    } %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center {{ tones[tone|default('gray')] }}">
+            <i class="fas {{ icon }}"></i>
+        </div>
+        <div class="min-w-0">
+            <div class="text-xs text-gray-500 uppercase tracking-wide">{{ label }}</div>
+            <div class="text-2xl font-semibold text-gray-900 leading-tight">{{ value }}</div>
+            <div class="text-xs mt-0.5 flex items-center gap-2">
+                {% if trend is not null %}
+                    {# Pour un coût, une hausse est défavorable #}
+                    <span class="{{ trend > 0 ? 'text-red-600' : 'text-green-600' }} font-medium">
+                        {{ trend > 0 ? '▲' : '▼' }} {{ trend|abs|number_format(1, ',', ' ') }} %
+                    </span>
+                {% endif %}
+                {% if hint %}<span class="text-gray-500">{{ hint }}</span>{% endif %}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro alert(label, count, url, tone) %}
+    <a href="{{ url }}" class="flex items-center justify-between px-3 py-2 rounded-lg border
+        {{ count > 0 ? (tone == 'red' ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50') : 'border-gray-100 bg-gray-50' }}
+        hover:shadow-sm transition">
+        <span class="text-sm {{ count > 0 ? 'text-gray-800' : 'text-gray-500' }}">{{ label }}</span>
+        <span class="text-sm font-semibold {{ count > 0 ? (tone == 'red' ? 'text-red-700' : 'text-amber-700') : 'text-gray-400' }}">
+            {{ count|number_format(0, ',', ' ') }}
+        </span>
+    </a>
+{% endmacro %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block body %}
+{% set k = data.kpis %}
+{% set a = data.alerts %}
+
+<div class="flex items-center justify-between mb-5">
+    <div>
+        <h1 class="text-xl font-semibold text-gray-900">Tableau de bord</h1>
+        <p class="text-sm text-gray-500">
+            Exercice {{ year }}
+            {% if data.latest %}· dernière facturation importée : {{ data.latest|date('m/Y') }}{% endif %}
+        </p>
+    </div>
+    <form method="get">
+        <select name="annee" class="form-select" onchange="this.form.submit()">
+            {% for y in (year - 3)..(year + 1) %}
+                <option value="{{ y }}" {{ y == year ? 'selected' }}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{# --- Indicateurs --- #}
+<div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-5">
+    {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), null, 'fa-sim-card', 'blue') }}
+    {{ ui.kpi('SIM actives', k.active_sims|number_format(0, ',', ' '), null, 'fa-signal', 'green') }}
+    {{ ui.kpi('En stock', k.stock_sims|number_format(0, ',', ' '), 'disponibles', 'fa-box', 'amber') }}
+    {{ ui.kpi('Affectées', k.assigned_sims|number_format(0, ',', ' '), null, 'fa-user-check', 'gray') }}
+    {{ ui.kpi('Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' F', 'vs mois précédent', 'fa-coins', 'blue', k.trend) }}
+    {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' F', null, 'fa-chart-line', 'gray') }}
+</div>
+
+{# --- Graphiques --- #}
+<div class="flex gap-4 text-xs text-gray-600 mb-2">
+    {% for ds in data.monthly %}
+        <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm" style="background: {{ ds.backgroundColor }}"></span>{{ ds.label }}
+        </span>
+    {% endfor %}
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+    <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût mensuel par opérateur</h2>
+        <div class="relative h-72"
+             data-controller="chart"
+             data-chart-type-value="bar"
+             data-chart-labels-value="{{ data.months|json_encode }}"
+             data-chart-datasets-value="{{ data.monthly|json_encode }}"
+             data-chart-options-value="{{ ({ scales: { x: { stacked: true }, y: { stacked: true } } })|json_encode }}">
+            <canvas></canvas>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h2 class="text-sm font-semibold text-gray-700 mb-3">SIM par statut</h2>
+        {{ ui.chart('doughnut', data.sims_by_status, 'h-72') }}
+        {# <div class="relative h-72"
+             data-controller="chart"
+             data-chart-type-value="doughnut"
+             data-chart-labels-value="{{ data.sims_by_status|keys|json_encode }}"
+             data-chart-datasets-value="{{ [{ data: data.sims_by_status|values }]|json_encode }}">
+            <canvas></canvas>
+        </div> #}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+    <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût par département — {{ year }}</h2>
+        {# <div class="relative h-72"
+             data-controller="chart"
+             data-chart-type-value="bar"
+             data-chart-labels-value="{{ data.top_departments|keys|json_encode }}"
+             data-chart-datasets-value="{{ [{ label: 'FCFA', data: data.top_departments|values }]|json_encode }}"
+             data-chart-options-value="{{ ({ indexAxis: 'y', plugins: { legend: { display: false } } })|json_encode }}">
+            <canvas></canvas>
+        </div> #}
+        {{ ui.chart('bar', data.top_departments, 'h-72', { indexAxis: 'y', plugins: { legend: { display: false } } }) }}
+        <a href="{{ path('app_monthly_allocation_report', {annee: year}) }}"
+           class="text-xs text-primary-600 hover:underline mt-2 inline-block">Voir le détail par département →</a>
+    </div>
+
+    {# --- Alertes bloc SIM--- #}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h2 class="text-sm font-semibold text-gray-700 mb-3">À traiter</h2>
+        <div class="space-y-2">
+            {{ ui.alert('Consommations à rapprocher', a.pending_usages, path('app_monthly_bulk_reconciliation'), 'amber') }}
+            {{ ui.alert('Remises SIM en attente de confirmation', a.pending_sim_confirmations, '#', 'amber') }}
+            {# {{ ui.alert('Remises en attente de confirmation', a.pending_confirmations, '#', 'amber') }} #}
+            {{ ui.alert('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
+            {{ ui.alert('SIM actives sans consommation', a.idle_sims, '#', 'amber') }}
+            {{ ui.alert('Numéros inconnus', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
+            {{ ui.alert('Doublons détectés', a.duplicate_sims, '#', 'amber') }}
+        </div>
+        <div class="mt-3 text-xs text-gray-500">
+            Coût sans porteur ({{ year }}) :
+            <strong class="text-gray-800">{{ a.unassigned_cost|number_format(0, ',', ' ') }} F</strong>
+        </div>
+    </div>
+</div>
+{# =================== Parc matériel ================== #}
+{% set s = data.assets %}
+{% set sa = s.alerts %}
+{% set m = data.assets.by_model %}
+
+<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6">Parc matériel</h2>
+
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    {{ ui.kpi('Assets', s.kpis.total|number_format(0, ',', ' '), null, 'fa-laptop', 'blue') }}
+    {{ ui.kpi('Affectés', s.kpis.assigned|number_format(0, ',', ' '), null, 'fa-user-check', 'green') }}
+    {{ ui.kpi('Non affectés', s.kpis.unassigned|number_format(0, ',', ' '), 'sans affectation en cours', 'fa-box', 'gray') }}
+    {{ ui.kpi('Plus de 5 ans', s.kpis.old|number_format(0, ',', ' '), 'à planifier au renouvellement', 'fa-hourglass-half', 'amber') }}
+</div>
+
+<div class="flex gap-4 text-xs text-gray-600 mb-2">
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#2a78d6"></span>Affectés</span>
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#b5d4f4"></span>Disponibles</span>
+</div>
+<div class="relative h-72"
+     data-controller="chart"
+     data-chart-type-value="bar"
+     data-chart-labels-value="{{ m.labels|json_encode }}"
+     data-chart-datasets-value="{{ [
+         { label: 'Affectés', data: m.assigned, backgroundColor: '#2a78d6', barThickness: 16 },
+         { label: 'Disponibles', data: m.available, backgroundColor: '#b5d4f4', barThickness: 16 }
+     ]|json_encode }}"
+     data-chart-options-value="{{ ({ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { stacked: true }, y: { stacked: true } } })|json_encode }}">
+    <canvas></canvas>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Par état</h3>
+        {{ ui.chart('doughnut', s.by_state) }}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Par statut</h3>
+        {{ ui.chart('doughnut', s.by_status) }}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Âge du parc</h3>
+        {{ ui.chart('bar', s.age, 'h-64', { plugins: { legend: { display: false } } }) }}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+    <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Assets par service (8 premiers)</h3>
+        {{ ui.chart('bar', s.by_service, 'h-72', { indexAxis: 'y', plugins: { legend: { display: false } } }) }}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">À traiter</h3>
+        <div class="space-y-2">
+            {{ ui.alert('Remises en attente de confirmation', sa.pending_confirmations, '#', 'amber') }}
+            {{ ui.alert('Sans service', sa.no_service, '#', 'amber') }}
+            {{ ui.alert('Sans numéro de série', sa.no_serial, '#', 'amber') }}
+            {{ ui.alert('Sans emplacement', sa.no_location, '#', 'amber') }}
+            {{ ui.alert('Sans date d\'acquisition', sa.no_acquired_at, '#', 'amber') }}
+        </div>
+    </div>
+</div>
+{# =============== Top des consommateurs hors forfait ================== #}
+{% set tc = data.top_consumers %}
+{% if tc %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-5"
+     data-controller="top-consumers"
+     data-top-consumers-rows-value="{{ tc.rows|json_encode }}">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-gray-700">Top consommateurs — {{ tc.period|date('m/Y') }}</h2>
+        <div class="flex items-center gap-2 text-xs">
+            <label for="top-sort" class="text-gray-500">Classer par</label>
+            <select id="top-sort" class="form-select" data-top-consumers-target="sort" data-action="change->top-consumers#render">
+                <option value="extra">Hors forfait</option>
+                <option value="total">Total</option>
+            </select>
+            <button type="button" class="btn btn-outline" data-top-consumers-target="more" data-action="top-consumers#toggle">Voir les 10</button>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs min-w-[600px]">
+            <thead>
+                <tr class="text-left text-gray-400 border-b border-gray-200">
+                    <th class="px-1.5 py-1 w-6">#</th><th class="px-1.5 py-1">Numéro</th><th class="px-1.5 py-1">Utilisateur</th>
+                    <th class="px-1.5 py-1">Opérateur</th><th class="px-1.5 py-1 min-w-[130px]">Hors forfait</th>
+                    <th class="px-1.5 py-1 text-right">Total</th><th class="px-1.5 py-1 text-right">vs mois préc.</th>
+                </tr>
+            </thead>
+            <tbody data-top-consumers-target="body"></tbody>
+        </table>
+    </div>
+    <template data-top-consumers-target="row">
+        <tr class="border-b border-gray-100 align-top">
+            <td class="px-1.5 py-1.5 text-gray-400" data-f="rank"></td>
+            <td class="px-1.5 py-1.5"><div class="font-mono" data-f="phone"></div><div class="text-gray-400" data-f="offer"></div></td>
+            <td class="px-1.5 py-1.5"><div data-f="user"></div><div class="text-gray-400" data-f="department"></div></td>
+            <td class="px-1.5 py-1.5 whitespace-nowrap"><span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" data-f="dot"></span><span data-f="supplier"></span></td>
+            <td class="px-1.5 py-1.5">
+                <div><span data-f="extra"></span> <span class="text-gray-400">· <span data-f="share"></span> %</span></div>
+                <div class="h-[3px] rounded bg-gray-100 mt-1"><div class="h-[3px] rounded bg-gray-400" data-f="bar"></div></div>
+            </td>
+            <td class="px-1.5 py-1.5 text-right font-medium" data-f="total"></td>
+            <td class="px-1.5 py-1.5 text-right" data-f="delta"></td>
+        </tr>
+    </template>
+</div>
+{% endif %}
+
+{# =============== Activités récentes ================== #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+    <h2 class="text-sm font-semibold text-gray-700 mb-2">Activité récente</h2>
+    <ul class="divide-y divide-gray-100">
+        {% for e in data.activity %}
+            <li class="flex items-start gap-3 py-2">
+                <span class="w-7 h-7 shrink-0 rounded-full bg-gray-100 flex items-center justify-center">
+                    <i class="fas {{ e.icon }} text-xs text-gray-600"></i>
+                </span>
+                <div class="min-w-0 flex-1 text-sm text-gray-800">
+                    {{ e.title }}
+                    <div class="text-xs text-gray-400">{{ e.meta }}</div>
+                </div>
+                <span class="text-xs text-gray-400 whitespace-nowrap">{{ e.ago }}</span>
+            </li>
+        {% else %}
+            <li class="py-4 text-center text-sm text-gray-400">Aucune activité enregistrée.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

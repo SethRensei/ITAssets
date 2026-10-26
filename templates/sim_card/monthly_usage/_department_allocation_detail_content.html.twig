@@ -1,0 +1,77 @@
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="datatable dt-table">
+                <thead class="table-light">
+                    <tr>
+                        <th class="sticky top-0 z-10  px-2 py-1.5 text-left">Utiisateur</th>
+                        <th class="text-end">SIM</th>
+                        {% for label in details.month_labels %}
+                            <th class="text-end">{{ label }}</th>
+                        {% endfor %}
+                        <th class="text-end">Total annuel</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for userName, data in details.users %}
+                        {% set nbSims = data.sim_cards|length %}
+                        {# Plusieurs numéros : une ligne de sous-total s'ajoute, le rowspan doit la couvrir #}
+                        {% set rowspan = nbSims > 1 ? nbSims + 1 : 1 %}
+                        
+                        {% for simId, sim in data.sim_cards %}
+                            <tr  {% if userName == 'Unassigned' %} class="table-warning" {% endif %}>
+                                
+                                <td>
+                                        {% if loop.first %}
+                                                {{ userName }}
+                                        {% endif %}
+                                </td>
+                                
+                       
+                                <td class="border border-primary-500 px-2 py-1.5 whitespace-nowrap font-mono">
+                                    {{ sim.phone }}
+                                </td>
+            
+                                {% for month in 1..12 %}
+                                    <td class="text-end">
+                                        {{ sim.values[month] > 0 ? sim.values[month]|number_format(0, ',', ' ') : '' }}
+                                    </td>
+                                {% endfor %}
+
+                                <td class="text-end fw-bold">
+                                    {{ sim.yearly_total|number_format(0, ',', ' ') }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="15" class="text-center text-muted">
+                                    Aucune consommation pour ce département.
+                                </td>
+                            </tr>
+                    {% endfor %}
+                </tbody>
+
+                {% if details.users|length > 0 %}
+                    <tfoot class="table-secondary bg-primary-300">
+                        <tr class="bg-primary-300">
+                            <td class="sticky bottom-0 z-10 bg-primary-300 border border-primary-200 px-2 py-1.5" colspan="2">
+                                Total {{ details.department }}
+                            </td>
+
+                            {% for month in 1..12 %}
+                            <td class="sticky bottom-0 z-10 bg-primary-300 border border-primary-200 px-2 py-1.5 text-right whitespace-nowrap">
+                                    {{ details.monthly_totals[month] > 0 ? details.monthly_totals[month]|number_format(0, ',', ' ') : '' }}
+                                </td>
+                            {% endfor %}
+
+                            <td class="sticky bottom-0 z-10 bg-primary-300 border border-primary-200 px-2 py-1.5 text-right whitespace-nowrap">
+                                {{ details.grand_total|number_format(0, ',', ' ') }}
+                            </td>
+                        </tr>
+                    </tfoot>
+                {% endif %}
+            </table>
+        {# </div>
+    </div>
+</div> #}
