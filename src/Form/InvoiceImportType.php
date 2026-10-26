@@ -27,10 +27,10 @@ class InvoiceImportType extends AbstractType
                 'class' => Supplier::class,
                 'label' => 'Opérateur',
                 'choice_label' => 'name',
-                
                 'query_builder' => fn(SupplierRepository $repository) =>
-                    $repository
-                        ->createQueryBuilder('s')
+                    $repository->createQueryBuilder('s')
+                        ->andWhere('UPPER(s.name) IN (:suppliers)')
+                        ->setParameter('suppliers', ['%AIRTEL%', '%MTN%'])
                         ->andWhere('s.status = true')
                         ->orderBy('s.name', 'ASC'),
 
