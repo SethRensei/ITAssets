@@ -20,8 +20,8 @@
 {% endmacro %}
 {% macro kpi(label, value, hint, icon, tone, trend) %}
     {% set tones = {
-        blue: 'bg-blue-50 text-blue-600', green: 'bg-green-50 text-green-600',
-        amber: 'bg-amber-50 text-amber-600', red: 'bg-red-50 text-red-600', gray: 'bg-gray-100 text-gray-600'
+        blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600',
+        amber: 'bg-amber-50 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600'
     } %}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-start gap-3">
         <div class="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center {{ tones[tone|default('gray')] }}">
@@ -54,7 +54,7 @@
     </a>
 {% endmacro %}
 
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}Dashboard{% endblock %}
 
 {% block body %}
 {% set k = data.kpis %}
@@ -62,8 +62,8 @@
 
 <div class="flex items-center justify-between mb-5">
     <div>
-        <h1 class="text-xl font-semibold text-gray-900">Tableau de bord</h1>
-        <p class="text-sm text-gray-500">
+        <h1 class="text-xl font-semibold text-gray-900">Dashboard</h1>
+        <p class="text-sm text-gray-500 font-bold bg-teal-500">
             Exercice {{ year }}
             {% if data.latest %}· dernière facturation importée : {{ data.latest|date('m/Y') }}{% endif %}
         </p>
@@ -160,7 +160,7 @@
 {% set sa = s.alerts %}
 {% set m = data.assets.by_model %}
 
-<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6">Parc matériel</h2>
+<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6 bg-teal-500">Parc matériel</h2>
 
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
     {{ ui.kpi('Assets', s.kpis.total|number_format(0, ',', ' '), null, 'fa-laptop', 'blue') }}
