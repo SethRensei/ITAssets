@@ -3,7 +3,8 @@
 namespace App\Service;
 
 use App\Entity\{MonthlyUsage, SimCard};
-use App\Enum\ReconciliationStatus;
+use App\Enum\{ReconciliationStatus, LineType};
+use App\Service\LineTypeResolverService;
 use App\Repository\MonthlyUsageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -11,11 +12,12 @@ class UsageReportService
 {
     
     private const MONTH_LABELS = [
-        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May',6 => 'Jun',
-        7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct',11 => 'Nov', 12 => 'Dec',
+        1 => 'Jan', 2 => 'Fév', 3 => 'Mars', 4 => 'Avril', 5 => 'Mai',6 => 'Juin',
+        7 => 'Juillet', 8 => 'Aout', 9 => 'Sept', 10 => 'Oct',11 => 'Nov.', 12 => 'Déc.',
     ];
     private const UNASSIGNED = 'Unassigned';
-    public function __construct(private MonthlyUsageRepository $repository, private EntityManagerInterface $em ) {
+    public function __construct(private MonthlyUsageRepository $repository, private EntityManagerInterface $em,
+        private LineTypeResolverService $resolver, ) {
     }
 
     /**
@@ -161,6 +163,148 @@ class UsageReportService
             'grand_total' => $grandTotal,
         ];
     }
+/**
+ * Méthodes de repartition par type de lignes : cellulaires/PABX 
+*/
+    public function generateReport(int $year): array
+    {
+        $from = new \DateTimeImmutable("$year-01-01");
+        $to = new \DateTimeImmutable("$year-12-31");
+
+        $lineTypes = [];
+
+        foreach (LineType::cases() as $case) 
+        {
+            $lineTypes[$case->value] = [
+                'label' => $case->getLabel(),
+                'values' => array_fill(1, 12, 0.0),
+                'yearly_total' => 0.0,
+                'suppliers' => [],
+                'phone_numbers' => [],
+            ];
+        }
+
+        $monthlyTotals = array_fill(1, 12, 0.0);
+        $unmatched = [ 'values' => array_fill(1, 12, 0.0), 'yearly_total' => 0.0, ];
+        $grandTotal = 0.0;
+
+        foreach ($this->repository->findCostRows($from, $to,  'reconciliationStatus::REJECTED') as $row)
+         {
+
+            $month = (int) $this->toDate($row['period'] )->format('n');
+            $amount = (float) $row['bundle']+ (float) $row['extra'];
+
+            $phoneNumber = $row['sim_phone'] ?? $row['raw_phone'];
+            $lineType = $this->resolver->resolve($phoneNumber)->value;
+
+            $supplier = $row['supplier'] ?? 'Unknown Supplier';
+
+            $lineTypes[$lineType]['values'][$month] += $amount;
+            $lineTypes[$lineType]['yearly_total'] += $amount;
+
+            //Remplacer pour avoir le nombre de lignes par opérateur
+            $numbers = LineTypeResolverService::normalize($phoneNumber);
+            $lineTypes[$lineType]['phone_numbers'][ $numbers] = true;
+
+            $lineTypes[$lineType]['suppliers'][$supplier] ??= [ 'values' => array_fill(1, 12, 0.0), 'yearly_total' => 0.0,  ];
+            $lineTypes[$lineType]['suppliers'][$supplier]['values'][$month]+= $amount;
+            $lineTypes[$lineType]['suppliers'][$supplier]['yearly_total'] += $amount;
+            $lineTypes[$lineType]['suppliers'][$supplier]['phone_numbers'][ $numbers] = true;
+
+            $monthlyTotals[$month] += $amount;
+
+            $grandTotal += $amount;
+
+            if ($row['sim_id'] === null) {
+                $unmatched['values'][$month] += $amount;
+                $unmatched['yearly_total'] += $amount;
+            }
+        }
+
+        foreach ($lineTypes as &$lineType) {
+
+            $lineType['line_count'] = count( $lineType['phone_numbers']);
+            unset($lineType['phone_numbers']);
+
+            foreach($lineType['suppliers'] as &$supplier)
+            {
+                $supplier['line_count'] = count($supplier['phone_numbers']);
+                unset($supplier['phone_numbers']);
+            }
+            unset($supplier);
+
+            uasort($lineType['suppliers'], fn(array $a, array $b) => $b['yearly_total'] <=>$a['yearly_total']);
+        }
+
+        unset($lineType);
+        $shares = $this->distributeShares(array_map(fn(array $lineType) => $lineType['yearly_total'], $lineTypes));
+        
+        foreach ($lineTypes as $key => &$lineType) 
+        {
+            $lineType['share'] = $shares[$key] / 10;
+        }
+
+        unset($lineType);
+
+        return [
+            'year' => $year,
+            'month_labels' => self::MONTH_LABELS,
+            'line_types' => $lineTypes,
+            'monthly_totals' => $monthlyTotals,
+            'grand_total' => $grandTotal,
+            'unmatched' => $unmatched,
+            'share_total' => array_sum($shares) / 10,   // somme des parts, donc 100,0
+            'total_lines' => array_sum( array_column($lineTypes, 'line_count') ),
+        ];
+    }
+
+    private function toDate(mixed $value): \DateTimeImmutable 
+    {
+        return $value instanceof \DateTimeInterface
+            ? \DateTimeImmutable::createFromInterface($value)
+            : new \DateTimeImmutable((string) $value);
+    }
+
+    /**
+     * Parts en dixièmes de pourcent, arrondies pour totaliser exactement 1000 (100.0%).
+     * @param array<string, float> $totals
+     * @return array<string, int>
+     */
+    private function distributeShares(array $totals): array
+    {
+        $grandTotal = array_sum($totals);
+
+        if ($grandTotal <= 0) 
+        {
+            return array_fill_keys(array_keys($totals), 0);
+        }
+
+        $shares = [];
+        $remainders = [];
+
+        foreach ($totals as $key => $amount)
+         {
+            $rawValue = ($amount / $grandTotal) * 1000;
+            $shares[$key] = (int) floor($rawValue);
+
+            $remainders[$key] = $rawValue - $shares[$key];
+        }
+
+        $remainingUnits = 1000 - array_sum($shares);
+        arsort($remainders);
+
+        foreach (array_keys($remainders) as $key) {
+
+            if ($remainingUnits-- <= 0) {
+                break;
+            }
+
+            $shares[$key]++;
+        }
+
+         return $shares;
+    }
+
 
     /* Add le 16/10/2026  */
 

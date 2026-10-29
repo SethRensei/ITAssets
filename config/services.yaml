@@ -11,6 +11,9 @@ parameters:
     app.temp_upload_dir: '%kernel.project_dir%/var/tmp'
     app.mail: '%env(APP_MAIL)%'
     app.mail.cc: '%env(APP_MAIL_CC)%'
+    app.pabx_prefixes:
+          airtel: ['05800']
+          mtn: ['06464', '06485']
 
 services:
     # default configuration for services in *this* file

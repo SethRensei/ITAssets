@@ -182,5 +182,33 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
     }
-/* =========== METHODES POUR LE DASHBOARD ================== */ 
+/* =========== METHODES POUR LE DASHBOARD ================== */
+
+    /**
+     * Ligne PABX & lignes mobiles
+     * Une ligne par consommation non ignorée : numéro de la SIM si rapprochée, sinon numéro de l'import.
+     */
+    public function findCostRows(\DateTimeImmutable $from, \DateTimeImmutable $to, string $ignored): array
+    {
+        return $this->createQueryBuilder('u')
+            ->select(
+                'u.billingPeriod AS period',
+                's.name AS supplier',
+                'sc.id AS sim_id',
+                'sc.phone AS sim_phone',
+                'u.phoneNumber AS raw_phone',
+                'u.bundleCost AS bundle',
+                'u.otherCost AS extra'
+            )
+            ->leftJoin('u.supplier', 's')
+            ->leftJoin('u.simCard', 'sc')
+            ->andWhere('u.billingPeriod BETWEEN :from AND :to')
+            ->andWhere('u.reconciliationStatus != :rejected')
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->setParameter('rejected', $ignored)
+            ->getQuery()
+            ->getResult();
+    }
+
 }

@@ -283,6 +283,7 @@ final class MonthlyUsageController extends AbstractController
 
         return $this->render('sim_card/monthly_usage/report.html.twig', [
                 'report' => $service->generatePivotTable($year),
+                 'types' => $service->generateReport($year),
             ]
         );
     }
@@ -368,6 +369,7 @@ final class MonthlyUsageController extends AbstractController
             'sim_card/monthly_usage/monthly_allocation.html.twig',
             [
                 'report' => $service->generatePivotTableForAllocation($year),
+                'types' => $service->generateReport($year),
             ]
         );
     }
@@ -387,6 +389,7 @@ final class MonthlyUsageController extends AbstractController
             : 'sim_card/monthly_usage/department_allocation_detail.html.twig',
             [
                 'details' => $service->generateDepartmentDetails($year, $department),
+                
             ]);
     }
 }
