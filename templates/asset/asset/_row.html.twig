@@ -8,8 +8,13 @@
     <td>{{ item.location }}</td>
     <td>{{ item.state.label }}</td>
     <td>{{ item.status.label }}</td>
-    <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>
-    <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+    <td>{% if item.status.code == 'ATR' %}
+            {% set latestAssignment = item.assignments|first %}
+            <span class="d-block text-muted">{{ latestAssignment ? latestAssignment.assignedTo : '—' }}</span>
+        {% endif %}
+    </td>
+    {# <td>{{ '🧑‍💻 ' ~ item.createdBy.fullname }}</td>
+    <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td> #}
     <td class="dt-cell-actions">
         <a href="{{ path('app_assign_asset_history', {'id': item.id}) }}" class="btn btn-outline btn-sm" title="Historique de l'asset" aria-label="Historique de l'asset"><i class="fas fa-history"></i></a>
         {% if item.status.code != 'ATR' %}

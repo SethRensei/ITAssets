@@ -238,7 +238,7 @@
             {{ ui.alert('Remises SIM en attente de confirmation', a.pending_sim_confirmations, '#', 'amber') }}
             {# {{ ui.alert('Remises en attente de confirmation', a.pending_confirmations, '#', 'amber') }} #}
             {{ ui.alert('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
-            {{ ui.alert('SIM actives sans consommation', a.idle_sims, 'app_simCards', 'amber') }}
+            {{ ui.alert('SIM actives sans consommation', a.idle_sims, path('app_simCards'), 'amber') }}
             {{ ui.alert('Numéros inconnus', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
             {{ ui.alert('Doublons détectés', a.duplicate_sims, '#', 'amber') }}
         </div>
