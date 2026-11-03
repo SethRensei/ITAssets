@@ -48,12 +48,12 @@
 
                         {% for month in 1..12 %}
                             <td class="text-end">
-                                {{data.values[month] > 0 ? data.values[month]|number_format(2, ',', ' ') : ''}}
+                                {{data.values[month] > 0 ? data.values[month]|number_format(0, ',', ' ') : ''}}
                             </td>
                         {% endfor %}
 
                         <td class="text-end fw-bold">
-                            {{ data.yearly_total|number_format(2, ',', ' ') }}
+                            {{ data.yearly_total|number_format(0, ',', ' ') }}
                         </td>
 
                     </tr>
@@ -77,12 +77,12 @@
 
                         {% for month in 1..12 %}
                             <td class="text-end fw-bold">
-                                {{report.monthly_totals[month] > 0 ? report.monthly_totals[month]|number_format(2, ',', ' ') : '' }}
+                                {{report.monthly_totals[month] > 0 ? report.monthly_totals[month]|number_format(0, ',', ' ') : '' }}
                             </td>
                         {% endfor %}
 
                         <td class="text-end fw-bold">
-                            {{ report.grand_total|number_format(2, ',', ' ') }}
+                            {{ report.grand_total|number_format(0, ',', ' ') }}
                         </td>
 
                     </tr>

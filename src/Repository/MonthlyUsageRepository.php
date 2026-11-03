@@ -150,6 +150,10 @@ class MonthlyUsageRepository extends ServiceEntityRepository
 
     /** Total par opérateur et par mois (le mois est extrait en PHP : DQL n'a pas MONTH()). */
     public const TOTAL = 'u.bundleCost + u.otherCost';
+    public static function total(string $alias): string
+    {
+        return sprintf('%1$s.bundleCost + %1$s.otherCost', $alias);
+    }
     public function totalsBySupplierAndMonth(\DateTimeImmutable $from, \DateTimeImmutable $to, string $ignored): array
     {
         return $this->createQueryBuilder('u')
@@ -182,7 +186,6 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
     }
-/* =========== METHODES POUR LE DASHBOARD ================== */
 
     /**
      * Ligne PABX & lignes mobiles
@@ -210,5 +213,8 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+/* =========== METHODES POUR LE DASHBOARD ================== */
+
+ 
 
 }

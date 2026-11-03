@@ -9,27 +9,27 @@ enum SimStatutEnum: string
     case SUSPENDED = 'suspended';
     case LOST = 'lost';
     case TERMINATED = 'terminated';
-
+   
     // Méthode pour afficher des labels propres dans les formulaires
     public function getLabel(): string
     {
         return match ($this) {
             self::ACTIVE => 'Active',
             self::INACTIVE => 'Inactive',
-            self::SUSPENDED => 'Suspended',
-            self::LOST => 'Lost',
-            self::TERMINATED => 'Terminated',
+            self::SUSPENDED => 'Suspendue',
+            self::LOST => 'Perdue',
+            self::TERMINATED => 'Résiliée', //=résiliée
         };
     }
 
     public function badgeColor(): string
     {
         return match ($this) {
-            self::ACTIVE => 'success',
-            self::INACTIVE => 'secondary',
-            self::SUSPENDED => 'warning',
-            self::LOST => 'danger',
-            self::TERMINATED => 'dark',
+            self::ACTIVE => 'success-500',
+            self::INACTIVE => 'gray-400',
+            self::SUSPENDED => 'indigo-500',
+            self::LOST => 'destructive-500',
+            self::TERMINATED => 'blue-400',
         };
     }
 
@@ -51,4 +51,5 @@ enum SimStatutEnum: string
 
         return in_array($this, self::statutsAffectables(), true);
     }
+
 }

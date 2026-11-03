@@ -9,6 +9,7 @@ use App\Repository\SimCardRepository;
 use App\Exception\IncompatibleImportFormatException;
 use App\Repository\StatusRepository;
 use App\Service\SimCardImportService;
+use App\Enum\SimSituation;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -21,10 +22,25 @@ use Symfony\UX\Turbo\TurboBundle;
 final class SimCardController extends AbstractController
 {
     #[Route(name: 'app_simCards', methods: ['GET'])]
-    public function index(SimCardRepository $simCardRepository): Response
+    public function index(Request $request, SimCardRepository $simCardRepository): Response
     {
+        $situation = SimSituation::tryFrom((string) $request->query->get('situation', '')) ;
+        $year = $request->query->getInt('year', (int) date('Y'));
+        $qb = $simCardRepository->createQueryBuilder('s')->orderBy('s.created_at', 'DESC');
+        if ($situation !== null) 
+        {
+            $simCardRepository->applySituation($qb, 
+                $situation,
+                new \DateTimeImmutable("$year-01-01"),
+                new \DateTimeImmutable("$year-12-31"),
+                's', // l'alias de SimCard dans cette requête
+            );
+        }
         return $this->render('sim_card/sim_card/index.html.twig', [
-            'sim_cards' => $simCardRepository->findBy([], ['created_at' => 'DESC']),
+            // 'sim_cards' => $simCardRepository->findBy([], ['created_at' => 'DESC']),
+            'sim_cards' => $qb->getQuery()->getResult(),
+            'situation' => $situation,
+            'year' => $year
         ]);
     }
 

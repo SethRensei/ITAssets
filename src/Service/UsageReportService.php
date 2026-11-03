@@ -80,9 +80,9 @@ class UsageReportService
         ];
     }
 
-    /*
-        Rapprochement massif des phone number
-        skipped== ignorés
+    /** 
+     * Rapprochement massif des phone number
+    *    skipped== ignorés
     */
     /**
      * @param array<array{usageId: int, simCard: ?SimCard}> $associations
@@ -92,7 +92,7 @@ class UsageReportService
     {
         $processed = 0;
         $skipped = 0;
-
+  
         foreach ($associations as $association) {
 
             if (!$association['simCard']) {
@@ -168,6 +168,7 @@ class UsageReportService
 */
     public function generateReport(int $year): array
     {
+        
         $from = new \DateTimeImmutable("$year-01-01");
         $to = new \DateTimeImmutable("$year-12-31");
 

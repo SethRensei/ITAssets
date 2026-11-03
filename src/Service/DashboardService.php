@@ -3,8 +3,9 @@
 namespace App\Service; 
 
 use App\Entity\{Asset, Assignment, MonthlyUsage, SimCard};
-use App\Enum\{AssetState, SimStatutEnum, ReconciliationStatus};
-use App\Repository\MonthlyUsageRepository;
+use App\Enum\{AssetState, SimStatutEnum, SimSituation, ReconciliationStatus, LineType};
+use App\Repository\{MonthlyUsageRepository, SimCardRepository};
+use App\Service\{LineTypeResolverService, UsageReportService};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -19,16 +20,19 @@ class DashboardService
     private const FALLBACK_COLORS = ['#2a78d6', '#1baf7a', '#6250d6', '#e87ba4'];
 
 // Statuts SIM sans jaune ni rouge, réservés aux opérateurs
-private const SIM_STATUS_COLORS = [
-    'active' => '#2a78d6', 'inactive' => '#b4b2a9', 'suspended' => '#1baf7a',
-    'lost' => '#6250d6', 'terminated' => '#5f5e5a',
-];
+    private const SIM_STATUS_COLORS = [
+        'active' => '#1baf7a', 'inactive' => '#b4b2a9', 'suspended' => '#6250d6',
+        'lost' => '#D40000', 'terminated' => '#2a78d6',
+    ];
+
 
     public function __construct(
         private EntityManagerInterface $em,
         private MonthlyUsageRepository $usages,
         private UsageReportService $repartition,
         private CacheInterface $cache,
+        private SimCardRepository $sims,
+        private UsageReportService $lineTypeReport,
     ) {}
 
     public function getData(int $year): array
@@ -47,7 +51,34 @@ private const SIM_STATUS_COLORS = [
         $from = new \DateTimeImmutable("$year-01-01");
         $to = new \DateTimeImmutable("$year-12-31");
 
-        // --- Coûts mensuels par opérateur
+    // ---========== Coûts mensuels par opérateur avec classification par type de ligne PABX/Cellulaire
+        $report = $this->lineTypeReport->generateReport($year);
+        $cost = $this->buildCostChart($report);
+       // $cost = $this->monthlyCostByOperatorAndLineType($from, $to);
+        //$monthTotals = $cost['month_totals'];
+        $monthTotals = $report['monthly_totals'];
+
+        // ... $latest, $latestMonth, $lastCost, $prevCost, $trend inchangés
+
+        $situation = [];
+        foreach (SimSituation::cases() as $case) {
+            $situation[$case->value] = [
+                'label' => $case->getLabel(),
+                'hint' => $case->getHint(),
+                'count' => $this->sims->countBySituation($case, $from, $to),
+            ];
+        }
+        $situationChart = ['labels' => [], 'values' => [], 'keys' => []];
+        foreach ([SimSituation::ASSIGNED, SimSituation::UNASSIGNED,
+            SimSituation::UNASSIGNED_WITH_USAGE,
+            SimSituation::INACTIVE_WITH_USAGE,
+            SimSituation::ASSIGNED_INACTIVE, ] as $case) 
+        {
+            $situationChart['labels'][] = $case->getLabel();
+            $situationChart['values'][] = $situation[$case->value]['count'];
+            $situationChart['keys'][] = $case->value;
+        }
+        //Delete
         $series = [];
         $monthTotals = array_fill(1, 12, 0.0);
         foreach ($this->usages->totalsBySupplierAndMonth($from, $to, self::STATUS_IGNORED) as $r) {
@@ -64,20 +95,20 @@ private const SIM_STATUS_COLORS = [
         $prevCost = ($latestMonth && $latestMonth > 1) ? $monthTotals[$latestMonth - 1] : null;
         $trend = ($prevCost && $prevCost > 0) ? ($lastCost - $prevCost) / $prevCost * 100 : null;
 
-        // --- Parc SIM
+        // ---========== Parc SIM ===========
         $simsByStatus = $this->simsByStatus();
         $activeLabel = $this->enumLabel(SimStatutEnum::ACTIVE);
+        $unactiveLabel = $this->enumLabel(SimStatutEnum::INACTIVE);
 
-        // --- Départements (même calcul que le rapport)
+        // --- ===== Départements (même calcul que le rapport) =========
         $table = $this->repartition->generatePivotTableForAllocation($year);
         $departments = $table['departments'];
-        //dd($departments);
         $unassigned = $departments['Non affecté']['yearly_total'] ?? 0.0;
         unset($departments['Non affecté']);
         uasort($departments, fn($a, $b) => $b['yearly_total'] <=> $a['yearly_total']);
         $topDepartments = array_slice(array_map(fn($d) => round($d['yearly_total']), $departments), 0, 8, true);
 
-        // --- Parc matériel
+        // --- ========== Parc matériel ================
         $totalAssets = $this->em->getRepository(Asset::class)->count([]);
         $assignedAssets = $this->countAssignedAssets();
         $age = $this->assetAgeBuckets();
@@ -89,27 +120,34 @@ private const SIM_STATUS_COLORS = [
             'kpis' => [
                 'total_sims' => array_sum($simsByStatus),
                 'active_sims' => $simsByStatus[$activeLabel] ?? 0,
+                'unactive_sims' =>$simsByStatus[$unactiveLabel]?? 0,
                 'stock_sims' => $this->countStockSims(),
-                'assigned_sims' => $this->countAssignedSims(),
+                'assigned_sims' => $situation['assigned']['count'],
+                // 'assigned_sims' => $this->countAssignedSims(),
                 'last_cost' => $lastCost,
                 'trend' => $trend,
                 'year_cost' => array_sum($monthTotals),
             ],
-            'monthly' => array_map(
-                fn($supplier, $values) => ['label' => $supplier, 'data' => array_map('round', array_values($values)),
-                     'backgroundColor' => $this->supplierColor($supplier),],
-                array_keys($series),
-                $series
-            ),
+            'monthly' => $cost['datasets'],
+            'cost_by_type' => $cost['by_type'],
+            'situation' => $situation,
+            'situation_chart' => $situationChart,
+            // 'monthly' => array_map(
+            //     fn($supplier, $values) => ['label' => $supplier, 'data' => array_map('round', array_values($values)),
+            //          'backgroundColor' => $this->supplierColor($supplier),],
+            //     array_keys($series),
+            //     $series
+            // ),
             'sims_by_status' => $this->series($simsByStatus)+ ['colors' => $this->simStatusColors(array_keys($simsByStatus))],
             'top_departments' => $this->series($topDepartments),
             'top_extra' => $latest ? $this->usages->topExtraCost($latest, self::STATUS_IGNORED) : [],
             'top_consumers' => $latest ? ['period' => $latest, 'rows' => $this->topConsumers($latest)] : null,
             'alerts' => [
-                'pending_usages' => $this->usages->count(['reconciliationStatus' => self::STATUS_PENDING]),
+                'pending_usages' => $this->usages->count(['reconciliationStatus' => 'self::STATUS_PENDING']),
                 'pending_sim_confirmations' => $this->countPendingConfirmations('simCard'),
                 'inconsistent_sims' => $this->countInconsistentSims(),
-                'idle_sims' => $latest ? $this->countIdleSims($latest) : 0,
+                'idle_sims' => $situation['active_without_usage']['count'],
+                // 'idle_sims' => $latest ? $this->countIdleSims($latest) : 0,
                 'unassigned_cost' => $unassigned,
                 'unknown_numbers' => $this->countUnknownNumbers(),
                 'duplicate_sims' => $this->countDuplicateSims(),
@@ -137,6 +175,64 @@ private const SIM_STATUS_COLORS = [
         ];
     }
 
+    /**
+     * Génère le graphique empilé (opérateur × type de ligne) à partir du rapport des types de lignes,
+     *  garantissant que le tableau de bord et la page du rapport présentent systématiquement les mêmes montants..
+     */
+    private function buildCostChart(array $report): array
+    {
+        // Only place that reads the report keys: adapt here if generateReport() names them differently
+        $matrix = [];   // operator => line type => month => amount
+        foreach ($report['line_types'] as $typeKey => $type) {
+            foreach ($type['suppliers'] as $operator => $data) {
+                $matrix[$operator][$typeKey] = $data['values'];
+            }
+        }
+        ksort($matrix);
+
+        $datasets = [];
+        $byOperator = [];
+        $totals = ['mobile' => 0.0, 'pabx' => 0.0, 'total' => 0.0];
+
+        foreach ($matrix as $operator => $types) {
+            $color = $this->supplierColor($operator);
+            $byOperator[$operator] = ['color' => $color, 'mobile' => 0.0, 'pabx' => 0.0, 'total' => 0.0];
+
+            foreach (LineType::cases() as $case) {
+                $values = $types[$case->value] ?? array_fill(1, 12, 0.0);
+                $sum = array_sum($values);
+
+                $byOperator[$operator][$case->value] = $sum;
+                $byOperator[$operator]['total'] += $sum;
+                $totals[$case->value] += $sum;
+                $totals['total'] += $sum;
+
+                if ($sum <= 0.0) {
+                    continue;
+                }
+
+                // Same hue per operator: solid for mobile, lighter for PABX stacked above
+                $datasets[] = [
+                    'label' => sprintf('%s — %s', $operator, $case->getLabel()),
+                    'data' => array_map(fn(float $v) => (int) round($v), array_values($values)),   // real FCFA, not millions
+                    'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.55) : $color,
+                ];
+            }
+        }
+
+        return ['datasets' => $datasets, 'by_type' => ['operators' => $byOperator, 'totals' => $totals]];
+    }
+
+
+    private function tint(string $hex, float $ratio): string
+    {
+        [$r, $g, $b] = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
+        $mix = static fn(int $c): int => (int) round($c + (255 - $c) * $ratio);
+
+        return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
+    }
+
+    // Delete
     /** @return array<string, int> libellé du statut => nombre de SIM */
     private function simsByStatus(): array
     {
@@ -154,14 +250,6 @@ private const SIM_STATUS_COLORS = [
         return $out;
     }
 
-    private function countAssignedSims(): int
-    {
-        return (int) $this->em->createQueryBuilder()
-            ->select('COUNT(DISTINCT s.id)')
-            ->from(SimCard::class, 's')
-            ->join('s.assignments', 'a', 'WITH', 'a.returned_at IS NULL')
-            ->getQuery()->getSingleScalarResult();
-    }
 
     /** SIM affectable (selon l'enum ) sans affectation en cours. */
     private function countStockSims(): int
@@ -199,20 +287,6 @@ private const SIM_STATUS_COLORS = [
             ->join('s.assignments', 'a', 'WITH', 'a.returned_at IS NULL')
             ->andWhere('s.sim_status IN (:bad)')
             ->setParameter('bad', [SimStatutEnum::LOST->value, SimStatutEnum::TERMINATED->value])
-            ->getQuery()->getSingleScalarResult();
-    }
-
-    /** SIM active sans aucune consommation sur le dernier mois facturé. */
-    private function countIdleSims(\DateTimeImmutable $latest): int
-    {
-        return (int) $this->em->createQueryBuilder()
-            ->select('COUNT(s.id)')
-            ->from(SimCard::class, 's')
-            ->leftJoin(MonthlyUsage::class, 'u', 'WITH', 'u.simCard = s AND u.billingPeriod = :latest')
-            ->andWhere('s.sim_status = :active')
-            ->andWhere('u.id IS NULL')
-            ->setParameter('latest', $latest)
-            ->setParameter('active', SimStatutEnum::ACTIVE->value)
             ->getQuery()->getSingleScalarResult();
     }
 
@@ -413,7 +487,7 @@ private const SIM_STATUS_COLORS = [
           return  $this->em->createQueryBuilder()
             ->select('u.id AS id', 'sc.id AS sim_id', 'sc.phone AS phone', 's.name AS supplier',
                     'u.offerName AS offer', 'u.bundleCost AS bundle', 'u.otherCost AS extra')
-            ->addSelect('(' . MonthlyUsageRepository::TOTAL . ') AS HIDDEN total_calc')
+            ->addSelect('(' . MonthlyUsageRepository::total('u') . ') AS HIDDEN total_calc')
             ->from(MonthlyUsage::class, 'u')
             ->join('u.simCard', 'sc')
             ->join('u.supplier', 's')
@@ -431,15 +505,6 @@ private const SIM_STATUS_COLORS = [
         foreach ([...$fetch('u.otherCost'), ...$fetch('total_calc')] as $r) {
             $rows[$r['id']] = $r;
         }
-        // foreach (array_merge($fetch('u.otherCost'), $fetch('u.bundleCost')) as $r) {
-            
-        //     $r['bundle'] = (float) $r['bundle'];
-        //     $r['extra'] = (float) $r['extra'];
-        //     $r['total'] = $r['bundle'] + $r['extra'];
-        //     $rows[$r['id']] = $r;
-        // }
-        // usort($rows, fn(array $a, array $b) => $b['total'] <=>$a['total']);
-        // return array_slice($rows, 0, 10);
         if (!$rows) {
             return [];
         }
