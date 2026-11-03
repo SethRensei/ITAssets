@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Supplier;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @extends ServiceEntityRepository<Supplier>
@@ -16,18 +17,23 @@ class SupplierRepository extends ServiceEntityRepository
         parent::__construct($registry, Supplier::class);
     }
 
-    //Opérateur téléphonique Uniquement
-    
-    public function findTelecomSuppliers(): array
+    //Opérateur téléphonique Uniquement : queryBuilder pour typeForm
+    public function createTelecomSuppliersQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('s')
             ->andWhere(
                 'UPPER(s.name) LIKE :airtel
-             OR UPPER(s.name) LIKE :mtn'
+                OR UPPER(s.name) LIKE :mtn'
             )
             ->setParameter('airtel', '%AIRTEL%')
             ->setParameter('mtn', '%MTN%')
-            ->orderBy('s.name', 'ASC')
+            ->andWhere('s.status = true')
+            ->orderBy('s.name', 'ASC');
+    }
+
+    public function findTelecomSuppliers(): array
+    {
+        return $this->createTelecomSuppliersQueryBuilder()
             ->getQuery()
             ->getResult();
     }

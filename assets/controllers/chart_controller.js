@@ -3,24 +3,178 @@ import Chart from 'chart.js/auto';
 
 //const PALETTE = ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'];
 const PALETTE = ['#2a78d6', '#1baf7a', '#6250d6', '#e87ba4', '#14b8a6', '#64748b', '#0ea5e9', '#8b5cf6'];
+const DEFAULTS = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            display: true,
+            position: "bottom",
+            align: "start", // 'end' pour la mettre en bas à droite
+            labels: {
+                usePointStyle: true,
+                pointStyle: "rectRounded",
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 14,
+                font: { size: 12 } },
+        },
+    },
+};
 
-export default class extends Controller {
-    static values = { type: String, labels: Array, datasets: Array, options: Object };
+const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
+
+    function deepMerge(base, extra) {
+        const out = { ...base };
+        for (const [key, value] of Object.entries(extra ?? {})) {
+            out[key] =
+                isObject(value) && isObject(out[key])
+                    ? deepMerge(out[key], value)
+                    : value;
+        }
+        return out;
+    }
+
+
+// Écrit le total de chaque barre empilée au-dessus d'elle
+const stackTotals = {
+    id: 'stackTotals',
+    afterDatasetsDraw(chart, _args, opts) {
+        if (!opts?.enabled) return;
+
+        const { ctx } = chart;
+        const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        ctx.save();
+        ctx.font = '600 11px sans-serif';
+        ctx.fillStyle = getComputedStyle(chart.canvas).color; // suit le mode clair ou sombre
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        chart.data.labels.forEach((_label, i) => {
+            let total = 0;
+            let tip = null;
+            let x = null;
+
+            chart.data.datasets.forEach((ds, di) => {
+                if (!chart.isDatasetVisible(di)) return;
+                const bar = chart.getDatasetMeta(di).data[i];
+                if (!bar) return;
+
+                x = bar.x;
+                const value = Number(ds.data[i]) || 0;
+                if (value > 0) {
+                    total += value;
+                    tip = tip === null ? bar.y : Math.min(tip, bar.y);
+                }
+            });
+
+            if (total > 0 && tip !== null) {
+                ctx.fillText(nf.format(total / opts.divisor), x, tip - 4);
+            }
+        });
+
+        ctx.restore();
+    },
+};
+
+    Chart.register(stackTotals);
+
+    export default class extends Controller {
+        static values = {
+            type: String,
+            labels: Array,
+            datasets: Array,
+            options: Object,
+            links: Array,                                   // une URL par barre : le clic ouvre la liste
+            currency: String,                               // ex. "FCFA" : montants réels en infobulle
+            totals: Boolean,                                // total au-dessus des barres empilées
+            unit: { type: Number, default: 1000000 },       // axe en millions
+     };
 
     connect() {
-        const type = this.typeValue;
+        const options = deepMerge(DEFAULTS, this.optionsValue);
+        const valueAxis = options.indexAxis === 'y' ? 'x' : 'y';
+
+        if (this.hasCurrencyValue) {
+            this.applyCurrency(options, valueAxis);
+        }
+        if (this.totalsValue) {
+            options.plugins.stackTotals = { enabled: true, divisor: this.unitValue };
+            options.layout = deepMerge({ padding: { top: 18 } }, options.layout);
+        }
+        if (this.linksValue.length) {
+            this.applyLinks(options);
+        }
+
         const datasets = this.datasetsValue.map((ds, i) => {
             if (ds.backgroundColor) return ds;
             // Anneau : une couleur par part. Autres types : une couleur par série.
-            return { ...ds, backgroundColor: type === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
+            return { ...ds, backgroundColor: this.typeValue === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
         });
 
         this.chart = new Chart(this.element.querySelector('canvas'), {
-            type,
+            type: this.typeValue,
             data: { labels: this.labelsValue, datasets },
-            options: { responsive: true, maintainAspectRatio: false, ...this.optionsValue },
+            options,
         });
     }
+
+    applyCurrency(options, valueAxis) {
+        const currency = this.currencyValue;
+        const unit = this.unitValue;
+        const full = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+        const short = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+        const amount = (ctx) => Number(ctx.parsed[valueAxis]) || 0;
+
+        options.scales = options.scales ?? {};
+        options.scales[valueAxis] = options.scales[valueAxis] ?? {};
+        options.scales[valueAxis].ticks = {
+            ...(options.scales[valueAxis].ticks ?? {}),
+            callback: (value) => short.format(value / unit),
+        };
+
+        options.plugins.tooltip = {
+            ...(options.plugins.tooltip ?? {}),
+            mode: 'index',
+            intersect: false,
+            filter: (item) => amount(item) > 0,
+            callbacks: {
+                label: (ctx) => `${ctx.dataset.label} : ${full.format(amount(ctx))} ${currency}`,
+                footer: (items) => items.length > 1
+                    ? `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`
+                    : '',
+            },
+        };
+    }
+
+    applyLinks(options) {
+        options.onClick = (_event, elements) => {
+            const url = elements.length ? this.linksValue[elements[0].index] : null;
+            if (!url) return;
+            window.Turbo ? window.Turbo.visit(url) : (window.location.href = url);
+        };
+        options.onHover = (event, elements) => {
+            event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+        };
+    }
+// export default class extends Controller {
+//     static values = { type: String, labels: Array, datasets: Array, options: Object };
+
+//     connect() {
+//         const type = this.typeValue;
+//         const datasets = this.datasetsValue.map((ds, i) => {
+//             if (ds.backgroundColor) return ds;
+//             // Anneau : une couleur par part. Autres types : une couleur par série.
+//             return { ...ds, backgroundColor: type === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
+//         });
+
+//         this.chart = new Chart(this.element.querySelector('canvas'), {
+//             type,
+//             data: { labels: this.labelsValue, datasets },
+//             options: { responsive: true, maintainAspectRatio: false, ...this.optionsValue },
+//         });
+//     }
 
     disconnect() {
         this.chart?.destroy(); // indispensable avec Turbo, sinon « Canvas is already in use »

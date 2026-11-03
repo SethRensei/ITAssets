@@ -5,13 +5,13 @@ namespace App\Enum;
 enum LineType: string
 {
     case MOBILE = 'mobile';
-    case PABX = 'pabx';
+    case PABX = 'pabx'; // lignes fixes
 
     public function getLabel(): string
     {
         return match ($this) {
             self::MOBILE => 'Cellulaires',
-            self::PABX => 'PABX (lignes fixes)',
+            self::PABX => 'PABX',
         };
     }
 }

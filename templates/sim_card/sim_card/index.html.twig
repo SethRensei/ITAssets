@@ -14,6 +14,14 @@
             </a>
         </div>
     </div>
+    {# ===== Pour les cartes cliquables sur le dashboard ========= #}
+    {% if situation %}
+        <div class="inline-flex items-center gap-2 px-3 py-1 mb-3 text-sm rounded-full bg-amber-50 text-amber-800">
+            Filtre : {{ situation.label }} ({{ year }})
+            <a href="{{ path('app_simCards') }}" class="font-semibold" title="Retirer le filtre">✕</a>
+        </div>
+    {% endif %}
+    {# ===== Pour les cartes cliquables sur le dashboard ========= #}
     {% include "_partial/_modal_content.html.twig" %}
 
     <table id="sim-cards_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">

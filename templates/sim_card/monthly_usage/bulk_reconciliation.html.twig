@@ -20,7 +20,7 @@
                     <th>Période</th>
                     <th>Numéro</th>
                     <th>Bundle</th>
-                    <th>Prix total </th>
+                    <th>Prix total FCFA</th>
                     <th style="min-width: 260px;">SIM à associer</th>
                 </tr>
             </thead>
@@ -31,7 +31,7 @@
                         <td data-filter="true">{{ usage.billingPeriod|date('m/Y') }}</td>
                         <td data-filter="true">{{ usage.PhoneNumber }}</td>
                         <td>{{ usage.offerName }}</td>
-                        <td>{{ ((usage.bundleCost ?? 0) + (usage.otherCost ?? 0))|number_format(2, ',', ' ') }} FCFA</td>
+                        <td>{{ ((usage.bundleCost ?? 0) + (usage.otherCost ?? 0))|number_format(0, ',', ' ') }} </td>
                         
                         <td>
                             <input type="hidden" name="associations[{{ usage.id }}][usageId]" value="{{ usage.id }}">

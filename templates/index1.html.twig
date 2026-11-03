@@ -18,12 +18,16 @@
         {% if hint %}<div class="text-xs text-gray-400">{{ hint }}</div>{% endif %}
     </div>
 {% endmacro %}
-{% macro kpi(label, value, hint, icon, tone, trend) %}
+{% macro kpi(label, value, hint, icon, tone, trend, url) %}
     {% set tones = {
         blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600',
         amber: 'bg-amber-50 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600'
     } %}
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-start gap-3">
+    {# ---------- Pour rendre les cartes redirectionnelles -----  #}
+    {% set tag = url ? 'a' : 'div' %}
+    <{{ tag }} {% if url %}href="{{ url }}"{% endif %}
+        class="block bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-start gap-3 {{ url ? 'hover:shadow-md hover:border-gray-200 transition' : '' }}">
+    {# <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-start gap-3"> #}
         <div class="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center {{ tones[tone|default('gray')] }}">
             <i class="fas {{ icon }}"></i>
         </div>
@@ -40,7 +44,8 @@
                 {% if hint %}<span class="text-gray-500">{{ hint }}</span>{% endif %}
             </div>
         </div>
-    </div>
+    {# </div> #}
+    </{{ tag }}>
 {% endmacro %}
 
 {% macro alert(label, count, url, tone) %}
@@ -63,7 +68,7 @@
 <div class="flex items-center justify-between mb-5">
     <div>
         <h1 class="text-xl font-semibold text-gray-900">Dashboard</h1>
-        <p class="text-sm text-gray-500 font-bold bg-teal-500">
+        <p class="text-sm text-gray-500 font-bold bg-primary-300">
             Exercice {{ year }}
             {% if data.latest %}· dernière facturation importée : {{ data.latest|date('m/Y') }}{% endif %}
         </p>
@@ -78,23 +83,44 @@
 </div>
 
 {# --- Indicateurs --- #}
+    {# =============== Situation DU PARC des SIMS ================== #}
+<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Situation du parc SIM — {{ year }}</h2>
 <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-5">
     {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), null, 'fa-sim-card', 'blue') }}
-    {{ ui.kpi('SIM actives', k.active_sims|number_format(0, ',', ' '), null, 'fa-signal', 'green') }}
     {{ ui.kpi('En stock', k.stock_sims|number_format(0, ',', ' '), 'disponibles', 'fa-box', 'amber') }}
-    {{ ui.kpi('Affectées', k.assigned_sims|number_format(0, ',', ' '), null, 'fa-user-check', 'gray') }}
-    {{ ui.kpi('Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' F', 'vs mois précédent', 'fa-coins', 'blue', k.trend) }}
-    {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' F', null, 'fa-chart-line', 'gray') }}
+     {{ ui.kpi('SIM actives', k.active_sims|number_format(0, ',', ' '), null, 'fa-signal', 'green') }} 
+     {{ ui.kpi('SIM inactives', k.unactive_sims|number_format(0, ',', ' '), null, 'fa-signal', 'red') }}
+    {{ ui.kpi('Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' Frs', 'vs mois précédent', 'fa-coins', 'blue', k.trend) }}
+    {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'gray') }}<br>
+    {% set cards = {
+        assigned: ['fa-user-check', 'blue'],
+        unassigned: ['fa-box-open', 'gray'],
+        unassigned_with_usage: ['fa-user-slash', 'amber'],
+        inactive_with_usage: ['fa-power-off', 'amber'],
+        assigned_inactive: ['fa-exclamation-triangle', 'amber']
+    } %}
+        {% for key, style in cards %}
+            {% set row = data.situation[key] %}
+            {# Les deux premières cartes sont informatives, les autres signalent une anomalie quand elles sont > 0 #}
+            {% set tone = (key in ['assigned', 'unassigned'] or row.count == 0) ? (key == 'assigned' ? 'blue' : 'gray') : 'amber' %}
+            {{ ui.kpi(row.label, row.count|number_format(0, ',', ' '), row.hint, style[0], tone, null,
+            path('app_simCards', {situation: key, year: year})) }}
+        {% endfor %}
+        {{ ui.kpi('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
+    {# {{ ui.kpi('Affectées', k.assigned_sims|number_format(0, ',', ' '), null, 'fa-user-check', 'gray') }} #}
+    
 </div>
 
-{# --- Graphiques --- #}
-<div class="flex gap-4 text-xs text-gray-600 mb-2">
+{# ---------------- Graphiques --------------------- #}
+{# =============== COUT MENSUEL PAR OPERATEUR  ================== #}
+{# <div class="flex gap-4 text-xs text-gray-600 mb-2">
     {% for ds in data.monthly %}
         <span class="flex items-center gap-1.5">
             <span class="w-2.5 h-2.5 rounded-sm" style="background: {{ ds.backgroundColor }}"></span>{{ ds.label }}
         </span>
     {% endfor %}
-</div>
+</div> #}
+   
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
     <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût mensuel par opérateur</h2>
@@ -103,22 +129,89 @@
              data-chart-type-value="bar"
              data-chart-labels-value="{{ data.months|json_encode }}"
              data-chart-datasets-value="{{ data.monthly|json_encode }}"
-             data-chart-options-value="{{ ({ scales: { x: { stacked: true }, y: { stacked: true } } })|json_encode }}">
+             data-chart-options-value="{{ ({ plugins: {legend: { display: true, position: 'right', align: 'end', reverse: true,
+             labels: { usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 8, boxHeight: 8, padding: 14, font: { size: 12 } },
+              }},
+             scales: { x: { stacked: true }, y: { stacked: true, title: { display: true, text: 'Millions de FCFA'} } } 
+             })|json_encode }}">
             <canvas></canvas>
         </div>
+            <a href="{{ path('app_monthly_report', {annee: year}) }}"  class="text-xs text-primary-600 hover:underline mt-2 inline-block">Voir les détails  →</a>
+            {# {% set ct = data.cost_by_type %}
+            <table class="w-full text-xs mt-3">
+                <thead>
+                    <tr class="text-left text-gray-400 border-b border-gray-100">
+                        <th class="py-1">Opérateur</th>
+                        <th class="text-right">Cellulaires</th>
+                        <th class="text-right">PABX</th>
+                        <th class="text-right">Total</th>
+                        <th class="text-right">Part PABX</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, r in ct.operators %}
+                        <tr class="border-b border-gray-50">
+                            <td class="py-1">
+                                <span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style="background: {{ r.color }}"></span>{{ name }}
+                            </td>
+                            <td class="text-right">{{ r.mobile|number_format(0, ',', ' ') }}</td>
+                            <td class="text-right">{{ r.pabx|number_format(0, ',', ' ') }}</td>
+                            <td class="text-right font-medium">{{ r.total|number_format(0, ',', ' ') }}</td>
+                            <td class="text-right text-gray-500">{{ r.total > 0 ? (r.pabx / r.total * 100)|number_format(1, ',', ' ') ~ ' %' : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="font-semibold">
+                        <td class="py-1">Total {{ year }}</td>
+                        <td class="text-right">{{ ct.totals.mobile|number_format(0, ',', ' ') }}</td>
+                        <td class="text-right">{{ ct.totals.pabx|number_format(0, ',', ' ') }}</td>
+                        <td class="text-right">{{ ct.totals.total|number_format(0, ',', ' ') }}</td>
+                        <td class="text-right text-gray-500">{{ ct.totals.total > 0 ? (ct.totals.pabx / ct.totals.total * 100)|number_format(1, ',', ' ') ~ ' %' : '—' }}</td>
+                    </tr>
+                </tfoot>
+            </table> #}
     </div>
+{# =============== SIMS PAR STATUT ================== #}
+        {% set sc = data.situation_chart %}
+        {% set links = [] %}
+        {% for key in sc.keys %}
+            {% set links = links|merge([path('app_simCards', {situation: key, year: year})]) %}
+        {% endfor %}
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3">SIM par statut</h2>
+            {{ ui.chart('doughnut', data.sims_by_status, 'h-60') }}
+
+            <h3 class="text-xs font-medium text-gray-500 mt-4 mb-1 bg-amber-400">Situation du parc — {{ year }}</h3>
+            <div class="relative h-52"
+                data-controller="chart"
+                data-chart-type-value="bar"
+                data-chart-labels-value="{{ sc.labels|json_encode }}"
+                data-chart-datasets-value="{{ [{ label: 'SIM', data: sc.values, backgroundColor: '#378ADD', barThickness: 14, borderRadius: 3 }]|json_encode }}"
+                data-chart-links-value="{{ links|json_encode }}"
+                data-chart-options-value="{{ ({
+             indexAxis: 'y',
+             plugins: { legend: { display: false } },
+             scales: { x: { ticks: { precision: 0 } }, y: { grid: { display: false } } }
+         })|json_encode }}"
+            >
+                <canvas></canvas>
+            </div>
+        </div>
+    {# <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <h2 class="text-sm font-semibold text-gray-700 mb-3">SIM par statut</h2>
         {{ ui.chart('doughnut', data.sims_by_status, 'h-72') }}
-        {# <div class="relative h-72"
+         <div class="relative h-72"
              data-controller="chart"
              data-chart-type-value="doughnut"
              data-chart-labels-value="{{ data.sims_by_status|keys|json_encode }}"
-             data-chart-datasets-value="{{ [{ data: data.sims_by_status|values }]|json_encode }}">
+             data-chart-datasets-value="{{ [{ data: data.sims_by_status}]|json_encode }}"
+           >
             <canvas></canvas>
-        </div> #}
-    </div>
+        </div> 
+           
+    </div> #}
 </div>
 
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
@@ -145,7 +238,7 @@
             {{ ui.alert('Remises SIM en attente de confirmation', a.pending_sim_confirmations, '#', 'amber') }}
             {# {{ ui.alert('Remises en attente de confirmation', a.pending_confirmations, '#', 'amber') }} #}
             {{ ui.alert('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
-            {{ ui.alert('SIM actives sans consommation', a.idle_sims, '#', 'amber') }}
+            {{ ui.alert('SIM actives sans consommation', a.idle_sims, 'app_simCards', 'amber') }}
             {{ ui.alert('Numéros inconnus', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
             {{ ui.alert('Doublons détectés', a.duplicate_sims, '#', 'amber') }}
         </div>
@@ -216,6 +309,7 @@
         </div>
     </div>
 </div>
+    
 {# =============== Top des consommateurs hors forfait ================== #}
 {% set tc = data.top_consumers %}
 {% if tc %}
