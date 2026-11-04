@@ -29,49 +29,49 @@ class UserApiController extends AbstractController
     }
 
 
-    #[Route('/current', name: 'api_users_current', methods: ['GET'])]
-    public function current(): JsonResponse
-    {
-        $user = $this->getUser();
-
-        // Utilisateur local de test
-        if (!$user) {
-            $user = new User();
-            $user->setUsername('benie');
-            $user->setFullname('Ngoko Bienvenue Benie');
-            $user->setRoles(['ROLE_ADMIN']);
-            $user->setStatus(true);
-        }
-
-        return $this->json(
-            $user,
-            Response::HTTP_OK,
-            [],
-            ['groups' => ['user:read']]
-        );
-    }
-
-    // /**
-    //  * GET /api/users/{id}
-    //  */
     // #[Route('/current', name: 'api_users_current', methods: ['GET'])]
     // public function current(): JsonResponse
     // {
     //     $user = $this->getUser();
 
+    //     // Utilisateur local de test
     //     if (!$user) {
-    //         return $this->json(
-    //             ['message' => 'Utilisateur non authentifié.'],
-    //             Response::HTTP_UNAUTHORIZED
-    //         );
+    //         $user = new User();
+    //         $user->setUsername('benie');
+    //         $user->setFullname('Ngoko Bienvenue Benie');
+    //         $user->setRoles(['ROLE_ADMIN']);
+    //         $user->setStatus(true);
     //     }
 
-    //         return $this->json(
+    //     return $this->json(
     //         $user,
     //         Response::HTTP_OK,
     //         [],
     //         ['groups' => ['user:read']]
     //     );
     // }
+
+    /**
+     * GET /api/users/{id}
+     */
+    #[Route('/current', name: 'api_users_current', methods: ['GET'])]
+    public function current(): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+            return $this->json(
+                ['message' => 'Utilisateur non authentifié.'],
+                Response::HTTP_UNAUTHORIZED
+            );
+        }
+
+            return $this->json(
+            $user,
+            Response::HTTP_OK,
+            [],
+            ['groups' => ['user:read']]
+        );
+    }
 
 }
