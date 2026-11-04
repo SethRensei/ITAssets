@@ -30,11 +30,16 @@ class LocationStat
     // ============================================================
 
     /**
-     * ID de la location provenant du système Locations.
+     * Identifiant d'une unité organisationnelle de type Site.
      *
-     * IMPORTANT :
-     * Location n'est pas une entité Doctrine dans ce projet.
-     * On conserve donc uniquement son identifiant.
+     * Correspond à :
+     * ENI_CoreDB.dbo.org_units.org_id
+     *
+     * Seuls les enregistrements dont :
+     *
+     * unit_type = 'Site'
+     *
+     * peuvent être utilisés dans LocationStat.
      */
     #[ORM\Column(name: 'location_id')]
     #[Groups(['location_stat:read'])]
@@ -149,7 +154,7 @@ class LocationStat
     {
         if ($locationId <= 0) {
             throw new \InvalidArgumentException(
-                'L\'ID de la location doit être supérieur à 0.'
+                'L\'ID du site doit être supérieur à 0.'
             );
         }
 
@@ -351,29 +356,29 @@ class LocationStat
      * et non une entité Doctrine.
      */
     public function toArray(?string $locationName = null): array
-{
-    return [
-        'id' => $this->id,
+    {
+        return [
+            'id' => $this->id,
 
-        'locationId' => $this->locationId,
-        'locationName' => $locationName,
+            'locationId' => $this->locationId,
+            'locationName' => $locationName,
 
-        'year' => $this->year,
-        'month' => $this->month,
+            'year' => $this->year,
+            'month' => $this->month,
 
-        'totalImpressions' => $this->totalImpressions,
-        'eniTotalMonth' => $this->eniTotalMonth,
-        'percentage' => $this->percentage,
-        'printerCount' => $this->printerCount,
+            'totalImpressions' => $this->totalImpressions,
+            'eniTotalMonth' => $this->eniTotalMonth,
+            'percentage' => $this->percentage,
+            'printerCount' => $this->printerCount,
 
-        'createdAt' => $this->createdAt?->format(
-            \DateTimeInterface::ATOM
-        ),
+            'createdAt' => $this->createdAt?->format(
+                \DateTimeInterface::ATOM
+            ),
 
-        'updatedAt' => $this->updatedAt?->format(
-            \DateTimeInterface::ATOM
-        ),
-    ];
-}
+            'updatedAt' => $this->updatedAt?->format(
+                \DateTimeInterface::ATOM
+            ),
+        ];
+    }
 }
 

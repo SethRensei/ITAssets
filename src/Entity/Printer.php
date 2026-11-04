@@ -41,10 +41,6 @@ class Printer
     #[Groups(['printer:read', 'printer_stat:read'])]
     private ?string $locationName = null;
 
-    #[ORM\Column(length: 170, nullable: true)]
-    #[Groups(['printer:read', 'printer_stat:read'])]
-    private ?string $dep_code = null;
-
     /**
      * Snapshot of location name.
      */
@@ -59,6 +55,10 @@ class Printer
     #[ORM\Column(nullable: true)]
     #[Groups(['printer:read'])]
     private ?int $counterTotal = 0;
+
+    #[ORM\Column(nullable: true)]
+    #[Groups(['printer:read', 'printer_stat:read'])]
+    private ?int $orgId = null;
 
     #[ORM\Column]
     #[Groups(['printer:read'])]
@@ -81,14 +81,7 @@ class Printer
     #[Groups(['printer:read'])]
     private ?string $Serial_Number = null;
 
-    #[Groups(['printer:read', 'printer_stat:read'])]
-    #[ORM\Column(nullable: true)]
-    private ?int $dept_id = null;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['printer:read', 'printer_stat:read'])]
-    private ?string $deptName = null;
-
+   
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -160,12 +153,6 @@ class Printer
 
         return $this;
     }
-    public function setDepCode(?string $depCode): self
-    {
-        $this->dep_code = $depCode;
-
-        return $this;
-    }
 
     public function getLocationSnapshot(): ?string
     {
@@ -191,6 +178,17 @@ class Printer
         return $this;
     }
 
+    public function getOrgId(): ?int
+    {
+        return $this->orgId;
+    }
+
+    public function setOrgId(?int $orgId): self
+    {
+        $this->orgId = $orgId;
+
+        return $this;
+    }
     public function getCounterTotal(): ?int
     {
         return $this->counterTotal;
@@ -274,32 +272,5 @@ class Printer
         return $this;
     }
 
-    public function getDeptId(): ?int
-    {
-        return $this->dept_id;
-    }
-
-    public function setDeptId(?int $dept_id): static
-    {
-        $this->dept_id = $dept_id;
-
-        return $this;
-    }
-
-    public function getDeptName(): ?string
-    {
-        return $this->deptName;
-    }
-
-    public function setDeptName(?string $deptName): self
-    {
-        $this->deptName = $deptName;
-
-        return $this;
-    }
-    public function getDepCode(): ?string
-    {
-        return $this->dep_code;
-    }
 
 }

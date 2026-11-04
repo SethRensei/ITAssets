@@ -47,17 +47,6 @@ class PrinterStat
     #[Groups(['printer_stat:read'])]
     private ?string $sourceType = null;
 
-    #[ORM\Column(name: 'dept_id', nullable: true)]
-    #[Groups(['printer_stat:read'])]
-    private ?int $deptId = null;
-
-    #[ORM\Column(name: 'dept_name', length: 255, nullable: true)]
-    #[Groups(['printer_stat:read'])]
-    private ?string $deptName = null;
-    #[ORM\Column(name: 'dep_code', length: 50, nullable: true)]
-    #[Groups(['printer_stat:read'])]
-    private ?string $depCode = null;
-
     
 
     #[ORM\Column]
@@ -69,6 +58,19 @@ class PrinterStat
     #[Groups(['printer_stat:read'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $fullname = null;
+
+    #[Groups(['printer_stat:read'])]
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $username = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $serviceName = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $departmentName = null;
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $divisionName = null;
+
 
     public function __construct()
     {
@@ -167,42 +169,7 @@ class PrinterStat
         return $this;
     }
 
-    public function getDeptId(): ?int
-    {
-        return $this->deptId;
-    }
-
-    public function setDeptId(?int $deptId): self
-    {
-        $this->deptId = $deptId;
-
-        return $this;
-    }
-
-    public function getDeptName(): ?string
-    {
-        return $this->deptName;
-    }
-
-    public function setDeptName(?string $deptName): self
-    {
-        $this->deptName = $deptName;
-
-        return $this;
-    }
-
-    public function getDepCode(): ?string
-    {
-        return $this->depCode;
-    }
-
-    public function setDepCode(?string $depCode): self
-    {
-        $this->depCode = $depCode;
-
-        return $this;
-    }
-
+  
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
@@ -241,6 +208,50 @@ class PrinterStat
     public function setFullname(?string $fullname): static
     {
         $this->fullname = $fullname;
+
+        return $this;
+    }
+    public function getUsername(): ?string
+    {
+        return $this->username;
+    }
+
+    public function setUsername(?string $username): static
+    {
+        $this->username = $username;
+
+        return $this;
+    }
+    public function getdepartmentName(): ?string
+    {
+        return $this->departmentName;
+    }
+
+    public function setdepartmentName(?string $departmentName): static
+    {
+        $this->departmentName = $departmentName;
+
+        return $this;
+    }
+    public function getdivisionName(): ?string
+    {
+        return $this->divisionName;
+    }
+
+    public function setdivisionName(?string $divisionName): static
+    {
+        $this->divisionName = $divisionName;
+
+        return $this;
+    }
+    public function getServiceName(): ?string
+    {
+        return $this->serviceName;
+    }
+
+    public function setServiceName(?string $serviceName): static
+    {
+        $this->serviceName = $serviceName;
 
         return $this;
     }

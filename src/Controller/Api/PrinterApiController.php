@@ -100,17 +100,7 @@ final class PrinterApiController extends AbstractController
             ? (string) $data['locationName']
             : null
         );
-        $printer->setDeptId(
-            isset($data['deptId'])
-            ? (int) $data['deptId']
-            : null
-        );
-        $printer->setDeptName(
-            isset($data['deptName'])
-            ? (string) $data['deptName']
-            : null
-        );
-
+       
         $printer->setSerialNumber(
             isset($data['Serial_Number'])
             ? (string) $data['Serial_Number']
@@ -119,6 +109,12 @@ final class PrinterApiController extends AbstractController
                 ? (string) $data['Serial_Number']
                 : null
             )
+        );
+
+        $printer->setOrgId(
+            isset($data['orgId'])
+            ? (int) $data['orgId']
+            : null
         );
 
         $printer->setStatus(
@@ -204,22 +200,15 @@ final class PrinterApiController extends AbstractController
                 : null
             );
         }
-        if (array_key_exists('deptId', $data)) {
-            $printer->setDeptId(
-             $data['deptId'] !== null
-            ? (int) $data['deptId']
-            : null
-        );
-        }
-
-        if (array_key_exists('deptName', $data)) {
-            $printer->setDeptName(
-                $data['deptName'] !== null
-                ? (string) $data['deptName']
+        
+        if (array_key_exists('orgId', $data)) {
+            $printer->setOrgId(
+                $data['orgId'] !== null
+                ? (int) $data['orgId']
                 : null
             );
         }
-
+        
         if (array_key_exists('locationName', $data)) {
             $printer->setLocationName(
                 $data['locationName'] !== null
