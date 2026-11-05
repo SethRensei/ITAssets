@@ -87,7 +87,7 @@ class AssignmentSimCardType extends AbstractType
             ])
             ->add('assigned_to', ChoiceType::class, [
                 'label' => "Utilisateur",
-                'disabled' => $options['is_edit'],
+                // 'disabled' => $options['is_edit'],
                 'choices' => $users,
                 'choice_attr' => function (?string $choice) use ($userDepartments) {
                     if ($choice === null) {
@@ -113,7 +113,7 @@ class AssignmentSimCardType extends AbstractType
             ])
             ->add('department', ChoiceType::class, [
                 'label' => "Département",
-                'disabled' => $options['is_edit'],
+                // 'disabled' => $options['is_edit'],
                 'choices' => $departments,
                 'attr' => [
                     'class' => 'ui-select',

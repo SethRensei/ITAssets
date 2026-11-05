@@ -6,11 +6,13 @@ use App\Entity\SimCard;
 use App\Form\SimCardType;
 use App\Form\SimCardImportType;
 use App\Repository\SimCardRepository;
+use App\Repository\AssignmentRepository;
 use App\Exception\IncompatibleImportFormatException;
 use App\Repository\StatusRepository;
 use App\Service\SimCardImportService;
 use App\Enum\SimSituation;
 use Doctrine\ORM\EntityManagerInterface;
+use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,11 +24,34 @@ use Symfony\UX\Turbo\TurboBundle;
 final class SimCardController extends AbstractController
 {
     #[Route(name: 'app_simCards', methods: ['GET'])]
-    public function index(Request $request, SimCardRepository $simCardRepository): Response
+    public function index(Request $request, SimCardRepository $simCardRepository, AssignmentRepository $assignmentRepository, PaginatorInterface $paginator): Response
     {
         $situation = SimSituation::tryFrom((string) $request->query->get('situation', '')) ;
         $year = $request->query->getInt('year', (int) date('Y'));
-        $qb = $simCardRepository->createQueryBuilder('s')->orderBy('s.created_at', 'DESC');
+        $phone = trim($request->query->getString('phone'));
+        $operator = $request->query->getString('operator');
+        $simStatus = $request->query->getString('sim_status');
+        $assignmentStatus = $request->query->getString('assignment_status');
+        $qb = $simCardRepository->createQueryBuilder('s')
+            ->leftJoin('s.simBundles', 'bundle')->addSelect('bundle')
+            ->leftJoin('s.operator', 'supplier')
+            ->leftJoin('s.status', 'cardStatus')
+            ->distinct()
+            ->orderBy('s.created_at', 'DESC');
+        if ($phone !== '') {
+            $qb->andWhere('s.phone LIKE :phone')->setParameter('phone', '%' . $phone . '%');
+        }
+        if (in_array($operator, ['mtn', 'airtel'], true)) {
+            $qb->andWhere('LOWER(supplier.name) LIKE :operator')->setParameter('operator', '%' . $operator . '%');
+        }
+        if (in_array($simStatus, array_column(\App\Enum\SimStatutEnum::cases(), 'value'), true)) {
+            $qb->andWhere('s.sim_status = :simStatus')->setParameter('simStatus', $simStatus);
+        }
+        if ($assignmentStatus === 'assigned') {
+            $qb->andWhere('cardStatus.code = :assignmentCode')->setParameter('assignmentCode', 'ATR');
+        } elseif ($assignmentStatus === 'unassigned') {
+            $qb->andWhere('(cardStatus.code = :assignmentCode OR cardStatus.id IS NULL)')->setParameter('assignmentCode', 'NATR');
+        }
         if ($situation !== null) 
         {
             $simCardRepository->applySituation($qb, 
@@ -36,11 +61,26 @@ final class SimCardController extends AbstractController
                 's', // l'alias de SimCard dans cette requête
             );
         }
+        $page = max(1, $request->query->getInt('page', 1));
+        $pageSize = $request->query->getInt('per_page', 15);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+            $pageSize = 15;
+        }
+        $pagination = $paginator->paginate($qb, $page, $pageSize);
+        $totalSimCards = $pagination->getTotalItemCount();
+        $page = $pagination->getCurrentPageNumber();
         return $this->render('sim_card/sim_card/index.html.twig', [
             // 'sim_cards' => $simCardRepository->findBy([], ['created_at' => 'DESC']),
-            'sim_cards' => $qb->getQuery()->getResult(),
+            'sim_cards' => $pagination,
+            'current_page' => $page,
+            'page_size' => $pageSize,
+            'total_sim_cards' => $totalSimCards,
+            'total_pages' => max(1, (int) ceil($totalSimCards / $pageSize)),
+            'latest_assignees' => $assignmentRepository->findLatestAssigneeNamesBySimCard(),
             'situation' => $situation,
-            'year' => $year
+            'year' => $year,
+            'filters' => compact('phone', 'operator', 'simStatus', 'assignmentStatus'),
+            'sim_statuses' => \App\Enum\SimStatutEnum::cases(),
         ]);
     }
 
@@ -170,9 +210,9 @@ final class SimCardController extends AbstractController
     #[Route('/{id}/edit', name: 'app_sim_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
     {
-        if ($simCard->getStatus()?->getCode() === 'ATR') {
+        /* if ($simCard->getStatus()?->getCode() === 'ATR') {
             throw $this->createAccessDeniedException('Une carte SIM attribuée ne peut pas être modifiée.');
-        }
+        } */
 
         $form = $this->createForm(SimCardType::class, $simCard);
         $form->handleRequest($request);

@@ -28,14 +28,43 @@
     {# ===== Pour les cartes cliquables sur le dashboard ========= #}
     {% include "_partial/_modal_content.html.twig" %}
 
-    <table id="sim-cards_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+    <div id="sim-cards-filters" class="mb-3 flex flex-wrap items-end gap-3 rounded-lg border border-amber-400 p-3">
+        <label class="flex min-w-56 flex-col gap-1 text-sm">Recherche par numéro
+            <input type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 05800..." class="form-input" data-sim-filter>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">Opérateur
+            <select name="operator" class="form-select" data-sim-filter>
+                <option value="">Tous</option>
+                <option value="mtn" {{ filters.operator == 'mtn' ? 'selected' }}>MTN</option>
+                <option value="airtel" {{ filters.operator == 'airtel' ? 'selected' }}>Airtel</option>
+            </select>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">État SIM
+            <select name="sim_status" class="form-select" data-sim-filter>
+                <option value="">Tous</option>
+                {% for sim_state in sim_statuses %}
+                    <option value="{{ sim_state.value }}" {{ filters.simStatus == sim_state.value ? 'selected' }}>{{ sim_state.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">Statut
+            <select name="assignment_status" class="form-select" data-sim-filter>
+                <option value="">Tous</option>
+                <option value="assigned" {{ filters.assignmentStatus == 'assigned' ? 'selected' }}>Attribué</option>
+                <option value="unassigned" {{ filters.assignmentStatus == 'unassigned' ? 'selected' }}>Non attribué</option>
+            </select>
+        </label>
+        <a class="btn btn-outline" href="{{ path('app_simCards', situation ? {situation: situation.value, year: year} : {}) }}">Réinitialiser</a>
+    </div>
+
+    <table id="sim-cards_list" class="datatable dt-table" data-search="false" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ total_sim_cards }}">
         <thead>
             <tr>
                 <th>Phone</th>
-                <th data-filter="true">Bundle</th>
-                <th data-filter="true">Opérateur</th>
-                <th data-filter="true">Etat SIM</th>
-                <th data-filter="true">Statut</th>
+                <th>Bundle</th>
+                <th>Opérateur</th>
+                <th>Etat SIM</th>
+                <th>Statut</th>
                 <th>Attribuée à</th>
                 <th>Notes</th>
                 {# <th>Crée par</th>
@@ -46,9 +75,54 @@
         <tbody id="table_list">
         {% for item in sim_cards %}
             {{ include ("sim_card/sim_card/_row.html.twig", {
-                'item': item
+                'item': item,
+                'latest_assignees': latest_assignees
             }) }}
         {% endfor %}
         </tbody>
     </table>
+    <script>
+        const simFilters = document.getElementById('sim-cards-filters');
+        let simFilterTimer;
+        simFilters.addEventListener('input', (event) => {
+            if (!event.target.matches('[data-sim-filter]')) return;
+            if (event.target.tagName === 'SELECT') return;
+            clearTimeout(simFilterTimer);
+            simFilterTimer = setTimeout(() => updateSimFilters(true), 300);
+        });
+        simFilters.addEventListener('change', (event) => {
+            if (event.target.matches('[data-sim-filter]')) updateSimFilters(false);
+        });
+        const phoneSearch = simFilters.querySelector('[name="phone"]');
+        const savedSearchCursor = sessionStorage.getItem('sim-card-search-cursor');
+        if (savedSearchCursor !== null) {
+            sessionStorage.removeItem('sim-card-search-cursor');
+            phoneSearch.focus();
+            phoneSearch.setSelectionRange(Number(savedSearchCursor), Number(savedSearchCursor));
+        }
+        function updateSimFilters(keepSearchFocus = false) {
+            if (keepSearchFocus) sessionStorage.setItem('sim-card-search-cursor', phoneSearch.selectionStart);
+            const url = new URL(window.location.href);
+            simFilters.querySelectorAll('[data-sim-filter]').forEach((input) => {
+                if (input.value) url.searchParams.set(input.name, input.value);
+                else url.searchParams.delete(input.name);
+            });
+            url.searchParams.set('page', '1');
+            window.location.assign(url.toString());
+        }
+        document.addEventListener('datatable:page', function (event) {
+            if (event.detail.id !== 'sim-cards_list') return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', event.detail.page);
+            window.location.assign(url.toString());
+        });
+        document.addEventListener('datatable:page-size', function (event) {
+            if (event.detail.id !== 'sim-cards_list') return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('per_page', event.detail.pageSize);
+            url.searchParams.set('page', '1');
+            window.location.assign(url.toString());
+        });
+    </script>
+
 {% endblock %}

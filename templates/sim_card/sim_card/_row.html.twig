@@ -13,17 +13,17 @@
     <td><span class="badge badge-sm bg-{{ item.simStatus.badgeColor() }}">{{ item.simStatus.label() }}</span></td>
     <td>{{ item.status.label ?? '—' }}</td>
     <td> {% if item.status.code == 'ATR' %}
-            {% set latestAssignment = item.assignments|first %}
-            <span class="d-block text-muted">{{ latestAssignment ? latestAssignment.assignedTo : '—' }}</span>
-        {% endif %}
+            {% set latestAssignees = latest_assignees|default({}) %}
+                <span class="d-block text-muted">{{ latestAssignees[item.id]|default('—') }}</span>
+            {% endif %}
     </td>
     <td>{{ include('_partial/_text_preview.html.twig', { text: item.notes, limit: 50 }) }}</td>
     {# <td>{{ item.createdBy ? '🧑 ' ~ item.createdBy.fullname : '' }}</td>
     <td>{{ item.createdAt ? item.createdAt|date('Y-m-d H:i:s') : '' }}</td> #}
     <td class="dt-cell-actions">
         <a href="{{ path('app_assign_sim_history', {'id': item.id}) }}" class="btn btn-outline btn-sm" title="Historique de la carte SIM" aria-label="Historique de la carte SIM"><i class="fas fa-history"></i></a>
-        {% if item.status is null or item.status.code != 'ATR' %}
+        {# {% if item.status is null or item.status.code != 'ATR' %} #}
             <a href="{{ path('app_sim_edit', {'id': item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal"><i class="fas fa-edit"></i></a>
-        {% endif %}
+        {# {% endif %} #}
     </td>
 </tr>
