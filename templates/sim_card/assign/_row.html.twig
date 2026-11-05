@@ -4,7 +4,7 @@
     <td>{{ item.simCard and item.simCard.simBundles|length ? (item.simCard.simBundles|first).name : '' }}</td>
     <td>{{ item.simCard and item.simCard.getOperator() ? item.simCard.getOperator().name : '' }}</td>
     <td>{{ item.assignedTo }}</td>
-    <td>{{ item.department }}</td>
+    <td><span data-org-code="{{ item.department }}" data-format="name">{{ item.department }}</span></td>
     <td>{{ item.returnedAt ? item.returnedAt|date('Y-m-d') : '' }}</td>
     <td>{{ include('_partial/_text_preview.html.twig', { text: item.returnCondition, limit: 30 }) }}</td>
     <td>{{ include('_partial/_text_preview.html.twig', { text: item.comment, limit: 50 }) }}</td>
