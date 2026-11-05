@@ -111,7 +111,8 @@ class AssignmentSimCardType extends AbstractType
             $submitted = $event->getData()['assigned_to'] ?? null;
             $this->addAssignedTo(
                 $event->getForm(),
-                is_string($submitted) && trim($submitted) !== '' ? trim($submitted) : null
+                is_string($submitted) && trim($submitted) !== '' ? trim($submitted) : null,
+                $isEdit
             );
         });
 
@@ -141,7 +142,7 @@ class AssignmentSimCardType extends AbstractType
     {
         $form->add('assigned_to', ChoiceType::class, [
             'label' => 'Utilisateur',
-            'disabled' => $disabled,
+            // 'disabled' => $disabled,
             'choices' => $value !== null ? [$value => $value] : [],
             'constraints' => [new Length(max: 75)],
             'attr' => [
@@ -154,7 +155,7 @@ class AssignmentSimCardType extends AbstractType
                 // Stimulus: unchanged, department/email now come from the API result
                 'data-controller' => 'select-dataset',
                 'data-action' => 'select:change->select-dataset#change',
-                'data-select-dataset-properties' => 'department,email',
+                'data-select-dataset-properties' => 'department',
             ],
         ]);
     }
