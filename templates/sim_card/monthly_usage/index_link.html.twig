@@ -1,0 +1,36 @@
+<h1 class="h3 mb-3">{{ title|default('Consommation') }}</h1>
+
+<div class="mb-5">
+    <a class="btn bg-teal-600"  href="{{ path('app_monthly_import_invoice') }}" data-turbo-frame="modal">
+        <i class="fas fa-upload"></i>
+        Importation mensuelle
+    </a>
+    {% if active_page|default('') != 'bulk_reconciliation' %}
+        <a class="btn btn-primary" href="{{ path('app_monthly_bulk_reconciliation') }}">
+            <i class="fas fa-fold"></i>
+            Rapprochement massif
+        </a>
+    {% endif %}
+    {% if active_page|default('') != 'allocation' %}
+            <a class="btn bg-blue-600"
+            href="{{ path('app_monthly_allocation_report') }}">
+                <i class="fas fa-fold"></i>
+                Répartition par cost de center
+            </a>
+    {% endif %}
+    {# {% if active_page|default('') != 'report1' %}
+        <a class="btn btn-primary"
+           href="{{ path('app_monthly_report') }}">
+            <i class="fas fa-calendar"></i>
+            Consommation par type de ligne
+        </a>
+    {% endif %} #}
+    {% if active_page|default('') != 'report' %}
+        <a class="btn btn-secondary"
+           href="{{ path('app_monthly_report') }}">
+            <i class="fas fa-calendar"></i>
+            Consommation annuelle
+        </a>
+    {% endif %}
+    
+</div>

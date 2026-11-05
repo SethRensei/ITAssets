@@ -5,6 +5,10 @@
 {% block body %}
     <div class="mb-3">
         <h2 class="h3 mb-3">Listing des assets</h2>
+        <form method="post" action="{{ path('app_assets_synchronize_statuses') }}" class="inline-block">
+            <input type="hidden" name="_token" value="{{ csrf_token('synchronize_asset_statuses') }}">
+            <button class="btn btn-outline" type="submit">Synchroniser les statuts</button>
+        </form>
         <a class="btn btn-primary" href="{{ path('app_asset_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>asset</a>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
@@ -20,9 +24,10 @@
                 <th>SN</th>
                 <th>Location</th>
                 <th>état</th>
-                <th>Statut</th>
-                <th>Crée par</th>
-                <th>Crée le</th>
+                <th data-filter="true">Statut</th>
+                <th>Attribué à</th>
+                {# <th>Crée par</th>
+                <th>Crée le</th> #}
                 <th data-noexport="true">actions</th>
             </tr>
         </thead>

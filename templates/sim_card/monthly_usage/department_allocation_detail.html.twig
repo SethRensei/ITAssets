@@ -1,0 +1,15 @@
+ {% extends 'base.html.twig' %}
+{# {% block title %}{% endblock %} #}
+{% block body %} 
+    <turbo-frame id="modal">
+        {% embed '_partial/_modal_panel_readonly.html.twig' with {
+            title: details.department ~ ' — Consommation par utilisateur (' ~ details.year ~ ')',
+            size: 'full',
+            detail:details
+        } %}
+            {% block panel_content %}
+                {% include 'sim_card/monthly_usage/_department_allocation_detail_content.html.twig' %}
+            {% endblock  %}
+        {% endembed %}
+    </turbo-frame>
+ {% endblock %} 

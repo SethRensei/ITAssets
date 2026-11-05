@@ -6,6 +6,10 @@
     <div class="mb-3 flex items-center justify-between gap-3">
         <h2 class="h3 mb-0">Liste des cartes SIM</h2>
         <div class="flex items-center gap-2">
+            <form method="post" action="{{ path('app_sim_synchronize_statuses') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('synchronize_sim_statuses') }}">
+                <button class="btn btn-outline" type="submit">Synchroniser les statuts</button>
+            </form>
             <a class="btn btn-outline" href="{{ path('app_sim_import') }}" data-turbo-frame="modal">
                 <i class="fas fa-file-import mr-1"></i> Importer
             </a>
@@ -14,6 +18,14 @@
             </a>
         </div>
     </div>
+    {# ===== Pour les cartes cliquables sur le dashboard ========= #}
+    {% if situation %}
+        <div class="inline-flex items-center gap-2 px-3 py-1 mb-3 text-sm rounded-full bg-amber-50 text-amber-800">
+            Filtre : {{ situation.label }} ({{ year }})
+            <a href="{{ path('app_simCards') }}" class="font-semibold" title="Retirer le filtre">✕</a>
+        </div>
+    {% endif %}
+    {# ===== Pour les cartes cliquables sur le dashboard ========= #}
     {% include "_partial/_modal_content.html.twig" %}
 
     <table id="sim-cards_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
@@ -24,9 +36,10 @@
                 <th data-filter="true">Opérateur</th>
                 <th data-filter="true">Etat SIM</th>
                 <th data-filter="true">Statut</th>
+                <th>Attribuée à</th>
                 <th>Notes</th>
-                <th>Crée par</th>
-                <th>Crée le</th>
+                {# <th>Crée par</th>
+                <th>Crée le</th> #}
                 <th data-noexport="true">Actions</th>
             </tr>
         </thead>

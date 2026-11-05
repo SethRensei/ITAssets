@@ -5,6 +5,7 @@ namespace App\Controller\Asset;
 use App\Entity\Asset;
 use App\Form\AssetType;
 use App\Repository\AssetRepository;
+use App\Repository\StatusRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +22,30 @@ final class AssetController extends AbstractController
         return $this->render('asset/asset/index.html.twig', [
             'assets' => $assetRepository->findBy([], ['created_at' => 'DESC']),
         ]);
+    }
+
+    #[Route('/synchronize-statuses', name: 'app_assets_synchronize_statuses', methods: ['POST'])]
+    public function synchronizeStatuses(Request $request, AssetRepository $assetRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('synchronize_asset_statuses', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $assignedStatus = $statusRepository->findOneBy(['code' => 'ATR']);
+        $availableStatus = $statusRepository->findOneBy(['code' => 'NATR']);
+        if ($assignedStatus === null || $availableStatus === null) {
+            throw $this->createNotFoundException('Les statuts ATR et NATR doivent exister.');
+        }
+
+        foreach ($assetRepository->findAll() as $asset) {
+            $latestAssignment = $asset->getAssignments()->first() ?: null;
+            $asset->setStatus($latestAssignment !== null && $latestAssignment->getReturnedAt() === null ? $assignedStatus : $availableStatus);
+        }
+
+        $entityManager->flush();
+        $this->addFlash('success', 'Les statuts des assets ont été synchronisés.');
+
+        return $this->redirectToRoute('app_assets', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/new', name: 'app_asset_new', methods: ['GET', 'POST'])]
