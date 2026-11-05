@@ -9,6 +9,8 @@
 /assets/vendor/
 ###< symfony/framework-bundle ###
 
+/.composer-home/
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/

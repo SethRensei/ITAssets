@@ -60,7 +60,19 @@ final class SimCardImportService
 
         $assignmentColumns = $this->mapAssignmentColumns($header);
         $hasAssignmentColumns = count($assignmentColumns) > 1;
-
+        $hasMtnAssignmentColumns = isset(
+                    $assignmentColumns['phone'],
+                    $assignmentColumns['user'],
+                    $assignmentColumns['department'],
+                );
+                if ($hasMtnAssignmentColumns) {
+                    foreach ($rows as $row) {
+                        $phone = $this->normalizePhone($this->cell($row[$assignmentColumns['phone']] ?? null));
+                        if (substr($this->phoneKey($phone), 0, 2) === self::MTN_PREFIX) {
+                            return $this->importMtnAssignments($rows, $assignmentColumns, $createdBy);
+                        }
+                    }
+                }
         if ($hasAssignmentColumns) {
             $missing = array_diff(array_keys(self::ASSIGNMENT_COLUMNS), array_keys($assignmentColumns));
             if ($missing !== []) {
@@ -191,6 +203,10 @@ final class SimCardImportService
 
         $statusAtr = null;
         $assignmentRepository = $this->em->getRepository(Assignment::class);
+        $simIdsWithOpenAssignments = array_fill_keys(
+            array_map('intval', $assignmentRepository->findSimCardIdsWithOpenAssignments()),
+            true
+        );
         $simsByPhoneKey = [];
         foreach ($this->em->getRepository(SimCard::class)->findAll() as $existingSim) {
             $existingPhone = $existingSim->getPhone();
@@ -236,7 +252,7 @@ final class SimCardImportService
             $seen[$phoneKey] = true;
 
             $sim = $simsByPhoneKey[$phoneKey] ?? null;
-            if ($sim && $assignmentRepository->findOneBy(['simCard' => $sim, 'returned_at' => null])) {
+            if ($sim && isset($simIdsWithOpenAssignments[$sim->getId()])) {
                 $result->skip($line, sprintf('%s a déjà une attribution en cours.', $phone));
                 continue;
             }
@@ -312,6 +328,129 @@ final class SimCardImportService
         return $result;
     }
 
+
+    /**
+     * MTN assignment files may omit the account/bundle column. A row without
+     * both a recipient and a department creates only an unassigned SIM card.
+     *
+     * @param array<int, array<int, mixed>> $rows
+     * @param array<string, int> $columns
+     */
+    private function importMtnAssignments(array $rows, array $columns, ?User $createdBy): ImportResult
+    {
+        $result = new ImportResult();
+        $today = new \DateTimeImmutable('today');
+        $operator = $this->findOperator('mtn')
+            ?? throw new \RuntimeException('Fournisseur « mtn » introuvable : créez-le avant l’import.');
+        $statusNatr = $this->em->getRepository(Status::class)->findOneBy(['code' => 'NATR'])
+            ?? throw new \RuntimeException('Statut « NATR » introuvable : créez-le avant l’import.');
+        $statusAtr = null;
+        $assignmentRepository = $this->em->getRepository(Assignment::class);
+        $simIdsWithOpenAssignments = array_fill_keys(
+            array_map('intval', $assignmentRepository->findSimCardIdsWithOpenAssignments()),
+            true
+        );
+        $simsByPhoneKey = [];
+        foreach ($this->em->getRepository(SimCard::class)->findAll() as $existingSim) {
+            if ($existingSim->getPhone() !== null) {
+                $simsByPhoneKey[$this->phoneKey($existingSim->getPhone())] = $existingSim;
+            }
+        }
+        $seen = [];
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+            $rawPhone = $this->cell($row[$columns['phone']] ?? null);
+            $assignedTo = $this->cell($row[$columns['user']] ?? null);
+            $department = $this->cell($row[$columns['department']] ?? null);
+            if ($rawPhone . $assignedTo . $department === '') {
+                continue;
+            }
+            if ($rawPhone === '') {
+                $result->reject($line, 'numéro manquant.');
+                continue;
+            }
+
+            $phone = $this->normalizePhone($rawPhone);
+            if (!preg_match('/^\+?[0-9]{9,20}$/', $phone)) {
+                $result->reject($line, sprintf('numéro invalide « %s ».', $rawPhone));
+                continue;
+            }
+            $phoneKey = $this->phoneKey($phone);
+            if (substr($phoneKey, 0, 2) !== self::MTN_PREFIX) {
+                $result->reject($line, sprintf(
+                    'le numéro « %s » ne correspond pas à MTN (préfixe attendu : %s).',
+                    $rawPhone,
+                    self::MTN_PREFIX
+                ));
+                continue;
+            }
+            if (isset($seen[$phoneKey])) {
+                $result->skip($line, sprintf('%s est déjà présent plus haut dans le fichier.', $phone));
+                continue;
+            }
+            $seen[$phoneKey] = true;
+
+            $sim = $simsByPhoneKey[$phoneKey] ?? null;
+            if ($sim && isset($simIdsWithOpenAssignments[$sim->getId()])) {
+                $result->skip($line, sprintf('%s a déjà une attribution en cours.', $phone));
+                continue;
+            }
+
+            $canAssign = $assignedTo !== '' && $department !== '' && mb_strlen($department) <= 150;
+            if (!$canAssign) {
+                if ($sim) {
+                    $result->skip($line, sprintf('aucune attribution créée pour le numéro %s.', $phone));
+                    continue;
+                }
+
+                $sim = (new SimCard())
+                    ->setPhone($phone)
+                    ->setOperator($operator)
+                    ->setStatus($statusNatr)
+                    ->setSimStatus(SimStatutEnum::INACTIVE)
+                    ->setCreatedBy($createdBy);
+                $this->em->persist($sim);
+                $simsByPhoneKey[$phoneKey] = $sim;
+                $result->simsCreated++;
+                $result->inserted++;
+                continue;
+            }
+
+            $statusAtr ??= $this->em->getRepository(Status::class)->findOneBy(['code' => 'ATR'])
+                ?? throw new \RuntimeException('Statut « ATR » introuvable : créez-le avant l’import.');
+            if (!$sim) {
+                $sim = (new SimCard())
+                    ->setPhone($phone)
+                    ->setCreatedBy($createdBy);
+                $this->em->persist($sim);
+                $simsByPhoneKey[$phoneKey] = $sim;
+                $result->simsCreated++;
+            }
+            $sim->setOperator($operator)
+                ->setStatus($statusAtr)
+                ->setSimStatus(SimStatutEnum::ACTIVE);
+
+            $assignment = (new Assignment())
+                ->setSimCard($sim)
+                ->setAssignedTo($assignedTo)
+                ->setDepartment($department)
+                ->setAssignedAt($today)
+                ->setComment(sprintf(
+                    "Date d'attribution réelle inconnue : la date du jour de l'import (%s) a été utilisée faute de date dans le fichier source.",
+                    $today->format('d/m/Y')
+                ))
+                ->setDeliveryMode(DeliveryMode::ON_SITE)
+                ->setCreatedBy($createdBy);
+            $this->em->persist($assignment);
+            $result->inserted++;
+        }
+
+        $this->em->flush();
+
+        return $result;
+    }
+    
     private function createBundle(string $name, Supplier $operator, ?User $user, ImportResult $result): SimBundle
     {
         $bundle = (new SimBundle())

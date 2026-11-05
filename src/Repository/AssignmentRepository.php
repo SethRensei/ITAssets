@@ -37,6 +37,38 @@ class AssignmentRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<int|string>
+     */
+    public function findSimCardIdsWithOpenAssignments(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->select('IDENTITY(a.simCard)')
+            ->andWhere('a.simCard IS NOT NULL')
+            ->andWhere('a.returned_at IS NULL')
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
+
+    /** @return array<int, string> */
+    public function findLatestAssigneeNamesBySimCard(): array
+    {
+        $rows = $this->createQueryBuilder('a')
+            ->select('IDENTITY(a.simCard) AS simCardId', 'a.assigned_to AS assignedTo')
+            ->andWhere('a.simCard IS NOT NULL')
+            ->orderBy('a.assigned_at', 'DESC')
+            ->addOrderBy('a.id', 'DESC')
+            ->getQuery()
+            ->getScalarResult();
+
+        $latestAssignees = [];
+        foreach ($rows as $row) {
+            $latestAssignees[(int) $row['simCardId']] ??= $row['assignedTo'];
+        }
+
+        return $latestAssignees;
+    }
+
+    /**
      * @return list<Assignment>
      */
     public function findAssetAssignmentHistory(Asset $asset): array
