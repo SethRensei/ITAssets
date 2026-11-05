@@ -3,13 +3,47 @@
 {% block title %}Affectation des SIM{% endblock %}
 
 {% block body %}
-    <div class="mb-3">
+    <div class="mb-3 flex items-center justify-between gap-3">
         <h2 class="h3 mb-3">Affectation des SIM</h2>
-        <a class="btn btn-primary" href="{{ path('app_assign_sim_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Affectation</a>
+        <div class="flex items-center gap-2">
+            <a class="btn btn-primary" href="{{ path('app_assign_sim_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>Affectation</a>
+        </div>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
 
-    <table id="assign_ism_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+    <div id="sim-assignment-filters" class="mb-3 flex flex-wrap items-end gap-3 rounded-lg border border-amber-400 p-3">
+        <label class="flex min-w-56 flex-col gap-1 text-sm">Recherche par numéro
+            <input type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 06464..." class="form-input" data-assignment-filter data-assignment-search>
+        </label>
+        <label class="flex min-w-56 flex-col gap-1 text-sm">Recherche par utilisateur
+            <input type="search" name="user" value="{{ filters.user }}" placeholder="Nom de l'utilisateur..." class="form-input" data-assignment-filter data-assignment-search>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">Opérateur
+            <select name="operator" class="form-select" data-assignment-filter>
+                <option value="">Tous</option>
+                <option value="mtn" {{ filters.operator == 'mtn' ? 'selected' }}>MTN</option>
+                <option value="airtel" {{ filters.operator == 'airtel' ? 'selected' }}>Airtel</option>
+            </select>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">État SIM
+            <select name="sim_status" class="form-select" data-assignment-filter>
+                <option value="">Tous</option>
+                {% for sim_state in sim_statuses %}
+                    <option value="{{ sim_state.value }}" {{ filters.simStatus == sim_state.value ? 'selected' }}>{{ sim_state.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="flex min-w-40 flex-col gap-1 text-sm">Affectation
+            <select name="assignment_status" class="form-select" data-assignment-filter>
+                <option value="">Toutes</option>
+                <option value="active" {{ filters.assignmentStatus == 'active' ? 'selected' }}>En cours</option>
+                <option value="returned" {{ filters.assignmentStatus == 'returned' ? 'selected' }}>Retournée</option>
+            </select>
+        </label>
+        <a class="btn btn-outline" href="{{ path('app_assign_sims') }}">Réinitialiser</a>
+    </div>
+
+    <table id="assign_ism_list" class="datatable dt-table" data-search="false" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ total_assignments }}">
         <thead>
             <tr>
                 <th>Assigné le</th>
@@ -22,7 +56,7 @@
                 <th>Motif</th>
                 <th>Commentaire</th>
                 <th>Crée le</th>
-                <th>Crée par</th>
+                {# <th>Crée par</th> #}
                 <th data-noexport="true">actions</th>
             </tr>
         </thead>
@@ -34,4 +68,58 @@
         {% endfor %}
         </tbody>
     </table>
+    <script>
+        const assignmentFilters = document.getElementById('sim-assignment-filters');
+        let assignmentFilterTimer;
+        const savedAssignmentSearch = sessionStorage.getItem('sim-assignment-search');
+        if (savedAssignmentSearch !== null) {
+            sessionStorage.removeItem('sim-assignment-search');
+            const savedSearch = JSON.parse(savedAssignmentSearch);
+            const searchInput = assignmentFilters.querySelector(`[name="${savedSearch.name}"]`);
+            if (searchInput) {
+                searchInput.focus();
+                searchInput.setSelectionRange(Number(savedSearch.cursor), Number(savedSearch.cursor));
+            }
+        }
+        assignmentFilters.addEventListener('input', (event) => {
+            if (!event.target.matches('[data-assignment-search]')) return;
+            clearTimeout(assignmentFilterTimer);
+            assignmentFilterTimer = setTimeout(() => updateAssignmentFilters(event.target), 300);
+        });
+        function updateAssignmentFilters(searchInput = null) {
+            if (searchInput) {
+                sessionStorage.setItem('sim-assignment-search', JSON.stringify({
+                    name: searchInput.name,
+                    cursor: searchInput.selectionStart,
+                }));
+            }
+            const url = new URL(window.location.href);
+            let hasFilterChanges = false;
+            assignmentFilters.querySelectorAll('[data-assignment-filter]').forEach((input) => {
+                const currentValue = url.searchParams.get(input.name) ?? '';
+                if (currentValue !== input.value) hasFilterChanges = true;
+                if (input.value) url.searchParams.set(input.name, input.value);
+                else url.searchParams.delete(input.name);
+            });
+            if (!hasFilterChanges) {
+                if (!searchInput) sessionStorage.removeItem('sim-assignment-search');
+                return;
+            }
+            url.searchParams.set('page', '1');
+            window.location.assign(url.toString());
+        }
+        document.addEventListener('datatable:page', (event) => {
+            if (event.detail.id !== 'assign_ism_list') return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', event.detail.page);
+            window.location.assign(url.toString());
+        });
+        document.addEventListener('datatable:page-size', (event) => {
+            if (event.detail.id !== 'assign_ism_list') return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('per_page', event.detail.pageSize);
+            url.searchParams.set('page', '1');
+            window.location.assign(url.toString());
+        });
+    </script>
 {% endblock %}

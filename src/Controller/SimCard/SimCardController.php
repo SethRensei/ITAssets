@@ -28,10 +28,30 @@ final class SimCardController extends AbstractController
     {
         $situation = SimSituation::tryFrom((string) $request->query->get('situation', '')) ;
         $year = $request->query->getInt('year', (int) date('Y'));
+        $phone = trim($request->query->getString('phone'));
+        $operator = $request->query->getString('operator');
+        $simStatus = $request->query->getString('sim_status');
+        $assignmentStatus = $request->query->getString('assignment_status');
         $qb = $simCardRepository->createQueryBuilder('s')
             ->leftJoin('s.simBundles', 'bundle')->addSelect('bundle')
+            ->leftJoin('s.operator', 'supplier')
+            ->leftJoin('s.status', 'cardStatus')
             ->distinct()
             ->orderBy('s.created_at', 'DESC');
+        if ($phone !== '') {
+            $qb->andWhere('s.phone LIKE :phone')->setParameter('phone', '%' . $phone . '%');
+        }
+        if (in_array($operator, ['mtn', 'airtel'], true)) {
+            $qb->andWhere('LOWER(supplier.name) LIKE :operator')->setParameter('operator', '%' . $operator . '%');
+        }
+        if (in_array($simStatus, array_column(\App\Enum\SimStatutEnum::cases(), 'value'), true)) {
+            $qb->andWhere('s.sim_status = :simStatus')->setParameter('simStatus', $simStatus);
+        }
+        if ($assignmentStatus === 'assigned') {
+            $qb->andWhere('cardStatus.code = :assignmentCode')->setParameter('assignmentCode', 'ATR');
+        } elseif ($assignmentStatus === 'unassigned') {
+            $qb->andWhere('(cardStatus.code = :assignmentCode OR cardStatus.id IS NULL)')->setParameter('assignmentCode', 'NATR');
+        }
         if ($situation !== null) 
         {
             $simCardRepository->applySituation($qb, 
@@ -58,7 +78,9 @@ final class SimCardController extends AbstractController
             'total_pages' => max(1, (int) ceil($totalSimCards / $pageSize)),
             'latest_assignees' => $assignmentRepository->findLatestAssigneeNamesBySimCard(),
             'situation' => $situation,
-            'year' => $year
+            'year' => $year,
+            'filters' => compact('phone', 'operator', 'simStatus', 'assignmentStatus'),
+            'sim_statuses' => \App\Enum\SimStatutEnum::cases(),
         ]);
     }
 

@@ -4,9 +4,12 @@ namespace App\Controller\SimCard;
 
 use App\Entity\Assignment;
 use App\Entity\SimCard;
+use App\EniCore\EniCoreDirectory;
 use App\Form\AssignmentSimCardType;
 use App\Repository\AssignmentRepository;
 use App\Repository\StatusRepository;
+use App\Enum\SimStatutEnum;
+use Knp\Component\Pager\PaginatorInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -19,10 +22,50 @@ use Symfony\UX\Turbo\TurboBundle;
 final class AssignmentSimCardController extends AbstractController
 {
     #[Route(name: 'app_assign_sims', methods: ['GET'])]
-    public function index(AssignmentRepository $assignmentRepository): Response
+    public function index(Request $request, AssignmentRepository $assignmentRepository, PaginatorInterface $paginator, EniCoreDirectory $eniCoreDirectory): Response
     {
+        $phone = trim($request->query->getString('phone'));
+        $user = trim($request->query->getString('user'));
+        $department = $request->query->getString('department');
+        $operator = $request->query->getString('operator');
+        $simStatus = $request->query->getString('sim_status');
+        $assignmentStatus = $request->query->getString('assignment_status');
+        $query = $assignmentRepository->createQueryBuilder('a')
+            ->innerJoin('a.simCard', 'sim')->addSelect('sim')
+            ->leftJoin('sim.operator', 'supplier')
+            ->andWhere('a.simCard IS NOT NULL')
+            ->orderBy('a.created_at', 'DESC');
+        if ($phone !== '') {
+            $query->andWhere('sim.phone LIKE :phone')->setParameter('phone', '%' . $phone . '%');
+        }
+        if ($user !== '') {
+            $query->andWhere('a.assigned_to LIKE :user')->setParameter('user', '%' . $user . '%');
+        }
+        if (in_array($operator, ['mtn', 'airtel'], true)) {
+            $query->andWhere('LOWER(supplier.name) LIKE :operator')->setParameter('operator', '%' . $operator . '%');
+        }
+        if (in_array($simStatus, array_column(SimStatutEnum::cases(), 'value'), true)) {
+            $query->andWhere('sim.sim_status = :simStatus')->setParameter('simStatus', $simStatus);
+        }
+        if ($assignmentStatus === 'active') {
+            $query->andWhere('a.returned_at IS NULL');
+        } elseif ($assignmentStatus === 'returned') {
+            $query->andWhere('a.returned_at IS NOT NULL');
+        }
+        $page = max(1, $request->query->getInt('page', 1));
+        $pageSize = $request->query->getInt('per_page', 15);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+            $pageSize = 15;
+        }
+        $assignments = $paginator->paginate($query, $page, $pageSize);
+
         return $this->render('sim_card/assign/index.html.twig', [
-            'assignments' => $assignmentRepository->findActiveSimAssignments(),
+            'assignments' => $assignments,
+            'current_page' => $assignments->getCurrentPageNumber(),
+            'page_size' => $pageSize,
+            'total_assignments' => $assignments->getTotalItemCount(),
+            'filters' => compact('phone', 'user', 'department', 'operator', 'simStatus', 'assignmentStatus'),
+            'sim_statuses' => SimStatutEnum::cases(),
         ]);
     }
 
