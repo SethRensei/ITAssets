@@ -76,7 +76,7 @@ class AssignmentAssetType extends AbstractType
             ->add('recipient_email', TextType::class, [
                 'label' => 'E-mail',
                 'required' => false,
-                // 'disabled' => $options['is_edit'],
+                // 'disabled' => $isEdit,
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Adresse e-mail du destinataire",
@@ -84,7 +84,7 @@ class AssignmentAssetType extends AbstractType
             ])
             ->add('delivery_mode', ChoiceType::class, [
                 'label' => "Mode livraison",
-                'disabled' => $options['is_edit'],
+                'disabled' => $isEdit,
                 'choices' => DeliveryMode::cases(),
                 'choice_label' => fn(DeliveryMode $mode): string => $mode->label(),
                 'choice_value' => fn(?DeliveryMode $mode): ?string => $mode?->value,
@@ -106,7 +106,7 @@ class AssignmentAssetType extends AbstractType
             ->add('workflow_id', TextType::class, [
                 'label' => 'Workflow',
                 'required' => false,
-                'disabled' => $options['is_edit'],
+                'disabled' => $isEdit,
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Saisir l'ID du workflow associé",
@@ -115,7 +115,7 @@ class AssignmentAssetType extends AbstractType
             ->add('accessories', TextType::class, [
                 'label' => 'Accéssoires',
                 'required' => false,
-                'disabled' => $options['is_edit'],
+                'disabled' => $isEdit,
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => "Entrez les accessoires",
@@ -133,7 +133,7 @@ class AssignmentAssetType extends AbstractType
             ->add('planned_return_at', DateType::class, [
                 'label' => "Date prévue de récupération",
                 'required' => false,
-                // 'disabled' => $options['is_edit'],
+                // 'disabled' => $isEdit,
                 'widget' => 'single_text',
                 'attr' => [
                     'data-datepicker' => true,

@@ -2,55 +2,40 @@
 
 namespace App\Form;
 
+use App\EniCore\EniCoreDirectory;
 use App\Entity\Assignment;
 use App\Entity\SimCard;
-use App\Repository\ExternalRepository;
 use App\Repository\SimCardRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\{ChoiceType, DateType, TextareaType, TextType};
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Length;
 
 class AssignmentSimCardType extends AbstractType
 {
-    public function __construct(private readonly ExternalRepository $extRepo) {}
+    public function __construct(private readonly EniCoreDirectory $directory)
+    {
+    }
+
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         /** @var Assignment|null $simAssignment */
-        $simAssignment = $options['data'] ?? null;
+        $assignment = $builder->getData() instanceof Assignment ? $builder->getData() : null;
 
-        $departments = [];
-        $users = [];
-        $userDepartments = [];
-        $currentSimCard = $builder->getData() instanceof Assignment ? $builder->getData()->getSimCard() : null;
-        $currentAssignedTo = $builder->getData() instanceof Assignment ? $builder->getData()->getAssignedTo() : null;
-
-        foreach ($this->extRepo->getDepartments() ?? [] as $dep)
-            $departments[$dep->name] = $dep->dep_code;
-
-        foreach ($this->extRepo->getUsers() ?? [] as $u) {
-            if ($u->status == false)
-                continue;
-            $users[$u->fullname] = $u->fullname;
-            $userDepartments[$u->fullname] = $u->dep_code;
-        }
-
-        // L'utilisateur actuellement assigné peut avoir été désactivé/supprimé
-        // entre temps : on le réinjecte pour qu'il reste sélectionnable/affiché,
-        // sinon ChoiceType rejette la valeur stockée en base avec
-        // "The selected choice is invalid."
-        if ($currentAssignedTo !== null && !isset($users[$currentAssignedTo]))
-            $users[$currentAssignedTo] = $currentAssignedTo;
-
-        ksort($departments);
-        ksort($users);
-        
+        $currentDepartment = $assignment?->getDepartment();   // adapt to your entity getter
+        $currentSimCard = $assignment?->getSimCard();   // adapt to your entity getter
+        $isEdit = $options['is_edit'];
+         
         $builder
             ->add('simCard', EntityType::class, [
                 'class' => SimCard::class,
-                'disabled' => $options['is_edit'],
+                'disabled' => $isEdit,
                 'query_builder' => function (SimCardRepository $repository) use ($currentSimCard) {
                     $queryBuilder = $repository->createQueryBuilder('simCard')
                         ->leftJoin(
@@ -85,36 +70,10 @@ class AssignmentSimCardType extends AbstractType
                     'data-search' => 'true',
                 ],
             ])
-            ->add('assigned_to', ChoiceType::class, [
-                'label' => "Utilisateur",
-                // 'disabled' => $options['is_edit'],
-                'choices' => $users,
-                'choice_attr' => function (?string $choice) use ($userDepartments) {
-                    if ($choice === null) {
-                        return [];
-                    }
-                    $attrs = [];
-                    if (isset($userDepartments[$choice])) {
-                        $attrs['data-department'] = $userDepartments[$choice];
-                    }
-                    return $attrs;
-                },
-                'attr' => [
-                    'class' => 'ui-select',
-                    'data-placeholder' => '— Choisir un utilisateur —',
-                    'data-allow-empty' => 'true',
-                    'data-search' => 'true',
-                    'data-creatable' => 'true',
-                    // Attributs Stimulus intégrés
-                    'data-controller' => 'select-dataset',
-                    'data-action' => 'select:change->select-dataset#change',
-                    'data-select-dataset-property' => 'department',
-                ],
-            ])
             ->add('department', ChoiceType::class, [
                 'label' => "Département",
-                // 'disabled' => $options['is_edit'],
-                'choices' => $departments,
+                // 'disabled' => $isEdit,
+                'choices' => $this->directory->orgChoices(keep: [$currentDepartment]),
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => '— Choisir un département —',
@@ -141,6 +100,21 @@ class AssignmentSimCardType extends AbstractType
             ])
         ;
 
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) use ($isEdit): void {
+            $data = $event->getData();
+            $this->addAssignedTo($event->getForm(), $data instanceof Assignment ? $data->getAssignedTo() : null, $isEdit);
+        });
+
+        // On submit: the browser sends a username the server never listed (typeahead / free text),
+        // so the submitted value becomes the only accepted choice
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) use ($isEdit): void {
+            $submitted = $event->getData()['assigned_to'] ?? null;
+            $this->addAssignedTo(
+                $event->getForm(),
+                is_string($submitted) && trim($submitted) !== '' ? trim($submitted) : null
+            );
+        });
+
         if ($options['is_edit']) {
             $builder
                 ->add('returned_at', DateType::class, [
@@ -161,6 +135,28 @@ class AssignmentSimCardType extends AbstractType
                 ])
             ;
         }
+    }
+
+    private function addAssignedTo(FormInterface $form, ?string $value, bool $disabled = false): void
+    {
+        $form->add('assigned_to', ChoiceType::class, [
+            'label' => 'Utilisateur',
+            'disabled' => $disabled,
+            'choices' => $value !== null ? [$value => $value] : [],
+            'constraints' => [new Length(max: 75)],
+            'attr' => [
+                'class' => 'ui-select',
+                'data-placeholder' => '— Choisir un utilisateur —',
+                'data-allow-empty' => 'true',
+                'data-search' => 'true',
+                'data-creatable' => 'true',
+                'data-enicore-select' => 'users',   // picked up by enicore-boot.js
+                // Stimulus: unchanged, department/email now come from the API result
+                'data-controller' => 'select-dataset',
+                'data-action' => 'select:change->select-dataset#change',
+                'data-select-dataset-properties' => 'department,email',
+            ],
+        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
