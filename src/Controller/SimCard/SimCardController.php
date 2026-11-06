@@ -44,6 +44,32 @@ final class SimCardController extends AbstractController
         ]);
     }
 
+    #[Route('/synchronize-statuses', name: 'app_sim_synchronize_statuses', methods: ['POST'])]
+    public function synchronizeStatuses(Request $request, SimCardRepository $simCardRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('synchronize_sim_statuses', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $assignedStatus = $statusRepository->findOneBy(['code' => 'ATR']);
+        $availableStatus = $statusRepository->findOneBy(['code' => 'NATR']);
+        if ($assignedStatus === null || $availableStatus === null) {
+            throw $this->createNotFoundException('Les statuts ATR et NATR doivent exister.');
+        }
+
+        foreach ($simCardRepository->findAll() as $simCard) {
+            $latestAssignment = $simCard->getAssignments()->first() ?: null;
+            $isAssigned = $latestAssignment !== null && $latestAssignment->getReturnedAt() === null;
+            $simCard->setStatus($isAssigned ? $assignedStatus : $availableStatus);
+            $simCard->setSimStatus($isAssigned ? \App\Enum\SimStatutEnum::ACTIVE : \App\Enum\SimStatutEnum::INACTIVE);
+        }
+
+        $entityManager->flush();
+        $this->addFlash('success', 'Les statuts des cartes SIM ont été synchronisés.');
+
+        return $this->redirectToRoute('app_simCards', [], Response::HTTP_SEE_OTHER);
+    }
+
     #[Route('/new', name: 'app_sim_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager, StatusRepository $statusRepository): Response
     {
