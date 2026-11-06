@@ -46,9 +46,7 @@ class InvoiceParserRegistry
      * Alternative : auto-détection par signature du fichier,
      *  sans dépendre du choix utilisateur.
      */
-    public function detect(
-        Spreadsheet $spreadsheet
-    ): InvoiceParserInterface {
+    public function detect(Spreadsheet $spreadsheet): InvoiceParserInterface {
         foreach ($this->parsers as $parser) {
             if ($parser->supports($spreadsheet)) {
                 return $parser;

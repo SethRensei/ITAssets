@@ -286,4 +286,13 @@ class SimCard
 
         return $this;
     }
+    /** Pour le rapprochement massif des Sim avec status_code = ATR dans Consommation mensuelle
+     * updated le 06.11.26
+     */
+    public const RECONCILABLE_STATUS = 'ATR';
+
+    public function isReconcilable(): bool
+    {
+        return $this->status?->getCode() === self::RECONCILABLE_STATUS;
+    }
 }

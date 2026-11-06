@@ -20,8 +20,9 @@
 {% endmacro %}
 {% macro kpi(label, value, hint, icon, tone, trend, url) %}
     {% set tones = {
-        blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600',
-        amber: 'bg-amber-50 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600'
+        blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600', indigo: 'bg-indigo-500 text-indigo-600',
+        amber: 'bg-amber-500 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600',
+     primary : 'bg-primary-50 text-primary-600', 
     } %}
     {# ---------- Pour rendre les cartes redirectionnelles -----  #}
     {% set tag = url ? 'a' : 'div' %}
@@ -83,33 +84,94 @@
 </div>
 
 {# --- Indicateurs --- #}
-    {# =============== Situation DU PARC des SIMS ================== #}
-<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Situation du parc SIM — {{ year }}</h2>
+    {# ========= KPIs du parc ================ #}
+    <h5 class="mb-3 fw-bold text-primary-700"><i class="fas fa-sim-card me-2"></i> Situation du parc SIM— {{ year }}</h5>
+
 <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-5">
+
+    {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), null, 'fa-sim-card', 'blue') }}
+
+    {{ ui.kpi('En stock', k.stock_sims|number_format(0, ',', ' '), 'disponibles', 'fa-box', 'amber') }}
+
+    {{ ui.kpi('SIM actives', k.active_sims|number_format(0, ',', ' '), null, 'fa-signal', 'green') }}
+
+    {{ ui.kpi('SIM inactives', k.unactive_sims|number_format(0, ',', ' '), null, 'fa-signal', 'gray') }}
+
+    {{ ui.kpi('Affectées', data.situation.assigned.count|number_format(0, ',', ' '), data.situation.assigned.hint, 'fa-user-check', 'blue' ) }}
+
+    {{ ui.kpi('Non assignées', data.situation.unassigned.count|number_format(0, ',', ' '), data.situation.unassigned.hint,'fa-box-open','primary' ) }}
+
+</div>
+
+<h5 class="mb-3 fw-bold text-indigo-700"><i class="fas fa-coins me-2"></i>Consommation et dépenses</h5>
+<div class="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4 mb-5">
+
+    {{ ui.kpi( 'Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' Frs', 'vs mois précédent', 'fa-coins', 'blue', k.trend ) }}
+
+    {{ ui.kpi( 'Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'indigo' ) }}
+
+</div>
+
+<h5 class="mb-3 fw-bold text-red-700"><i class="fas fa-triangle-exclamation me-2"></i>Alertes & anomalies</h5>
+
+<div class="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+
+    {{ ui.kpi(data.situation.unassigned_with_usage.label, data.situation.unassigned_with_usage.count|number_format(0, ',', ' '),
+        data.situation.unassigned_with_usage.hint, 'fa-user-slash', 'amber', null,
+        path('app_simCards', {
+            situation: 'unassigned_with_usage',
+            year: year
+        })
+    ) }}
+
+    {{ ui.kpi(data.situation.inactive_with_usage.label, data.situation.inactive_with_usage.count|number_format(0, ',', ' '),
+        data.situation.inactive_with_usage.hint, 'fa-power-off',  'gray', null,
+        path('app_simCards', {
+            situation: 'inactive_with_usage',
+            year: year
+        })
+    ) }}
+
+    {{ ui.kpi( data.situation.assigned_inactive.label, data.situation.assigned_inactive.count|number_format(0, ',', ' '),
+        data.situation.assigned_inactive.hint, 'fa-exclamation-triangle',  'gray',  null,
+        path('app_simCards', {
+            situation: 'assigned_inactive',
+            year: year
+        })
+    ) }}
+
+    {{ ui.kpi('SIM perdues/résiliées', a.inconsistent_sims|number_format(0, ',', ' '),  'encore affectées', 'fa-ban',  'red') }}
+
+</div>
+    {# =============== Situation DU PARC des SIMS ================== #}
+{# <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Situation du parc SIM — {{ year }}</h2> #}
+{# <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-5">
     {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), null, 'fa-sim-card', 'blue') }}
     {{ ui.kpi('En stock', k.stock_sims|number_format(0, ',', ' '), 'disponibles', 'fa-box', 'amber') }}
      {{ ui.kpi('SIM actives', k.active_sims|number_format(0, ',', ' '), null, 'fa-signal', 'green') }} 
-     {{ ui.kpi('SIM inactives', k.unactive_sims|number_format(0, ',', ' '), null, 'fa-signal', 'red') }}
+     {{ ui.kpi('SIM inactives', k.unactive_sims|number_format(0, ',', ' '), null, 'fa-signal', 'gray') }}
     {{ ui.kpi('Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' Frs', 'vs mois précédent', 'fa-coins', 'blue', k.trend) }}
-    {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'gray') }}<br>
+    {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'indigo') }}<br>
+    
     {% set cards = {
         assigned: ['fa-user-check', 'blue'],
         unassigned: ['fa-box-open', 'gray'],
         unassigned_with_usage: ['fa-user-slash', 'amber'],
         inactive_with_usage: ['fa-power-off', 'amber'],
-        assigned_inactive: ['fa-exclamation-triangle', 'amber']
+        assigned_inactive: ['fa-exclamation-triangle', 'amber'],
+        lost_assigned: ['fa-triangle-exclamation', 'red']
     } %}
         {% for key, style in cards %}
             {% set row = data.situation[key] %}
             {# Les deux premières cartes sont informatives, les autres signalent une anomalie quand elles sont > 0 #}
-            {% set tone = (key in ['assigned', 'unassigned'] or row.count == 0) ? (key == 'assigned' ? 'blue' : 'gray') : 'amber' %}
+            {# {% set tone = (key in ['assigned', 'unassigned'] or row.count == 0) ? (key == 'assigned' ? 'blue' : 'gray') : 'amber' %}
             {{ ui.kpi(row.label, row.count|number_format(0, ',', ' '), row.hint, style[0], tone, null,
             path('app_simCards', {situation: key, year: year})) }}
         {% endfor %}
-        {{ ui.kpi('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
+        {{ ui.kpi('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}   #}
     {# {{ ui.kpi('Affectées', k.assigned_sims|number_format(0, ',', ' '), null, 'fa-user-check', 'gray') }} #}
     
-</div>
+{#</div> #}
 
 {# ---------------- Graphiques --------------------- #}
 {# =============== COUT MENSUEL PAR OPERATEUR  ================== #}
@@ -238,8 +300,8 @@
             {{ ui.alert('Remises SIM en attente de confirmation', a.pending_sim_confirmations, '#', 'amber') }}
             {# {{ ui.alert('Remises en attente de confirmation', a.pending_confirmations, '#', 'amber') }} #}
             {{ ui.alert('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
-            {{ ui.alert('SIM actives sans consommation', a.idle_sims, path('app_simCards'), 'amber') }}
-            {{ ui.alert('Numéros inconnus', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
+            {{ ui.alert('SIM actives sans consommation', a.idle_sims, 'app_simCards', 'amber') }}
+            {{ ui.alert('Numéros non rapprochés', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
             {{ ui.alert('Doublons détectés', a.duplicate_sims, '#', 'amber') }}
         </div>
         <div class="mt-3 text-xs text-gray-500">
@@ -318,7 +380,7 @@
      data-top-consumers-rows-value="{{ tc.rows|json_encode }}">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 class="text-sm font-semibold text-gray-700">Top consommateurs — {{ tc.period|date('m/Y') }}</h2>
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex items-center gap-4 text-xs">
             <label for="top-sort" class="text-gray-500">Classer par</label>
             <select id="top-sort" class="form-select" data-top-consumers-target="sort" data-action="change->top-consumers#render">
                 <option value="extra">Hors forfait</option>
@@ -357,7 +419,7 @@
 {% endif %}
 
 {# =============== Activités récentes ================== #}
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+{# <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
     <h2 class="text-sm font-semibold text-gray-700 mb-2">Activité récente</h2>
     <ul class="divide-y divide-gray-100">
         {% for e in data.activity %}
@@ -375,5 +437,5 @@
             <li class="py-4 text-center text-sm text-gray-400">Aucune activité enregistrée.</li>
         {% endfor %}
     </ul>
-</div>
+</div> #}
 {% endblock %}
