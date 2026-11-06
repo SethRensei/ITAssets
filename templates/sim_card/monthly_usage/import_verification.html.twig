@@ -1,99 +1,17 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Vérification des données importées {% endblock %}
-
-{% block body %}
-    <h1>Numéros de téléphone en double détectés</h1>
-
-    <div class="alert alert-warning">
-        Importation pour <strong>{{ supplier.name }}</strong>
-        pendant la période <strong>{{ billingPeriod }}</strong>:
-        <strong>{{ duplicates|length }}</strong>  numéro(s) de téléphone apparaissent plusieurs fois.
-        Aucune donnée n'a encore été importée. Veuillez choisir une action pour chaque doublon.
-        <br>
-        <small>
-            <strong>Merge</strong> = Cumuler tous les montants associés à ce numéro de téléphone.
-            <strong>Ignore</strong> = Garder uniquement la première occurrence.
-        </small>
-    </div>
-
-    <form method="post" action="{{ path('app_invoice_import_confirm') }}" data-turbo="false">
-        <input  type="hidden" name="_token" value="{{ csrf_token('invoice_import') }}" >
-
-        <div class="d-flex gap-2 mb-3">
-            <button type="button" class="btn btn-sm btn-outline-primary" data-bulk="suggestion">Apply Suggestions</button>
-            <button  type="button" class="btn btn-sm btn-outline-secondary" data-bulk="merge">Merge All</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bulk="ignore">Ignore All</button>
-        </div>
-
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>Numéro</th>
-                    <th>Occurrences (Sheet · Offer · Total)</th>
-                    <th class="text-end">Total si cumulé</th>
-                    <th style="min-width: 220px;">Décision</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for duplicate in duplicates %}
-                    <tr data-suggestion="{{ duplicate.suggestion }}">
-
-                        <td>
-                            <strong>{{ duplicate.phoneNumber }}</strong>
-                        </td>
-
-                        <td>
-                            <ul class="list-unstyled mb-0 small">
-
-                                {% for occurrence in duplicate.occurrences %}
-                                    <li>
-                                        {{ occurrence.sheet ?? '—' }} ·{{ occurrence.offerName ?? '—' }}·
-                                        <strong>{{ occurrence.totalCost|number_format(2, ',', ' ') }}</strong>
-                                    </li>
-                                {% endfor %}
-
-                            </ul>
-
-                            {% if duplicate.identical %}
-                                <span class="badge bg-warning text-dark">Montants identiques : probable doublon</span>
-                            {% endif %}
-                        </td>
-
-                        <td class="text-end">
-                            {{ duplicate.cumulativeTotal|number_format(2, ',', ' ') }}
-                        </td>
-
-                        <td>
-                            <div class="form-check form-check-inline">
-                                <input  class="form-check-input" type="radio" id="m-{{ duplicate.key }}"
-                                    name="decisions[{{ duplicate.key }}]"
-                                    value="merge"
-                                    {% if duplicate.suggestion == 'merge' %}checked{% endif %}
-                                >
-
-                                <label class="form-check-label" for="m-{{ duplicate.key }}">Merge</label>
-                            </div>
-
-                            <div class="form-check form-check-inline">
-                                <input  class="form-check-input"  type="radio"  id="i-{{ duplicate.key }}" name="decisions[{{ duplicate.key }}]"
-                                    value="ignore"
-                                    {% if duplicate.suggestion == 'ignore' %}checked{% endif %}
-                                >
-
-                                <label  class="form-check-label" for="i-{{ duplicate.key }}">Ignore</label>
-                            </div>
-                        </td>
-
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <button type="submit" class="btn btn-primary"> <i class="fas fa-check"></i> Confirm Import</button>
-        <button type="submit" class="btn btn-outline-secondary" formaction="{{ path('app_invoice_import_cancel') }}">Cancel</button>
-    </form>
+{# {% block title %}{% endblock %} #}
+{% block body %} 
+    <turbo-frame id="modal">
+        {% embed '_partial/_modal_panel_readonly.html.twig' with {
+            title: Vérification des données importées,
+            size: 'full',
+            detail:duplicates
+        } %}
+            {% block panel_content %}
+                {% include 'sim_card/monthly_usage/_import_verification_detail_content.html.twig' %}
+            {% endblock %}
+        {% endembed %}
+    </turbo-frame>
 {% endblock %}
 
 {% block javascripts %}

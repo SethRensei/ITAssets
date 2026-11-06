@@ -15,11 +15,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 class InvoiceImportService
 {
-    public function __construct(
-        private EntityManagerInterface $em,
-        private SimCardRepository $simCardRepository,
-        private InvoiceParserRegistry $parserRegistry,
-        private Security $security,
+    public function __construct( private EntityManagerInterface $em,  private SimCardRepository $simCardRepository,
+        private InvoiceParserRegistry $parserRegistry, private Security $security, 
     ) {
     }
 
@@ -31,46 +28,38 @@ class InvoiceImportService
         $reader = IOFactory::createReaderForFile($filePath);
         $reader->setReadDataOnly(true);
         $spreadsheet = $reader->load($filePath);
-
+       
         try{
             $parser = $this->parserRegistry->getParserForSupplier($supplier);
-
-              /** @var MonthlyUsageRepository $repository */
-            $repository = $this->em->getRepository(MonthlyUsage::class);
-            if(!$forceReplacement &&  $repository->existsImportedUsageForPeriodAndSupplier($period, $supplier )){
-                throw new InvoiceImportAlreadyExistsException(sprintf(
-                    'Des données existent déjà de %s pour la période  %s. Cochez "Remplacer" pour écraser ces données.',
-                    $supplier->getName(),
-                    $period->format('m/Y')
-                ));
-            }
-
             $lines = $parser->parse($spreadsheet);
+            
         } finally {
             $spreadsheet->disconnectWorksheets(); // libère la mémoire
         }
-
+        // The same number on 6 sheets of 6 different months is NOT a duplicate: the period is part of the key
         $groups = [];
         foreach ($lines as $line) {
             $key =  $this->normalizePhoneNumber($line->phoneNumber). '|'. $line->billingPeriod->format('Y-m');
+            //dd($line, $line->billingPeriod, $key ); ok
             $groups[$key][] = $line;
         }
 
         $analysis =  new ImportAnalysis($groups);
 
         if(!$forceReplacement){
+            /** @var MonthlyUsageRepository $repository */
+            $repository = $this->em->getRepository(MonthlyUsage::class);
+            $existingPeriods = $repository->existsImportedUsageForPeriodAndSupplier($analysis->periods(), $supplier);
 
-            $existingPeriods = $this->em->getRepository(MonthlyUsage::class)
-                ->existsImportedUsageForPeriodAndSupplier($analysis->periods(), $supplier);
-
-            if ($existingPeriods) {
-                throw new ImportAlreadyExistsException(sprintf(
+            if ($existingPeriods !== []) {
+                throw new InvoiceImportAlreadyExistsException(sprintf(
                     'Des données existent déjà pour %s sur : %s. Cochez "Remplacer" pour les écraser.',
                     $supplier->getName(),
                     implode(', ', array_map(fn(string $period) => substr($period, 5, 2) . '/' . substr($period, 0, 4), $existingPeriods))
                 ));
             }
         }
+        //dd($analysis->periods());
         return $analysis;
     }
 
@@ -81,28 +70,29 @@ class InvoiceImportService
     public function import(ImportAnalysis $analys, Supplier $supplier, array $decisions = []): array
     {
         
-        $repo = $this->em->getRepository(MonthlyUsage::class);
+       // $repo = $this->em->getRepository(MonthlyUsage::class);
         $simsByNumber = $this->indexSimCardsByPhoneNumber(); // une seule requête pour tout le fichier
 
         $result = ['created' => 0, 'updated' => 0, 'inexistent' => 0,
             'merged' => 0, 'ignored' => 0,
-            'warnings' => [], 'periods' => array_map(fn($period) => $period->format('Y-m'), $analys->periods()),];
+            'warnings' => [], 'periods' => array_map(fn(\DateTimeImmutable $period) => $period->format('Y-m'), $analys->periods()),];
 
         foreach($analys->groups as $key => $occurrences){
                 
             $line = $this->resolve($key, $occurrences, $decisions[$key] ?? null, $result);
-            $periodLine = $line->billingPeriod;
+            $billingPeriod = $line->billingPeriod;
             $simCard = $simsByNumber[$this->normalizePhoneNumber($line->phoneNumber )] ?? null;
 
-            $usage = $simCard ? $this->findexistingPeriodsUsage($simCard, $periodLine)
-                : $this->findexistingPeriodsInexistentUsage($this->normalizePhoneNumber($line->phoneNumber ), $periodLine,
-                 ReconciliationStatus::INEXISTENT);
+            $usage = $simCard ? $this->findexistingPeriodsUsage($simCard, $billingPeriod) : null;
+            $alreadyLinked = $usage !== null;
+            // $usage = $simCard ? $this->findexistingPeriodsUsage($simCard, $billingPeriod)
+            //     : $this->findexistingPeriodsInexistentUsage($this->normalizePhoneNumber($line->phoneNumber), $billingPeriod);
 
             $isNew = $usage === null;
             if ($isNew) {
 
                 $usage = new MonthlyUsage();
-                $usage->setBillingPeriod($periodLine);
+                $usage->setBillingPeriod($billingPeriod);
                 $usage->setCreatedBy($this->security->getUser());
                 $this->em->persist($usage);
             }
@@ -112,7 +102,7 @@ class InvoiceImportService
             $usage->setOtherCost((string) $line->extraCost);
             $usage->setOfferName($line->offerName);
 
-            if ($simCard) {
+            if ($simCard !== null && ($alreadyLinked || $simCard->isReconcilable())) {
 
                 $usage->setSimCard($simCard);
                 $usage->setReconciliationStatus(ReconciliationStatus::MATCHED);
@@ -131,6 +121,9 @@ class InvoiceImportService
                 }
                 $isNew ? $result['created']++ : $result['updated']++;
             }else{
+                if ($simCard !== null) {
+                    $result['not_attributed']++;   // the number exists in the park, but its status is not ATR
+                }
                 $usage->setPhoneNumber($this->normalizePhoneNumber($line->phoneNumber ));
                 $usage->setReconciliationStatus(ReconciliationStatus::INEXISTENT);
                 $result['inexistent']++;
@@ -143,22 +136,30 @@ class InvoiceImportService
     }
 
     /**
-     * @return array<string, SimCard>
+     * @return array<string, SimCard> every SIM, so existing links can still be found
      */
     private function indexSimCardsByPhoneNumber(): array
     {
         $index = [];
 
-        foreach ($this->simCardRepository->findAll() as $simCard) {
+        // foreach ($this->simCardRepository->findAll() as $simCard) {
 
-            $index[
-                $this->normalizePhoneNumber( $simCard->getPhone() ?? '' )
-            ] = $simCard;
+        //     $index[ $this->normalizePhoneNumber( $simCard->getPhone() ?? '' )] = $simCard;
+        // }
+        foreach ($this->simCardRepository->findAllWithStatus() as $simCard) {
+            $key = $this->normalizePhoneNumber($simCard->getPhone() ?? '');
+
+            // Two SIMs can share a normalized number: prefer the reconcilable one
+            if (!isset($index[$key]) || (!$index[$key]->isReconcilable() && $simCard->isReconcilable())) {
+                $index[$key] = $simCard;
+            }
         }
-
         return $index;
     }
 
+    /**
+     * @param ImportedUsageLine[] $occurrences
+     */
     private function resolve( string $key,  array $occurrences, ?string $decision, array &$result): ImportedUsageLine 
     {
         if (count($occurrences) === 1) {
@@ -209,28 +210,24 @@ class InvoiceImportService
     {
         $digits = preg_replace('/\D/', '', $phoneNumber);
 
-        $digits = substr($digits, -9);
-
-        return str_pad($digits, 9, '0', STR_PAD_LEFT);
+        return str_pad(substr($digits, -9), 9, '0', STR_PAD_LEFT);
     }
 
     private function findexistingPeriodsUsage(SimCard $simCard, \DateTimeImmutable $billingPeriod): ?MonthlyUsage {
 
         return $simCard->getMonthlyUsages()->filter(fn(MonthlyUsage $usage) =>
                     $usage->getBillingPeriod()?->format('Y-m')
-                    === $billingPeriod->format('Y-m')
-            )
+                    === $billingPeriod->format('Y-m') )
             ->first() ?: null;
     }
 
     private function findexistingPeriodsInexistentUsage(string $normalizedPhoneNumber,  \DateTimeImmutable $billingPeriod ): ?MonthlyUsage 
     {
-        return $this->em
-            ->getRepository(MonthlyUsage::class)
+        return $this->em->getRepository(MonthlyUsage::class)
             ->findOneBy([
                 'phoneNumber' => $normalizedPhoneNumber,
                 'billingPeriod' => $billingPeriod,
-                'reconciliationStatus' => 'inexistent',
+                'reconciliationStatus' =>  ReconciliationStatus::INEXISTENT,
             ]);
     }
 }

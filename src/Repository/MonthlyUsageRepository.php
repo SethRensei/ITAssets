@@ -58,22 +58,52 @@ class MonthlyUsageRepository extends ServiceEntityRepository
     /*Vérification données existantes de X période pour chaque feuille du classeur pour Y fournisseur
         pour éviter les doublons */
 
-    public function existsImportedUsageForPeriodAndSupplier( array $billingPeriod, Supplier $supplier ):array
+    public function existsImportedUsageForPeriodAndSupplier( array $billingPeriods, Supplier $supplier ):array
     {
-        if ($billingPeriod === []) {
+        if ($billingPeriods === []) {
              return [];
         }
-        $existingUsages = $this->createQueryBuilder('mu')
-            ->andWhere('mu.billingPeriod IN (:periods)')
+        $qb = $this->createQueryBuilder('mu')
             ->andWhere('mu.supplier = :supplier')
-            ->setParameter('$billingPeriod', $billingPeriod)
-            ->setParameter('supplier', $supplier)
+            ->setParameter('supplier', $supplier);
+
+        $orX = $qb->expr()->orX();
+
+        foreach ($billingPeriods as $index => $billingPeriod) {
+
+            $orX->add("mu.billingPeriod = :period_$index");
+
+            $qb->setParameter( "period_$index", $billingPeriod );
+        }
+
+        $qb->andWhere($orX);
+
+        $existingUsages = $qb
             ->getQuery()
             ->getResult();
 
-        return array_values(array_unique(
-            array_map(static fn(MonthlyUsage $usage) => $usage->getBillingPeriod()->format('Y-m'), $existingUsages)
-            ) );
+        return array_values(
+            array_unique(
+                array_map(
+                    static fn(MonthlyUsage $usage) =>
+                        $usage
+                            ->getBillingPeriod()
+                            ->format('Y-m'),
+                    $existingUsages
+                )
+            )
+        );
+        // $existingUsages = $this->createQueryBuilder('mu')
+        //     ->andWhere('mu.billingPeriod IN (:periods)')
+        //     ->andWhere('mu.supplier = :supplier')
+        //     ->setParameter('periods', $billingPeriod)
+        //     ->setParameter('supplier', $supplier)
+        //     ->getQuery()
+        //     ->getResult();
+
+        // return array_values(array_unique(
+        //     array_map(static fn(MonthlyUsage $usage) => $usage->getBillingPeriod()->format('Y-m'), $existingUsages)
+        //     ) );
     }
 
     public function findUsageForYear(int $year): array

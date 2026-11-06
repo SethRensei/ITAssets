@@ -98,6 +98,26 @@ class SimCardRepository extends ServiceEntityRepository
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
+    /** ======== FOR Usage Monthly 
+     * Rapprochement massif des Sims qu'avec status-code SIM = ATR
+     * updated le 06.11.26
+     * ========== */
+    /** Query restricted to SIMs that can be reconciled (status ATR). Use it everywhere a SIM is proposed or linked. */
+    public function createReconcilableQueryBuilder(string $alias = 's'): QueryBuilder
+    {
+        return $this->createQueryBuilder($alias)
+            ->join($alias . '.status', 'rec_status')
+            ->andWhere('rec_status.code = :rec_code')
+            ->setParameter('rec_code', SimCard::RECONCILABLE_STATUS);
+    }
 
+    /** @return SimCard[] all SIMs with their status loaded (avoids one query per SIM during an import) */
+    public function findAllWithStatus(): array
+    {
+        return $this->createQueryBuilder('s')
+            ->leftJoin('s.status', 'st')->addSelect('st')
+            ->getQuery()
+            ->getResult();
+    }
 
 }

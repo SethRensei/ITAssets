@@ -11,11 +11,13 @@ use App\Repository\SimCardRepository;
 use App\Repository\SupplierRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
+use App\Service\ReconciliationHintResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/monthly-usage')]
@@ -132,6 +134,12 @@ final class MonthlyUsageController extends AbstractController
 
                     return $this->redirectToRoute( 'app_invoice_import_verification');
                 }
+            }
+            if ($result['not_attributed'] > 0) {
+                $this->addFlash('warning', sprintf(
+                    '%d numéro(s) existent dans le parc mais ne sont pas au statut Attribué : ils restent à rapprocher.',
+                    $result['not_attributed']
+                ));
             }
         }
 
@@ -290,37 +298,43 @@ final class MonthlyUsageController extends AbstractController
 
     //Rapprochement massif
     #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation', methods: ['GET'] )]
-    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository,): Response
+    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository, ReconciliationHintResolver $hintResolver,): Response
     {
         $page = max(1, $request->query->getInt('page', 1));
         $limit = 3000;
 
         $usages = $repository->findInexistentPaginated($page, $limit, ReconciliationStatus::INEXISTENT->value);
-        $allSimCards = $simCardRepository->findAll();
+        //Le rapprochement massif proposé qu'avec de status_code SIMS = ATR
+        $allSimCards = $simCardRepository->createReconcilableQueryBuilder('s')->getQuery()->getResult();
         $normalizedSimCards = [];
 
         foreach ($allSimCards as $simCard) {
-
+            if (!$simCard->isReconcilable()) {
+                $this->addFlash('error', sprintf('La SIM %s n\'a pas le statut ATR : rapprochement refusé.', $simCard->getPhone()));
+                return $this->redirectToRoute('app_monthly_bulk_reconciliation');
+            }
             $digits = preg_replace('/\D/','', $simCard->getPhone() ?? '' );
             $digits = str_pad(substr($digits, -9),9, '0', STR_PAD_LEFT);
             $normalizedSimCards[] = ['simCard' => $simCard, 'phone' => $digits, ];
         }
 
-        $suggestions = [];
+        // $suggestions = [];
 
-        foreach ($usages as $usage) {
+        // foreach ($usages as $usage) {
 
-            $suffix = substr($usage->getPhoneNumber(), -8);
-            $candidates = array_filter($normalizedSimCards, fn(array $item) =>substr($item['phone'], -8) === $suffix);
+        //     $suffix = substr($usage->getPhoneNumber(), -8);
+        //     $candidates = array_filter($normalizedSimCards, fn(array $item) =>substr($item['phone'], -8) === $suffix);
 
-            if (count($candidates) === 1) {
-                $suggestions[$usage->getId()] = reset($candidates)['simCard'];
-            }
-        }
-
+        //     if (count($candidates) === 1) {
+        //         $suggestions[$usage->getId()] = reset($candidates)['simCard'];
+        //     }
+        // }
+        $hints = $hintResolver->resolve($usages);
         return $this->render( 'sim_card/monthly_usage/bulk_reconciliation.html.twig',[
                 'usages' => $usages,
-                'suggestions' => $suggestions,
+                'hints' => $hints,
+                'hint_counts' => array_count_values(array_column($hints, 'type')),
+                //'suggestions' => $suggestions,
                 'page' => $page,
                 'totalPages' => (int) ceil($repository->countInexistent() / $limit), ]
         );
@@ -340,10 +354,14 @@ final class MonthlyUsageController extends AbstractController
             if (!$simCardId) {
                 continue;
             }
-
+            $sim = $simCardRepository->find($simCardId);
+            if (!$sim || !$sim->isReconcilable()) {
+                $refused++;
+                continue;
+            }
             $associations[] = [
                 'usageId' => (int) $row['usageId'],
-                'simCard' => $simCardRepository->find($simCardId),
+                'simCard' => $sim,
             ];
         }
 
@@ -357,6 +375,33 @@ final class MonthlyUsageController extends AbstractController
         );
 
         return $this->redirectToRoute('app_monthly_uses' );
+    }
+
+    /**Recherche de SIM 
+     * Autocomplétion dans Rapprochement massif
+     */
+    #[Route('/api/sim-search', name: 'app_api_sim_search')]
+     public function simSearch(Request $request, SimCardRepository $repository): JsonResponse
+    {
+        $q = $request->query->get('q', '');
+
+        $sims = $simCardRepository->createReconcilableQueryBuilder('s')
+        ->andWhere('s.phone LIKE :q')
+        ->setParameter('q', '%' . $q . '%')
+        ->orderBy('s.phone', 'ASC')
+        ->setMaxResults(30)
+        ->getQuery()
+        ->getResult();
+
+        return $this->json([
+            'results' => array_map(
+                fn(SimCard $s) => [
+                    'id' => $s->getId(),
+                    'text' => $s->getPhone(),
+                ],
+                $sims
+            )
+        ]);
     }
 
      /* Service repartition des coûts */

@@ -115,10 +115,8 @@ class UsageReportService
         return ['processed' => $processed, 'skipped' => $skipped,];
     }
 
-    /* Service  repartition des coûts par département 
-        calcul au proata
-    */
-
+    /**Service  repartition des coûts par département 
+        calcul au proata */ 
      public function generatePivotTableForAllocation(int $year): array
     {
         $usages = $this->repository->findUsageWithAssignmentForYear($year);
