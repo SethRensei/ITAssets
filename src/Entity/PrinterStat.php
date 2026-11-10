@@ -47,7 +47,7 @@ class PrinterStat
     #[Groups(['printer_stat:read'])]
     private ?string $sourceType = null;
 
-    
+
 
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
@@ -70,6 +70,11 @@ class PrinterStat
     private ?string $departmentName = null;
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $divisionName = null;
+
+    #[ORM\Column(name: "org_id", nullable: true)]
+    private ?int $orgId = null;
+
+    
 
 
     public function __construct()
@@ -169,7 +174,7 @@ class PrinterStat
         return $this;
     }
 
-  
+
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->createdAt;
@@ -252,6 +257,17 @@ class PrinterStat
     public function setServiceName(?string $serviceName): static
     {
         $this->serviceName = $serviceName;
+
+        return $this;
+    }
+    public function getOrgId(): ?int
+    {
+        return $this->orgId;
+    }
+
+    public function setOrgId(?int $orgId): self
+    {
+        $this->orgId = $orgId;
 
         return $this;
     }
