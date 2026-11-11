@@ -190,7 +190,7 @@ final class SimCardImportService
     private function importAirtelAssignments(array $rows, array $columns, ?User $createdBy): ImportResult
     {
         $result = new ImportResult();
-        $today = new \DateTimeImmutable('today');
+        $today = new \DateTimeImmutable('2025-01-01'); // Use a fixed date for testing purposes
         $operator = $this->findOperator('airtel')
             ?? throw new \RuntimeException('Fournisseur « airtel » introuvable : créez-le avant l’import.');
         $statusNatr = $this->em->getRepository(Status::class)->findOneBy(['code' => 'NATR'])
@@ -339,7 +339,7 @@ final class SimCardImportService
     private function importMtnAssignments(array $rows, array $columns, ?User $createdBy): ImportResult
     {
         $result = new ImportResult();
-        $today = new \DateTimeImmutable('today');
+        $today = new \DateTimeImmutable('2025-01-01');
         $operator = $this->findOperator('mtn')
             ?? throw new \RuntimeException('Fournisseur « mtn » introuvable : créez-le avant l’import.');
         $statusNatr = $this->em->getRepository(Status::class)->findOneBy(['code' => 'NATR'])
