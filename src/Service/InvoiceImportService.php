@@ -36,6 +36,9 @@ class InvoiceImportService
         } finally {
             $spreadsheet->disconnectWorksheets(); // libère la mémoire
         }
+         if ($lines === []) {
+            throw new \RuntimeException("Aucune ligne exploitable n'a été trouvée dans ce fichier.");
+        }
         // The same number on 6 sheets of 6 different months is NOT a duplicate: the period is part of the key
         $groups = [];
         foreach ($lines as $line) {

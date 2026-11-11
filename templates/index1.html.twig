@@ -18,7 +18,7 @@
         {% if hint %}<div class="text-xs text-gray-400">{{ hint }}</div>{% endif %}
     </div>
 {% endmacro %}
-{% macro kpi(label, value, hint, icon, tone, trend, url) %}
+{% macro kpi(label, value, hint, icon, tone, trend, url, sideInfo) %}
     {% set tones = {
         blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600', indigo: 'bg-indigo-500 text-indigo-600',
         amber: 'bg-amber-500 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600',
@@ -42,10 +42,70 @@
                         {{ trend > 0 ? '▲' : '▼' }} {{ trend|abs|number_format(1, ',', ' ') }} %
                     </span>
                 {% endif %}
-                {% if hint %}<span class="text-gray-500">{{ hint }}</span>{% endif %}
+            {% if hint %}<span class="text-gray-500 whitespace-pre-line">{{ hint|raw }}</span>{% endif %}
             </div>
         </div>
-    {# </div> #}
+
+    {# ---- Pour afficher dans la carte dernier mois : le mois le + consommateur -----  #}
+    
+        {% if sideInfo is defined and sideInfo is not empty %}
+            {# <div class="text-right border-l pl-4 ml-4"> #}
+            <div class="text-end border-start ps-4 ms-4">
+
+                {% if sideInfo.previous is defined %}
+                    <div class="mb-2">
+                        <div class="small text-muted">
+                        Mois précédent  {{ sideInfo.previous.label }}
+                        </div>
+
+                        {# <div class="fw-semibold">
+                            {{ sideInfo.previous.label }}
+                        </div> #}
+
+                        <div class="font-bold small text-gray-600">
+                            {{ sideInfo.previous.amount|number_format(0, ',', ' ') }} Frs
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if sideInfo.best is defined %}
+                {# <div>
+                    <div class="small text-warning fw-bold">
+                        🏆 Mois record
+                    </div>
+
+                    <div class="fw-semibold">
+                        {{ sideInfo.best.label }}
+                    </div>
+
+                    <div class="small text-gray-600">
+                        {{ sideInfo.best.amount|number_format(0, ',', ' ') }} Frs
+                    </div>
+                </div> #}
+                <div class="text-xs uppercase text-amber-600 font-semibold">
+                        🏆 Mois record {{ sideInfo.best.label }}
+                </div>
+
+                <div class="font-bold text-gray-900">
+                        {{ sideInfo.best.amount|number_format(0, ',', ' ') }} Frs
+                </div>
+            {% endif %}
+            {% if sideInfo.mobile is defined %}
+                <div class="font-bold text-sm text-gray-700">
+                    📱 {{ (sideInfo.mobile)|number_format(0, ',', ' ') }}  Frs <span class="small text-muted"> Cellulaires</span>
+                </div>
+            {% endif %}
+            {% if sideInfo.pabx is defined %} 
+                <div class="font-bold text-sm text-gray-700 mt-2">
+                    ☎️ {{ (sideInfo.pabx)|number_format(0, ',', ' ') }}  Frs <span class="small text-muted"> PABX</span>
+                </div>
+            {% endif %}
+                {# <div class="text-sm text-gray-500">
+                    {{ sideInfo.amount|number_format(0, ',', ' ') }} Frs
+                </div> #}
+            </div>
+        {% endif %}
+
     </{{ tag }}>
 {% endmacro %}
 
@@ -83,13 +143,16 @@
     </form>
 </div>
 
+
+
 {# --- Indicateurs --- #}
     {# ========= KPIs du parc ================ #}
     <h5 class="mb-3 fw-bold text-primary-700"><i class="fas fa-sim-card me-2"></i> Situation du parc SIM— {{ year }}</h5>
 
 <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-5">
 
-    {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), null, 'fa-sim-card', 'blue') }}
+        {{ ui.kpi('SIM au total', k.total_sims|number_format(0, ',', ' '), 
+       k.mobile_sims|number_format(0, ',', ' ') ~ ' cellulaires\n' ~k.pabx_sims|number_format(0, ',', ' ') ~ ' PABX', 'fa-sim-card', 'blue') }}
 
     {{ ui.kpi('En stock', k.stock_sims|number_format(0, ',', ' '), 'disponibles', 'fa-box', 'amber') }}
 
@@ -104,11 +167,18 @@
 </div>
 
 <h5 class="mb-3 fw-bold text-indigo-700"><i class="fas fa-coins me-2"></i>Consommation et dépenses</h5>
+    <p class="text-sm-center text-gray-500 font-bold bg-primary-300">
+        {# Exercice {{ year }} #}
+        {% if data.latest %} Dernière facturation importée : {{ data.latest|date('m/Y') }}{% endif %}
+    </p>
 <div class="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4 mb-5">
 
-    {{ ui.kpi( 'Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' Frs', 'vs mois précédent', 'fa-coins', 'blue', k.trend ) }}
+        {{ ui.kpi( 'Dernier mois', k.last_cost|number_format(0, ',', ' ') ~ ' Frs', 'vs mois précédent', 'fa-coins',
+      'blue', k.trend, null, {previous:k.previous_month, best:k.best_month }) }}
 
-    {{ ui.kpi( 'Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'indigo' ) }}
+        {# {{ ui.kpi( 'Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs',  (k.year_cost_mobile)|number_format(0, ',', ' ') ~ '  Cellulaires \n ' ~ (k.year_cost_pabx)|number_format(0, ',', ' ') ~ '  PABX',
+    'fa-chart-line', 'gray')  }} #}
+        {{ ui.kpi('Cumul ' ~ year, k.year_cost|number_format(0, ',', ' ') ~ ' Frs', null, 'fa-chart-line', 'indigo', null, null, k.sideInfo ) }}
 
 </div>
 
@@ -300,8 +370,8 @@
             {{ ui.alert('Remises SIM en attente de confirmation', a.pending_sim_confirmations, '#', 'amber') }}
             {# {{ ui.alert('Remises en attente de confirmation', a.pending_confirmations, '#', 'amber') }} #}
             {{ ui.alert('SIM perdues/résiliées encore affectées', a.inconsistent_sims, '#', 'red') }}
-            {{ ui.alert('SIM actives sans consommation', a.idle_sims, 'app_simCards', 'amber') }}
-            {{ ui.alert('Numéros non rapprochés', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
+            {{ ui.alert('SIM actives sans consommation', a.idle_sims, path('app_simCards'), 'amber') }}
+            {{ ui.alert('Numéros non rapprochés (absent du parc)', a.unknown_numbers, path('app_monthly_bulk_reconciliation'), 'amber') }}
             {{ ui.alert('Doublons détectés', a.duplicate_sims, '#', 'amber') }}
         </div>
         <div class="mt-3 text-xs text-gray-500">
@@ -315,7 +385,8 @@
 {% set sa = s.alerts %}
 {% set m = data.assets.by_model %}
 
-<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6 bg-teal-500">Parc matériel</h2>
+<h2 class="h5 mt-5 mb-1 bg-teal-500 text-center text-white">Parc matériel </h2>
+{# <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 mt-6 bg-teal-500">Parc matériel</h2> #}
 
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
     {{ ui.kpi('Assets', s.kpis.total|number_format(0, ',', ' '), null, 'fa-laptop', 'blue') }}

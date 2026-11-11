@@ -16,7 +16,8 @@ class DashboardService
     private const STATUS_PENDING = 'inexistent';
     private const MONTHS = ['Jan', 'Fév', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'];
 
-    private const SUPPLIER_COLORS = ['MTN' => '#FFCC08', 'AIRTEL' => '#D40000'];
+    //private const SUPPLIER_COLORS = ['MTN' => '#FFCC08', 'AIRTEL' => '#D40000'];
+    private const SUPPLIER_COLORS = ['MTN' => '#F5B400', 'AIRTEL' => '#D50000']; //couleur foncée
     private const FALLBACK_COLORS = ['#2a78d6', '#1baf7a', '#6250d6', '#e87ba4'];
 
 // Statuts SIM sans jaune ni rouge, réservés aux opérateurs
@@ -33,17 +34,40 @@ class DashboardService
         private CacheInterface $cache,
         private SimCardRepository $sims,
         private UsageReportService $lineTypeReport,
+        private LineTypeResolverService $lineTypes,
     ) {}
 
     public function getData(int $year): array
     {
         $data = $this->cache->get(sprintf('dashboard_%d' ,$year), function (ItemInterface $item) use ($year) {
-            $item->expiresAfter(600); // 10 min ; invalidé après chaque import (voir plus bas)
+            $item->expiresAfter(600); // 10 min ; invalide après chaque import (voir plus bas)
             return $this->compute($year);
         });
         $data['activity'] = $this->recentActivity();
 
         return $data;
+    }
+
+    /**
+     * Number of SIMs by line type, classified from the SIM phone number.
+     *
+     * @return array{mobile: int, pabx: int}
+     */
+    private function simsByLineType(): array
+    {
+        $counts = [LineType::MOBILE->value => 0, LineType::PABX->value => 0];
+
+        $phones = $this->em->createQueryBuilder()
+            ->select('s.phone')
+            ->from(SimCard::class, 's')
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        foreach ($phones as $phone) {
+            $counts[$this->lineTypes->resolve($phone)->value]++;
+        }
+
+        return $counts;
     }
 
     private function compute(int $year): array
@@ -54,12 +78,9 @@ class DashboardService
     // ---========== Coûts mensuels par opérateur avec classification par type de ligne PABX/Cellulaire
         $report = $this->lineTypeReport->generateReport($year);
         $cost = $this->buildCostChart($report);
-       // $cost = $this->monthlyCostByOperatorAndLineType($from, $to);
-        //$monthTotals = $cost['month_totals'];
+        $yearByType = $cost['by_type']['totals'];  // ['mobile' => ..., 'pabx' => ..., 'total' => ...]
         $monthTotals = $report['monthly_totals'];
-
-        // ... $latest, $latestMonth, $lastCost, $prevCost, $trend inchangés
-
+        //dd($report);
         $situation = [];
         foreach (SimSituation::cases() as $case) {
             $situation[$case->value] = [
@@ -99,6 +120,7 @@ class DashboardService
         $simsByStatus = $this->simsByStatus();
         $activeLabel = $this->enumLabel(SimStatutEnum::ACTIVE);
         $unactiveLabel = $this->enumLabel(SimStatutEnum::INACTIVE);
+        $simsByLineType = $this->simsByLineType(); 
 
         // --- ===== Départements (même calcul que le rapport) =========
         $table = $this->repartition->generatePivotTableForAllocation($year);
@@ -113,12 +135,59 @@ class DashboardService
         $assignedAssets = $this->countAssignedAssets();
         $age = $this->assetAgeBuckets();
 
+       /** =================== Dans carte Dernier Mois
+        * ===== afficher le mois précédent et le + consommateur de l'année : added le 10.11.26
+        */
+        $bestMonth = null;
+        $bestAmount = 0.0;
+        $previousMonthCost = 0.0;
+        $previousMonthLabel = null;
+        $monthsWithUsage = [];
+
+        foreach ($monthTotals as $month=>$amount)
+        {
+            if ($amount > $bestAmount) {
+                $bestAmount = $amount;
+                $bestMonth = $month;
+            }
+
+            if($amount > 0){
+                $monthsWithUsage[$month] = $amount;
+            }
+        }
+        
+        if (count($monthsWithUsage) >= 2){
+            
+            $months = array_keys($monthsWithUsage);
+            sort($months);
+
+            //$lastMonth = end($months);
+            $previousMonth = $months[count($months) - 2];
+
+            $previousMonthCost = $monthTotals[$previousMonth];
+            $previousMonthLabel = $previousMonth ? self::MONTHS[$previousMonth -1] : null;
+           
+        }
+       $data['best_month'] = [
+            'label' => $bestMonth ? self::MONTHS[$bestMonth -1] : null,
+            'amount' => $bestAmount,
+        ] ;
+
+       $data['previous_month'] = [
+            'label' => $previousMonthLabel,
+            'amount' => $previousMonthCost,
+        ];
+
+      //  dd($this->countUnknownNumbers());
+
         return [
             'year' => $year,
             'latest' => $latest?->format('Y-m-d'),
             'months' => self::MONTHS,
             'kpis' => [
                 'total_sims' => array_sum($simsByStatus),
+                'mobile_sims' => $simsByLineType['mobile'],
+                'pabx_sims' => $simsByLineType['pabx'],
                 'active_sims' => $simsByStatus[$activeLabel] ?? 0,
                 'unactive_sims' =>$simsByStatus[$unactiveLabel]?? 0,
                 'stock_sims' => $this->countStockSims(),
@@ -126,7 +195,15 @@ class DashboardService
                 // 'assigned_sims' => $this->countAssignedSims(),
                 'last_cost' => $lastCost,
                 'trend' => $trend,
-                'year_cost' => array_sum($monthTotals),
+                //'year_cost' => array_sum($monthTotals),
+                'year_cost' => $yearByType['total'],
+                'sideInfo' => [
+                    'mobile' => $yearByType['mobile'],
+                    'pabx' => $yearByType['pabx'],],
+                'year_cost_mobile' => $yearByType['mobile'],
+                'year_cost_pabx' => $yearByType['pabx'],
+                'previous_month' => $data['previous_month'],
+                'best_month' => $data['best_month'],
             ],
             'monthly' => $cost['datasets'],
             'cost_by_type' => $cost['by_type'],
@@ -215,7 +292,12 @@ class DashboardService
                 $datasets[] = [
                     'label' => sprintf('%s — %s', $operator, $case->getLabel()),
                     'data' => array_map(fn(float $v) => (int) round($v), array_values($values)),   // real FCFA, not millions
-                    'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.55) : $color,
+                    //'backgroundColor' => $this->lineTypeColor($operator, $case)
+                    'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.35) : $color,
+                    // 'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.55) : $color,
+                    'borderColor' => '#ffffff',
+                    'borderWidth' => 1,
+                    'borderRadius' => 3,
                 ];
             }
         }
@@ -223,6 +305,24 @@ class DashboardService
         return ['datasets' => $datasets, 'by_type' => ['operators' => $byOperator, 'totals' => $totals]];
     }
 
+    //Pour des couleurs plus contraste de nuance PABX
+    // private function lineTypeColor(string $supplier, LineType $lineType ): string 
+    // {
+    //     return match (strtoupper($supplier)) {
+
+    //         'MTN' => match ($lineType) {
+    //             LineType::MOBILE => '#F5B400',
+    //             LineType::PABX   => '#FFE082',
+    //         },
+
+    //         'AIRTEL' => match ($lineType) {
+    //             LineType::MOBILE => '#D50000',
+    //             LineType::PABX   => '#FF8A80',
+    //         },
+
+    //         default => '#6B7280',
+    //     };
+    // }
 
     private function tint(string $hex, float $ratio): string
     {
