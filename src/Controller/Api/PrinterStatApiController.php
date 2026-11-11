@@ -132,10 +132,7 @@ final class PrinterStatApiController extends AbstractController
 
     private function setUserOrganization(PrinterStat $stat, array $data): void
     {
-        if (array_key_exists('orgId', $data)) {
-            $stat->setOrgId($data['orgId'] !== null && $data['orgId'] !== '' ? (int) $data['orgId'] : null);
-        }
-
+        
         if (array_key_exists('serviceName', $data)) {
             $stat->setServiceName($data['serviceName'] !== null ? trim((string) $data['serviceName']) : null);
         }
@@ -615,7 +612,7 @@ final class PrinterStatApiController extends AbstractController
                         ($stat->getTotalImpressions() ?? 0) === $total;
 
                     $sameOrganization =
-                        ($stat->getOrgId() ?? null) === ($orgId !== null && $orgId !== '' ? (int) $orgId : null) &&
+                       
                         ($stat->getServiceName() ?? null) === ($serviceName !== null ? trim((string) $serviceName) : null) &&
                         ($stat->getDepartmentName() ?? null) === ($departmentName !== null ? trim((string) $departmentName) : null) &&
                         ($stat->getDivisionName() ?? null) === ($divisionName !== null ? trim((string) $divisionName) : null);

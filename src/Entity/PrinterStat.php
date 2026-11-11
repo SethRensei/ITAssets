@@ -71,9 +71,6 @@ class PrinterStat
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $divisionName = null;
 
-    #[ORM\Column(name: "org_id", nullable: true)]
-    private ?int $orgId = null;
-
     
 
 
@@ -260,15 +257,5 @@ class PrinterStat
 
         return $this;
     }
-    public function getOrgId(): ?int
-    {
-        return $this->orgId;
-    }
-
-    public function setOrgId(?int $orgId): self
-    {
-        $this->orgId = $orgId;
-
-        return $this;
-    }
+    
 }
