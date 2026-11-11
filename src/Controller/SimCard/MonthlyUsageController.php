@@ -65,26 +65,34 @@ final class MonthlyUsageController extends AbstractController
        
         $form = $this->createForm(InvoiceImportType::class);
         $form->handleRequest($request);
-        $result = null;
+       
      
         if ($form->isSubmitted() && $form->isValid()) {
 
             /** @var UploadedFile $file */
             $file = $form->get('file')->getData();
-            
             $supplier = $form->get('supplier')->getData();
             $forceReplacement = (bool) $form->get('forceReplacement')->getData();
+
             $this->clearInexistentImport($request, $tempDir); // nettoie un import précédent non confirmé
+            
             if (!is_dir($tempDir)) {
                 mkdir($tempDir, 0775, true);
             }
-           $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
-          
-            if (!is_dir($tempDir)) {
-                mkdir($tempDir, 0775, true);
-            }
+
+            $originalName = $file->getClientOriginalName();   // à lire avant move()
             $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
+           // $tempFile = $tempDir . '/' . $fileName;
             $file->move($tempDir, basename($tempFile));
+
+        //     $originalName = $file->getClientOriginalName();   // à lire avant move()
+        //    $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
+          
+        //     if (!is_dir($tempDir)) {
+        //         mkdir($tempDir, 0775, true);
+        //     }
+        //     $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
+        //     $file->move($tempDir, basename($tempFile));
 
             try {
 
@@ -101,30 +109,14 @@ final class MonthlyUsageController extends AbstractController
                 $analysis = null;
 
             }
+
             if ($analysis !== null) {
-
-                //  Aucun doublon : import direct
                 if (!$analysis->hasDuplicates()) {
-
-                    try {
-                            $result = $importService->import($analysis, $supplier);
-
-                        return $this->finalizeImport($result, $supplier);
-
-                    } catch (\Throwable $e) {
-
-                        $this->addFlash('error','Import error: ' . $e->getMessage());
-
-                    } finally {
-                        @unlink($tempFile);
-                    }
-
-                } else {
-
-                    //  Doublons : on met en attente et on demande une décision
+                      //  Doublons : on met en attente et on demande une décision
                     $request->getSession()->set( self::SESSION_IMPORT,
                         [
                             'file' => $tempFile,
+                            'original_name' => $originalName,
                             'supplier_id' => $supplier->getId(),
                             'force' => $forceReplacement,
                             'billing_period' => array_map(fn(\DateTimeImmutable $period)=> $period->format('m/Y'), $analysis->periods()),
@@ -134,13 +126,24 @@ final class MonthlyUsageController extends AbstractController
 
                     return $this->redirectToRoute( 'app_invoice_import_verification');
                 }
-            }
-            if ($result['not_attributed'] > 0) {
-                $this->addFlash('warning', sprintf(
-                    '%d numéro(s) existent dans le parc mais ne sont pas au statut Attribué : ils restent à rapprocher.',
-                    $result['not_attributed']
-                ));
-            }
+
+                //Aucun doublon : import direct
+                 $result = null;
+                    try {
+                            $result = $importService->import($analysis, $supplier, []);
+                    } catch (\Throwable $e) {
+
+                        $this->addFlash('error',"Erreur lors de l'import : " . $e->getMessage());
+
+                    } finally {
+                        @unlink($tempFile);
+                    }
+                     if ($result !== null) {
+                        return $this->finalizeImport($result, $supplier);
+                    }
+
+                 }
+          
         }
 
         return $this->render( 'sim_card/monthly_usage/_import_invoice.html.twig', [
@@ -247,11 +250,18 @@ final class MonthlyUsageController extends AbstractController
     private function finalizeImport(array $result, Supplier $supplier ): Response 
     {
         $this->addFlash('success', sprintf(
-                'Importation terminée: %d created, %d updated, %d inexistent (%d merged, %d ignored duplicates).',
+                'Importation terminée: %d créées, %d mises à jour, %d non rapprochées (%d merged, %d ignored duplicates).',
                 implode(', ', array_map(fn(string $period) => substr($period, 5, 2) . '/' . substr($period, 0, 4), $result['periods'])),
                 $result['created'], $result['updated'], $result['inexistent'],
                 $result['merged'],  $result['ignored']
             ) );
+        
+          if (($result['not_attributed'] ?? 0)> 0) {
+                $this->addFlash('warning', sprintf(
+                    '%d numéro(s) existent dans le parc mais ne sont pas au statut Attribué : ils restent à rapprocher.',
+                    $result['not_attributed']
+                ));
+            }
 
          $params = ['supplier' => $supplier->getId()];
          // Une seule période importée : on filtre dessus. Plusieurs : tout le fournisseur, trié du plus récent au plus ancien.
@@ -381,7 +391,7 @@ final class MonthlyUsageController extends AbstractController
      * Autocomplétion dans Rapprochement massif
      */
     #[Route('/api/sim-search', name: 'app_api_sim_search')]
-     public function simSearch(Request $request, SimCardRepository $repository): JsonResponse
+     public function simSearch(Request $request, SimCardRepository $simCardRepository): JsonResponse
     {
         $q = $request->query->get('q', '');
 
