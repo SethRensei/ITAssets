@@ -5,7 +5,9 @@ namespace App\Controller\Profile;
 use App\Entity\User;
 use App\Form\UserType;
 use App\Repository\UserRepository;
+use App\Service\MailerService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +27,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/new', name: 'app_user_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, UserPasswordHasherInterface $userPasswordHasher): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, UserPasswordHasherInterface $userPasswordHasher, MailerService $mailer, string $appMail): Response
     {
         $user = new User();
         $form = $this->createForm(UserType::class, $user);
@@ -37,8 +39,19 @@ final class UserController extends AbstractController
             $user->setPassword($userPasswordHasher->hashPassword($user, $plainPassword));
             $user->setDefaultPassword(true);
 
+            $email = (new TemplatedEmail())
+                ->from($appMail)
+                ->to($user->getEmail())
+                ->subject('Création de votre compte sur l\'application IT Assets')
+                ->htmlTemplate('emails/user_account_created.html.twig')
+                ->context([
+                    'user' => $user,
+                    'plainPassword' => $plainPassword,
+                ]);
+
             $entityManager->persist($user);
             $entityManager->flush();
+            $mailer->send($email);
 
             $this->addFlash('success', "Vous avez ajouté un utilisateur : " . $user->getUsername());
 

@@ -19,6 +19,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
 #[UniqueEntity(fields: ['username'], message: "L'utilisateur existe déjà.")]
+#[UniqueEntity(fields: ['email'], message: "L'adresse email existe déjà.")]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -35,6 +36,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['user:read'])]
     #[Assert\NotBlank(message: "Le nom complet est obligatoire.")]
     private ?string $fullname = null;
+
+    #[ORM\Column(length: 120, unique: true, nullable: true)]
+    #[Groups(['user:read'])]
+    #[Assert\NotBlank(message: "L'adresse email est obligatoire.")]
+    #[Assert\Email(message: "L'adresse email n'est pas valide.")]
+    #[Assert\Length(
+        max: 120,
+        
+        maxMessage: "L'adresse email ne doit pas dépasser {{ limit }} caractères."
+    )]
+    private ?string $email = null;
 
     /**
      * @var list<string> The user roles
@@ -190,6 +202,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setFullname(string $fullname): static
     {
         $this->fullname = $fullname;
+
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(?string $email): static
+    {
+        $this->email = $email;
 
         return $this;
     }

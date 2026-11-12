@@ -8,6 +8,7 @@ use App\Enum\UserRole;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -21,10 +22,10 @@ class UserType extends AbstractType
         $builder
             ->add('username', TextType::class, [
                 'required' => false,
-                'label' => 'UID',
+                'label' => 'Username',
                 'attr' => [
                     'class' => 'form-input',
-                    'placeholder' => 'Entrez le ENINET\\UID de l\'utilisateur ou un username',
+                    'placeholder' => 'Entrez le ENINET\\UID ou un username',
                 ],
             ])
             ->add('fullname', TextType::class, [
@@ -33,6 +34,14 @@ class UserType extends AbstractType
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => 'Entrez le nom complet',
+                ],
+            ])
+            ->add('email', TextType::class, [
+                'required' => false,
+                'label' => 'Adresse email',
+                'attr' => [
+                    'class' => 'form-input',
+                    'placeholder' => 'Entrez l\'adresse email',
                 ],
             ])
             ->add('roles', ChoiceType::class, [
@@ -81,28 +90,29 @@ class UserType extends AbstractType
                     'data-search' => 'true',
                 ]
             ])
-            ->add('plainPassword', TextType::class, [
+            ->add('plainPassword', PasswordType::class, [
                 'label' => 'Mot de passe',
                 'mapped' => false,
+                'required' => false,
                 'attr' => [
                     'autocomplete' => 'new-password',
                     'class' => 'form-input',
-                    'placeholder' => 'after@2025',
+                    'placeholder' => 'Saisissez le mot de passe',
                 ],
                 'constraints' => [
                     new Assert\NotBlank([
                         'message' => 'Veuillez entrer un mot de passe.',
                     ]),
-                    new Assert\Length([
-                        'min' => 6,
-                        'minMessage' => 'Votre mot de passe doit contenir au moins {{ limit }} caractères.',
+                    new Assert\Length(
+                        min: 6,
+                        minMessage: 'Votre mot de passe doit contenir au moins {{ limit }} caractères.',
                         // max length allowed by Symfony for security reasons
-                        'max' => 4096,
-                    ]),
-                    new Assert\Regex([
-                        'pattern' => '/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&]).{6,30}$/',
-                        'message' => 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).',
-                    ]),
+                        max: 4096,
+                    ),
+                    new Assert\Regex(
+                        pattern: '/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&]).{6,30}$/',
+                        message: 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).',
+                    ),
                 ],
             ])
         ;
