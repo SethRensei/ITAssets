@@ -1,6 +1,7 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        schema_filter: '~^(?!(__EFMigrationsHistory|audit_log|economic_evaluation|evaluation_deadline|otc|otc_decision|otc_revision|reference|scope_work|scope_work_supplier|technical_evaluation|technical_processing)$)~'
 
         driver: 'pdo_sqlsrv'
         charset: 'UTF-8'
