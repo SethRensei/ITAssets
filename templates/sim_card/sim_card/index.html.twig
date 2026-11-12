@@ -28,10 +28,15 @@
     {# ===== Pour les cartes cliquables sur le dashboard ========= #}
     {% include "_partial/_modal_content.html.twig" %}
 
-    <div id="sim-cards-filters" class="mb-3 flex flex-wrap items-end gap-3 rounded-lg border border-amber-400 p-3">
-        <label class="flex min-w-56 flex-col gap-1 text-sm">Recherche par numéro
-            <input type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 05800..." class="form-input" data-sim-filter>
-        </label>
+    <form id="sim-cards-filters" method="get" action="{{ path('app_simCards', situation ? {situation: situation.value, year: year} : {}) }}" class="mb-3 flex flex-wrap items-end gap-3 rounded-lg border border-amber-400 p-3">
+        <input type="hidden" name="per_page" value="{{ page_size }}">
+        <div class="flex min-w-56 flex-col gap-1 text-sm">
+            <div class="flex items-center justify-between gap-2">
+                <label for="sim-card-phone-search">Numéro</label>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-search"></i></button>
+            </div>
+            <input id="sim-card-phone-search" type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 05800..." class="form-input">
+        </div>
         <label class="flex min-w-40 flex-col gap-1 text-sm">Opérateur
             <select name="operator" class="form-select" data-sim-filter>
                 <option value="">Tous</option>
@@ -55,7 +60,7 @@
             </select>
         </label>
         <a class="btn btn-outline" href="{{ path('app_simCards', situation ? {situation: situation.value, year: year} : {}) }}">Réinitialiser</a>
-    </div>
+    </form>
 
     <table id="sim-cards_list" class="datatable dt-table" data-search="false" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ total_sim_cards }}">
         <thead>
@@ -83,27 +88,12 @@
     </table>
     <script>
         const simFilters = document.getElementById('sim-cards-filters');
-        let simFilterTimer;
-        simFilters.addEventListener('input', (event) => {
-            if (!event.target.matches('[data-sim-filter]')) return;
-            if (event.target.tagName === 'SELECT') return;
-            clearTimeout(simFilterTimer);
-            simFilterTimer = setTimeout(() => updateSimFilters(true), 300);
-        });
         simFilters.addEventListener('change', (event) => {
-            if (event.target.matches('[data-sim-filter]')) updateSimFilters(false);
+            if (event.target.matches('select[data-sim-filter]')) updateSimFilters();
         });
-        const phoneSearch = simFilters.querySelector('[name="phone"]');
-        const savedSearchCursor = sessionStorage.getItem('sim-card-search-cursor');
-        if (savedSearchCursor !== null) {
-            sessionStorage.removeItem('sim-card-search-cursor');
-            phoneSearch.focus();
-            phoneSearch.setSelectionRange(Number(savedSearchCursor), Number(savedSearchCursor));
-        }
-        function updateSimFilters(keepSearchFocus = false) {
-            if (keepSearchFocus) sessionStorage.setItem('sim-card-search-cursor', phoneSearch.selectionStart);
+        function updateSimFilters() {
             const url = new URL(window.location.href);
-            simFilters.querySelectorAll('[data-sim-filter]').forEach((input) => {
+            simFilters.querySelectorAll('select[data-sim-filter]').forEach((input) => {
                 if (input.value) url.searchParams.set(input.name, input.value);
                 else url.searchParams.delete(input.name);
             });
