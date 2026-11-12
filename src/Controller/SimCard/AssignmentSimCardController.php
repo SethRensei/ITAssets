@@ -53,9 +53,9 @@ final class AssignmentSimCardController extends AbstractController
             $query->andWhere('a.returned_at IS NOT NULL');
         }
         $page = max(1, $request->query->getInt('page', 1));
-        $pageSize = $request->query->getInt('per_page', 15);
-        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
-            $pageSize = 15;
+        $pageSize = $request->query->getInt('per_page', 50);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100, 150, 200, 300], true)) {
+            $pageSize = 50;
         }
         $assignments = $paginator->paginate($query, $page, $pageSize);
 

@@ -62,9 +62,9 @@ final class SimCardController extends AbstractController
             );
         }
         $page = max(1, $request->query->getInt('page', 1));
-        $pageSize = $request->query->getInt('per_page', 15);
+        $pageSize = $request->query->getInt('per_page', 25);
         if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
-            $pageSize = 15;
+            $pageSize =25;
         }
         $pagination = $paginator->paginate($qb, $page, $pageSize);
         $totalSimCards = $pagination->getTotalItemCount();

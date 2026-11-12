@@ -1,6 +1,7 @@
 <tr id="row-{{ item.id }}">
     <td>{{ item.username }}</td>
     <td>{{ item.fullname }}</td>
+    <td>{{ item.email }}</td>
     <td>
         {% for role in item.roleEnums %}
             <span class="badge bg-{{ role.badgeColor() }}">{{ role.label() }}</span>

@@ -58,15 +58,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $tag = null;
 
     #[ORM\Column]
-    #[Assert\Length(
-        min: 6, max: 30,
-        minMessage: 'Le mot de passe doit contenir au moins {{ limit }} caractères.',
-        maxMessage: 'Le mot de passe ne doit pas dépasser {{ limit }} caractères.'
-    )]
-    #[Assert\Regex(
-        pattern: '/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&]).{6,30}$/',
-        message: 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).'
-    )]
     private ?string $password = null;
 
     #[ORM\Column]

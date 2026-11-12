@@ -19,10 +19,12 @@ class UserType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $isEdit = $options['is_edit'];
         $builder
             ->add('username', TextType::class, [
                 'required' => false,
                 'label' => 'Username',
+                'disabled' => $isEdit,
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => 'Entrez le ENINET\\UID ou un username',
@@ -31,6 +33,7 @@ class UserType extends AbstractType
             ->add('fullname', TextType::class, [
                 'required' => false,
                 'label' => 'Nom complet',
+                'disabled' => $isEdit,
                 'attr' => [
                     'class' => 'form-input',
                     'placeholder' => 'Entrez le nom complet',
@@ -90,7 +93,10 @@ class UserType extends AbstractType
                     'data-search' => 'true',
                 ]
             ])
-            ->add('plainPassword', PasswordType::class, [
+        ;
+
+        if (!$isEdit) {
+            $builder->add('plainPassword', PasswordType::class, [
                 'label' => 'Mot de passe',
                 'mapped' => false,
                 'required' => false,
@@ -114,14 +120,16 @@ class UserType extends AbstractType
                         message: 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).',
                     ),
                 ],
-            ])
-        ;
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => User::class,
+            'is_edit' => false, // valeur par défaut : création
         ]);
+        $resolver->setAllowedTypes('is_edit', 'bool');
     }
 }
