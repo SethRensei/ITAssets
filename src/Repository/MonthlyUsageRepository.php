@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\MonthlyUsage;
 use App\Entity\Supplier;
 use App\Enum\ReconciliationStatus;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -18,13 +19,11 @@ class MonthlyUsageRepository extends ServiceEntityRepository
         parent::__construct($registry, MonthlyUsage::class);
     }
 
-    public function findAllPaginatedDesc(int $page, int $limit, ?\DateTimeImmutable $period = null, ?Supplier $supplier = null): array
+      public function findAllPaginatedDesc(?\DateTimeImmutable $period = null, ?Supplier $supplier = null, ?string $phone = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('c')
             ->orderBy('c.billingPeriod', 'DESC')
-            ->addOrderBy('c.id', 'DESC')
-            ->setFirstResult(($page - 1) * $limit)
-            ->setMaxResults($limit);
+            ->addOrderBy('c.id', 'DESC');
 
             if($period) {
 
@@ -36,7 +35,12 @@ class MonthlyUsageRepository extends ServiceEntityRepository
                 $qb->andWhere('c.supplier = :supplier')
                 ->setParameter('supplier', $supplier);
             }
-           return $qb->getQuery()->getResult();
+
+             if($phone){
+                $qb->andWhere('c.phoneNumber = :phone')
+                ->setParameter('phone', $phone);
+            }
+           return $qb;
     }
 
     public function countAll(?\DateTimeImmutable $period = null, ?Supplier $supplier = null): int
@@ -123,19 +127,27 @@ class MonthlyUsageRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    //Pour rapprochement massif
-    public function findInexistentPaginated(int $page, int $limit, string $status): array 
+    //======Pour rapprochement massif
+    public function findInexistentPaginated(?string $status): QueryBuilder
     {
-       return  $this->createQueryBuilder('mu')
+        $qb =  $this->createQueryBuilder('mu')
             ->andWhere('mu.reconciliationStatus = :status')
              ->setParameter('status', $status)
-            ->orderBy('mu.billingPeriod', 'DESC')
-            ->setFirstResult(($page - 1) * $limit)
-             ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->orderBy('mu.billingPeriod', 'DESC');
+
+            return $qb;
 
     }
+    // public function findInexistentPaginated1(string $status): array 
+    // {
+    //    return  $this->createQueryBuilder('mu')
+    //         ->andWhere('mu.reconciliationStatus = :status')
+    //          ->setParameter('status', $status)
+    //         ->orderBy('mu.billingPeriod', 'DESC')
+    //         ->getQuery()
+    //         ->getResult();
+
+    // }
 
     public function countInexistent(): int
     {

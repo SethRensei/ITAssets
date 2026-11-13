@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\DTO\{ImportAnalysis, ImportedUsageLine};
 use App\Entity\{MonthlyUsage, SimCard, Supplier};
+use App\Enum\LineType;
 use App\Enum\ReconciliationStatus;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Repository\MonthlyUsageRepository;
