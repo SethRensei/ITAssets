@@ -3,6 +3,7 @@
 namespace App\Controller\SimCard;
 
 use App\Entity\Supplier;
+use App\Entity\SimCard;
 use App\Enum\ReconciliationStatus;
 use App\Exception\InvoiceImportAlreadyExistsException;
 use App\Form\InvoiceImportType;
@@ -12,6 +13,7 @@ use App\Repository\SupplierRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
 use App\Service\ReconciliationHintResolver;
+use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -24,26 +26,37 @@ use Symfony\Component\Routing\Attribute\Route;
 final class MonthlyUsageController extends AbstractController
 {
     #[Route(name: 'app_monthly_uses', methods: ['GET'])]
-    public function index(Request $request, MonthlyUsageRepository $monthlyUsageRepository, SupplierRepository $supplierRepository): Response
+    public function index(Request $request, MonthlyUsageRepository $monthlyUsageRepository, SupplierRepository $supplierRepository, PaginatorInterface $paginator): Response
     { 
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = 5000;
-
+        /** ===== Paramètres pour le filtre =====  */
         $periodParam = $request->query->get('period');   // format "Y-m", ex: "2026-01"
         $supplierId = $request->query->get('supplier');
         $period = $periodParam ? new \DateTimeImmutable($periodParam . '-01') : null;
         $supplier = $supplierId ? $supplierRepository->find($supplierId) : null;
+        $phone = trim($request->query->getString('phone'));
 
-        $total = $monthlyUsageRepository->countAll($period, $supplier);
+        /** ===== Pagination ====== */
+        $page = max(1, $request->query->getInt('page', 1));
+        //$limit = 5000;
+        $pageSize = $request->query->getInt('per_page', 15);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+            $pageSize = 15;
+        }
+        $qb = $monthlyUsageRepository->findAllPaginatedDesc($period, $supplier, $phone) ;
+        $pagination = $paginator->paginate($qb, $page, $pageSize);
+        $totalMonthlyUsages = $pagination->getTotalItemCount();
+        $page = $pagination->getCurrentPageNumber();
 
         return $this->render('sim_card/monthly_usage/index.html.twig', [
-            'monthly_usages' => $monthlyUsageRepository->findAllPaginatedDesc($page, $limit, $period, $supplier),
-            'page' => $page,
-            'totalPages' => (int) ceil($total / $limit),
-            'total' => $total,
+            'monthly_usages' => $pagination,
+            'current_page' => $page,
+            'page_size' => $pageSize,
+            'totalPages' => max(1, (int) ceil($totalMonthlyUsages / $pageSize)),
+            'total' => $totalMonthlyUsages,
             'suppliers' => $supplierRepository->findTelecomSuppliers(),
             'filterPeriod' => $periodParam,
             'filterSupplier' => $supplierId,
+            'filterPhone' => $phone,
         ]);
     }
 
@@ -308,13 +321,11 @@ final class MonthlyUsageController extends AbstractController
 
     //Rapprochement massif
     #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation', methods: ['GET'] )]
-    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository, ReconciliationHintResolver $hintResolver,): Response
+    public function bulkReconciliation(Request $request, MonthlyUsageRepository $repository, SimCardRepository $simCardRepository, 
+        ReconciliationHintResolver $hintResolver, PaginatorInterface $paginator): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = 3000;
-
-        $usages = $repository->findInexistentPaginated($page, $limit, ReconciliationStatus::INEXISTENT->value);
-        //Le rapprochement massif proposé qu'avec de status_code SIMS = ATR
+        //$usages = $repository->findInexistentPaginated1(ReconciliationStatus::INEXISTENT->value); delete
+        //=== Le rapprochement massif proposé qu'avec de status_code SIMS = ATR
         $allSimCards = $simCardRepository->createReconcilableQueryBuilder('s')->getQuery()->getResult();
         $normalizedSimCards = [];
 
@@ -328,6 +339,18 @@ final class MonthlyUsageController extends AbstractController
             $normalizedSimCards[] = ['simCard' => $simCard, 'phone' => $digits, ];
         }
 
+         /** ===== Pagination ====== */
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 3000;
+        $pageSize = $request->query->getInt('per_page', 15);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+            $pageSize = 15;
+        }
+        $qb =  $repository->findInexistentPaginated(ReconciliationStatus::INEXISTENT->value);
+        $pagination = $paginator->paginate($qb, $page, $pageSize);
+        $totalbulkReconciliation = $pagination->getTotalItemCount();
+        $page = $pagination->getCurrentPageNumber();
+
         // $suggestions = [];
 
         // foreach ($usages as $usage) {
@@ -339,14 +362,19 @@ final class MonthlyUsageController extends AbstractController
         //         $suggestions[$usage->getId()] = reset($candidates)['simCard'];
         //     }
         // }
+        $usages = $qb->getQuery()->getResult();
         $hints = $hintResolver->resolve($usages);
         return $this->render( 'sim_card/monthly_usage/bulk_reconciliation.html.twig',[
-                'usages' => $usages,
+                'usages' => $pagination,
                 'hints' => $hints,
                 'hint_counts' => array_count_values(array_column($hints, 'type')),
                 //'suggestions' => $suggestions,
-                'page' => $page,
-                'totalPages' => (int) ceil($repository->countInexistent() / $limit), ]
+                'current_page' => $page,
+                'page_size' => $pageSize,
+                'totalPages' => $totalbulkReconciliation,
+                //'page' => $page,
+                //'totalPages' => (int) ceil($repository->countInexistent() / $limit), 
+                ]
         );
     }
 
@@ -356,7 +384,7 @@ final class MonthlyUsageController extends AbstractController
         $data = $request->request->all('associations');
 
         $associations = [];
-
+        $refused = 0;
         foreach ($data as $row) {
 
             $simCardId = $row['simCard'] ?? null;

@@ -45,7 +45,7 @@ class InvoiceImportType extends AbstractType
             ])
 
             ->add('forceReplacement', CheckboxType::class, [
-                'label' => 'Remplacer les données déjà importées pour cette période (si elles existent)',
+                'label' => 'Remplacer les lignes déjà importées (mêmes numéros et mêmes mois)',
                 'required' => false,
                 'mapped' => false,
             ])

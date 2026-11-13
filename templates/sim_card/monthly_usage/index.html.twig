@@ -20,7 +20,11 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-6 items-center">
+        <div class="col-3">
+            <label class="form-label small mb-0">Numéro</label>
+            <input type="phone" name="phone" value="{{ filterPhone }}" class="form-input">
+        </div>
+        <div class="col-3 items-center">
             <button class="btn btn-sm btn-primary">
                 <i class="fas fa-search"></i> Filtrer
             </button>
@@ -32,12 +36,12 @@
         </div>
     </form>
     {% include "_partial/_modal_content.html.twig" %}
-    <table class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+    <table id="monthly-usages_list" class="datatable dt-table" data-search="false" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ total }}">
         <thead>
             <tr>
-                <th data-filter="true">Periode</th>
+                <th data-filter="">Periode</th>
                 <th data-filter="true">Opérateur</th>
-                <th data-filter="true">Numéro</th>
+                <th data-filter="">Numéro</th>
                 <th data-filter="true">Bundle</th>
                 <th>BundleCost</th>
                 <th>extraCost</th>
@@ -53,4 +57,20 @@
         {% endfor %}
         </tbody>
     </table>
+
+    <script>
+        document.addEventListener('datatable:page', function (event) {
+                if (event.detail.id !== 'monthly-usages_list') return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('page', event.detail.page);
+                window.location.assign(url.toString());
+            });
+        document.addEventListener('datatable:page-size', function (event) {
+                if (event.detail.id !== 'monthly-usages_list') return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('per_page', event.detail.pageSize);
+                url.searchParams.set('page', '1');
+                window.location.assign(url.toString());
+            });
+    </script>
 {% endblock %}
