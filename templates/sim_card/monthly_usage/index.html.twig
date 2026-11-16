@@ -28,7 +28,7 @@
             <button class="btn btn-sm btn-primary">
                 <i class="fas fa-search"></i> Filtrer
             </button>
-            {% if filterPeriod or filterSupplier %}
+            {% if filterPeriod or filterSupplier or filterPhone %}
                 <a href="{{ path('app_monthly_uses') }}" class="btn btn-sm btn-outline-secondary">
                     Réinitialiser
                 </a>
