@@ -291,6 +291,7 @@ class DashboardService
                 // Same hue per operator: solid for mobile, lighter for PABX stacked above
                 $datasets[] = [
                     'label' => sprintf('%s — %s', $operator, $case->getLabel()),
+                    'stack' => $operator,  //une pile par opérateur : barres côte à côte, cellulaires & PABX empilés dedans
                     'data' => array_map(fn(float $v) => (int) round($v), array_values($values)),   // real FCFA, not millions
                     //'backgroundColor' => $this->lineTypeColor($operator, $case)
                     'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.35) : $color,

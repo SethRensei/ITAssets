@@ -37,47 +37,91 @@ const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
 
 
 // Écrit le total de chaque barre empilée au-dessus d'elle
+// const stackTotals = {
+//     id: 'stackTotals',
+//     afterDatasetsDraw(chart, _args, opts) {
+//         if (!opts?.enabled) return;
+
+//         const { ctx } = chart;
+//         const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+//         ctx.save();
+//         ctx.font = '600 11px sans-serif';
+//         ctx.fillStyle = getComputedStyle(chart.canvas).color; // suit le mode clair ou sombre
+//         ctx.textAlign = 'center';
+//         ctx.textBaseline = 'bottom';
+
+//         chart.data.labels.forEach((_label, i) => {
+//             let total = 0;
+//             let tip = null;
+//             let x = null;
+
+//             chart.data.datasets.forEach((ds, di) => {
+//                 if (!chart.isDatasetVisible(di)) return;
+//                 const bar = chart.getDatasetMeta(di).data[i];
+//                 if (!bar) return;
+
+//                 x = bar.x;
+//                 const value = Number(ds.data[i]) || 0;
+//                 if (value > 0) {
+//                     total += value;
+//                     tip = tip === null ? bar.y : Math.min(tip, bar.y);
+//                 }
+//             });
+
+//             if (total > 0 && tip !== null) {
+//                 ctx.fillText(nf.format(total / opts.divisor), x, tip - 4);
+//             }
+//         });
+
+//         ctx.restore();
+//     },
+// };
+// Écrit le total de chaque pile au-dessus d'elle (une pile par opérateur quand les barres sont groupées)
 const stackTotals = {
     id: 'stackTotals',
     afterDatasetsDraw(chart, _args, opts) {
         if (!opts?.enabled) return;
 
         const { ctx } = chart;
-        const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const stacks = [...new Set(chart.data.datasets.map((ds) => ds.stack ?? 'default'))];
+        const grouped = stacks.length > 1;
+        const decimals = grouped ? 1 : 2;   // barres plus étroites : une décimale pour que les totaux ne se chevauchent pas
+        const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
         ctx.save();
-        ctx.font = '600 11px sans-serif';
+        ctx.font = `600 ${grouped ? 10 : 11}px sans-serif`;
         ctx.fillStyle = getComputedStyle(chart.canvas).color; // suit le mode clair ou sombre
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
 
         chart.data.labels.forEach((_label, i) => {
-            let total = 0;
-            let tip = null;
-            let x = null;
+            stacks.forEach((stack) => {
+                let total = 0;
+                let top = null;
+                let x = null;
 
-            chart.data.datasets.forEach((ds, di) => {
-                if (!chart.isDatasetVisible(di)) return;
-                const bar = chart.getDatasetMeta(di).data[i];
-                if (!bar) return;
+                chart.data.datasets.forEach((ds, di) => {
+                    if ((ds.stack ?? 'default') !== stack || !chart.isDatasetVisible(di)) return;
 
-                x = bar.x;
-                const value = Number(ds.data[i]) || 0;
-                if (value > 0) {
+                    const bar = chart.getDatasetMeta(di).data[i];
+                    const value = Number(ds.data[i]) || 0;
+                    if (!bar || value <= 0) return;
+
+                    x = bar.x;
                     total += value;
-                    tip = tip === null ? bar.y : Math.min(tip, bar.y);
+                    top = top === null ? bar.y : Math.min(top, bar.y);
+                });
+
+                if (total > 0 && top !== null) {
+                    ctx.fillText(nf.format(total / opts.divisor), x, top - 4);
                 }
             });
-
-            if (total > 0 && tip !== null) {
-                ctx.fillText(nf.format(total / opts.divisor), x, tip - 4);
-            }
         });
 
         ctx.restore();
     },
 };
-
     Chart.register(stackTotals);
 
     export default class extends Controller {
@@ -123,8 +167,12 @@ const stackTotals = {
     applyCurrency(options, valueAxis) {
         const currency = this.currencyValue;
         const unit = this.unitValue;
-        const full = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-        const short = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+        const full = new Intl.NumberFormat("fr-FR", {
+            maximumFractionDigits: 0,
+        });
+        const short = new Intl.NumberFormat("fr-FR", {
+            maximumFractionDigits: 1,
+        });
         const amount = (ctx) => Number(ctx.parsed[valueAxis]) || 0;
 
         options.scales = options.scales ?? {};
@@ -134,16 +182,52 @@ const stackTotals = {
             callback: (value) => short.format(value / unit),
         };
 
+        // options.plugins.tooltip = {
+        //     ...(options.plugins.tooltip ?? {}),
+        //     mode: 'index',
+        //     intersect: false,
+        //     filter: (item) => amount(item) > 0,
+        //     callbacks: {
+        //         label: (ctx) => `${ctx.dataset.label} : ${full.format(amount(ctx))} ${currency}`,
+        //         footer: (items) => items.length > 1
+        //             ? `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`
+        //             : '',
+        //     },
+        // };
+    // ========== L’infobulle d’un mois détaille maintenant chaque opérateur, puis le total du mois :
         options.plugins.tooltip = {
             ...(options.plugins.tooltip ?? {}),
-            mode: 'index',
+            mode: "index",
             intersect: false,
             filter: (item) => amount(item) > 0,
             callbacks: {
                 label: (ctx) => `${ctx.dataset.label} : ${full.format(amount(ctx))} ${currency}`,
-                footer: (items) => items.length > 1
-                    ? `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`
-                    : '',
+                footer: (items) => {
+                    if (items.length < 2) return "";
+
+                    const byStack = new Map();
+                    items.forEach((item) => {
+                        const stack = item.dataset.stack ?? "default";
+                        byStack.set(
+                            stack,
+                            (byStack.get(stack) ?? 0) + amount(item),
+                        );
+                    });
+
+                    const lines = [];
+                    if (byStack.size > 1) {
+                        byStack.forEach((sum, stack) =>
+                            lines.push(
+                                `${stack} : ${full.format(sum)} ${currency}`,
+                            ),
+                        );
+                    }
+                    lines.push(
+                        `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`,
+                    );
+
+                    return lines;
+                },
             },
         };
     }
