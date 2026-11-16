@@ -7,7 +7,15 @@
          data-chart-type-value="{{ type }}"
          data-chart-labels-value="{{ series.labels|json_encode }}"
          data-chart-datasets-value="{{ [{ data: series.values, backgroundColor: series.colors|default(null) }]|json_encode }}"
-         {% if options %}data-chart-options-value="{{ options|json_encode }}"{% endif %}>
+         {% if options %} 
+            data-chart-options-value="{{ ({
+                scales: {
+                    x: { stacked: true, grid: { display: false } },
+                    y: { stacked: true, title: { display: true, text: 'Millions de FCFA' } }
+                }
+            })|json_encode }}"
+         {% endif %}>
+         {# {% if options %}data-chart-options-value="{{ options|json_encode }}"{% endif %}> #}
         <canvas></canvas>
     </div>
 {% endmacro %}
@@ -22,7 +30,7 @@
     {% set tones = {
         blue: 'bg-blue-50 text-blue-600', green: 'bg-green-500 text-green-600', indigo: 'bg-indigo-500 text-indigo-600',
         amber: 'bg-amber-500 text-amber-600', red: 'bg-red-500 text-red-600', gray: 'bg-gray-100 text-gray-600',
-     primary : 'bg-primary-50 text-primary-600', 
+        primary : 'bg-primary-50 text-primary-600', 
     } %}
     {# ---------- Pour rendre les cartes redirectionnelles -----  #}
     {% set tag = url ? 'a' : 'div' %}

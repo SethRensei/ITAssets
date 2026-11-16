@@ -95,7 +95,6 @@ final class MonthlyUsageController extends AbstractController
 
             $originalName = $file->getClientOriginalName();   // à lire avant move()
             $tempFile = sprintf( '%s/%s.xlsx', $tempDir, uniqid('invoice_', true) );
-           // $tempFile = $tempDir . '/' . $fileName;
             $file->move($tempDir, basename($tempFile));
 
         //     $originalName = $file->getClientOriginalName();   // à lire avant move()
@@ -341,7 +340,7 @@ final class MonthlyUsageController extends AbstractController
 
          /** ===== Pagination ====== */
         $page = max(1, $request->query->getInt('page', 1));
-        $limit = 3000;
+        //$limit = 3000;
         $pageSize = $request->query->getInt('per_page', 15);
         if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
             $pageSize = 15;
