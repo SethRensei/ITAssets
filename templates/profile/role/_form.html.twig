@@ -1,0 +1,24 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'role',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-6 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.id }) }}
+</div>
+<div class="col-6 form-group mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
+</div>
+<div class="col-4 form-group mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.label }) }}
+</div>
+<div class="col-4 form-group mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.bgColor }) }}
+</div>
+<div class="col-4 form-group mt-2">
+    {{ include('_partial/_form_row.html.twig', { field: form.txColor }) }}
+</div>
+{{ form_end(form) }}

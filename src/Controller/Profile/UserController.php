@@ -13,16 +13,18 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\Turbo\TurboBundle;
 
 #[Route('/profile/user')]
+#[IsGranted('ROLE_IT_ADMIN')]
 final class UserController extends AbstractController
 {
     #[Route(name: 'app_users', methods: ['GET'])]
     public function index(UserRepository $userRepository): Response
     {
         return $this->render('profile/user/index.html.twig', [
-            'users' => $userRepository->findBy([], ['created_at' => 'DESC']),
+            'users' => $userRepository->findAllWithAssignedRoles(),
         ]);
     }
 

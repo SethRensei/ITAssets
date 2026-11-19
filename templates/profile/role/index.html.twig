@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des rôles{% endblock %}
+
+{% block body %}
+    {% include "_partial/layout/navbar_profil.html.twig" %}
+    <div class="mb-3 flex items-end justify-between gap-4">
+        <div>
+            <h1 class="h3 mb-1">Rôles</h1>
+            <p class="text-muted mb-0">Gérez les rôles, leurs étiquettes et leurs couleurs.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ path('app_role_new') }}" data-turbo-frame="modal">
+            <i class="fas fa-plus mr-1"></i> Nouveau rôle
+        </a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+    
+    <table class="datatable dt-table" data-search="true" data-page-size="15">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom technique</th>
+                <th>Étiquette</th>
+                <th>Aperçu</th>
+                <th>Utilisateurs</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for role in roles %}
+            {{ include ("profile/role/_row.html.twig", {
+                'item': role
+            }) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

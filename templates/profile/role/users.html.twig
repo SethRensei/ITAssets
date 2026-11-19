@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs du rôle {{ role.label }}{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% embed '_partial/_modal_panel_readonly.html.twig' with {
+            title: 'Utilisateurs — ' ~ role.label,
+            size: 'lg'
+        } %}
+            {% block panel_content %}
+                {% if role.users is empty %}
+                    <p class="text-muted mb-0">Aucun utilisateur ne possède ce rôle.</p>
+                {% else %}
+                    <table class="dt-table w-full">
+                        <thead>
+                            <tr>
+                                <th>Identifiant</th>
+                                <th>Nom complet</th>
+                                <th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for user in role.users %}
+                            <tr>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.fullname }}</td>
+                                <td>{{ user.email }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+    </turbo-frame>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau rôle{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'profile/role/_form.html.twig',
+        title: "Ajoutez un nouveau rôle",
+        form: form,
+        form_action: path('app_role_new')
+        } %}
+    </turbo-frame>
+{% endblock %}

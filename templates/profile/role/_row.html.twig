@@ -1,0 +1,26 @@
+<tr id="row-{{ item.id }}">
+    <td>{{ item.id }}</td>
+    <td>{{ item.name }}</td>
+    <td>{{ item.label }}</td>
+    <td>
+        <span class="badge" style="background-color: {{ item.bgColor ?? '#e5e7eb' }}; color: {{ item.txColor ?? '#111827' }}">{{ item.label }}</span>
+    </td>
+    <td>{{ item.users|length }}</td>
+    <td class="dt-cell-actions">
+        <a href="{{ path('app_role_edit', { id: item.id }) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal">
+            <i class="fas fa-edit"></i>
+        </a>
+        <a href="{{ path('app_role_users', { id: item.id }) }}" class="btn btn-outline btn-sm" data-turbo-frame="modal" aria-label="Voir les utilisateurs de {{ item.label }}">
+            <i class="fas fa-eye"></i>
+        </a>
+        {% if item.users is empty %}
+            <form method="post" action="{{ path('app_role_delete', { id: item.id }) }}" class="inline"
+                    onsubmit="return confirm('Supprimer ce rôle ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete-role-' ~ item.id) }}">
+                <button class="btn btn-danger btn-sm" type="submit" aria-label="Supprimer le rôle">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </form>
+        {% endif %}
+    </td>
+</tr>

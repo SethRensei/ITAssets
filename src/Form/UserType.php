@@ -2,9 +2,9 @@
 
 namespace App\Form;
 
+use App\Entity\Role;
 use App\Entity\Service;
 use App\Entity\User;
-use App\Enum\UserRole;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -47,19 +47,17 @@ class UserType extends AbstractType
                     'placeholder' => 'Entrez l\'adresse email',
                 ],
             ])
-            ->add('roles', ChoiceType::class, [
+            ->add('assignedRoles', EntityType::class, [
+                'class' => Role::class,
+                'choice_label' => 'label',
                 'label' => 'Profils',
-                'choices' => array_combine(
-                    array_map(static fn (UserRole $role): string => $role->label(), UserRole::cases()),
-                    array_map(static fn (UserRole $role): string => $role->value, UserRole::cases()),
-                ),
                 'multiple' => true,
+                'by_reference' => false,
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => 'Choisir un ou plusieurs profils',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
-                    'data-array-format ' => "php",
                 ],
                 'label_attr' => ['class' => 'form-label'],
             ])
