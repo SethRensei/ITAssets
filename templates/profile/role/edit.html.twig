@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modification le rôle{% endblock %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        {% include '_partial/_modal_panel.html.twig' with {
+            form_template: 'profile/role/_form.html.twig',
+            title: "Modification du rôle " ~ item.label,
+            form: form,
+            form_action: path('app_role_edit', { 'id': item.id }),
+            button_label: 'Modifier'
+            } %}
+    </turbo-frame>
+{% endblock %}

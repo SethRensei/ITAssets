@@ -3,7 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
-use App\Enum\UserRole;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -49,10 +48,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $email = null;
 
     /**
-     * @var list<string> The user roles
+     * @var Collection<int, Role>
      */
-    #[ORM\Column]
-    private array $roles = [];
+    #[ORM\ManyToMany(targetEntity: Role::class, inversedBy: 'users')]
+    #[ORM\JoinTable(name: 'user_role')]
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $assignedRoles;
 
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $tag = null;
@@ -140,6 +142,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->created_at = new \DateTimeImmutable();
         $this->updated_at = new \DateTimeImmutable();
+        $this->assignedRoles = new ArrayCollection();
         $this->asset_types = new ArrayCollection();
         $this->models = new ArrayCollection();
         $this->statuses = new ArrayCollection();
@@ -214,7 +217,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getRoles(): array
     {
-        $roles = $this->roles;
+        $roles = array_map(
+            static fn (Role $role): string => (string) $role->getName(),
+            $this->assignedRoles->toArray(),
+        );
         // guarantee every user at least has ROLE_USER
         $roles[] = 'ROLE_USER';
 
@@ -222,25 +228,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * @param list<string> $roles
+     * @return Collection<int, Role>
      */
-    public function setRoles(array $roles): static
+    public function getAssignedRoles(): Collection
     {
-        $cleanup = array_filter($roles);
+        return $this->assignedRoles;
+    }
 
-        $this->roles = array_values(array_unique($cleanup));
+    public function addAssignedRole(Role $role): static
+    {
+        if (!$this->assignedRoles->contains($role)) {
+            $this->assignedRoles->add($role);
+        }
 
         return $this;
     }
 
     /**
-     * @return list<UserRole>
+     * @return $this
      */
-    public function getRoleEnums(): array
+    public function removeAssignedRole(Role $role): static
     {
-        return array_values(array_filter(
-            array_map(UserRole::tryFrom(...), $this->roles),
-        ));
+        $this->assignedRoles->removeElement($role);
+
+        return $this;
     }
 
     public function getTag(): ?string

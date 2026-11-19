@@ -3,8 +3,8 @@
     <td>{{ item.fullname }}</td>
     <td>{{ item.email }}</td>
     <td>
-        {% for role in item.roleEnums %}
-            <span class="badge bg-{{ role.badgeColor() }}">{{ role.label() }}</span>
+        {% for role in item.assignedRoles %}
+            <span class="badge" style="background-color: {{ role.bgColor ?? '#e5e7eb' }}; color: {{ role.txColor ?? '#111827' }}">{{ role.label }}</span>
         {% endfor %}
     </td>
     <td>{{ item.tag }}</td>

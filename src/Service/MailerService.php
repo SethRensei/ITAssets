@@ -22,8 +22,7 @@ final class MailerService
 
     public function send(Email $email): void
     {
-        // Vérification taille avant envoi
-        try {
+        if (!$email instanceof TemplatedEmail) {
             $size = strlen($email->toString());
 
             if ($size > self::MAX_SIZE_BYTES) {
@@ -32,8 +31,6 @@ final class MailerService
                     round($size / 1024 / 1024, 2)
                 ));
             }
-        } catch (\Throwable $e) {
-            // Ignorer pour les TemplatedEmail
         }
 
         $this->mailer->send($email);
@@ -77,6 +74,6 @@ final class MailerService
                 ]
             );
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 }
