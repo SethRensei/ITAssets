@@ -95,7 +95,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /**
      * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'create_by')]
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'created_by')]
     private Collection $assets;
 
     /**

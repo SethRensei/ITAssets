@@ -504,13 +504,23 @@ class DashboardService
             'service' => 'name',
             default =>'name',
         };
-       
-        $rows = $this->em->createQueryBuilder()
+
+        $queryBuilder = $this->em->createQueryBuilder()
             ->select("r.$field AS label", 'COUNT(a.id) AS total')
-            ->from(Asset::class, 'a')
-            ->leftJoin('a.' . $relation, 'r')
-            ->groupBy("r.id, r.$field")                 // colonnes réelles, pas d'alias (SQL Server)
-            ->getQuery()->getResult();
+            ->from(Asset::class, 'a');
+
+        if ($relation === 'service') {
+            $queryBuilder
+                ->leftJoin('a.created_by', 'creator')
+                ->leftJoin('creator.service', 'r');
+        } else {
+            $queryBuilder->leftJoin('a.' . $relation, 'r');
+        }
+
+        $rows = $queryBuilder
+            ->groupBy("r.id, r.$field")
+            ->getQuery()
+            ->getResult();
 
         $out = [];
         foreach ($rows as $r) {
@@ -559,6 +569,17 @@ class DashboardService
 /** =========== Des nouvelles méthodes ==========  */
     private function countAssetsMissing(string $field): int
     {
+        if ($field === 'service') {
+            return (int) $this->em->createQueryBuilder()
+                ->select('COUNT(a.id)')
+                ->from(Asset::class, 'a')
+                ->leftJoin('a.created_by', 'creator')
+                ->leftJoin('creator.service', 'service')
+                ->andWhere('service.id IS NULL')
+                ->getQuery()
+                ->getSingleScalarResult();
+        }
+
         return $this->em->getRepository(Asset::class)->count([$field => null]);
     }
 
