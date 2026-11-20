@@ -16,10 +16,12 @@ final class MainController extends AbstractController
     public function index(Request $request, DashboardService $service): Response
     {
         $year = $request->query->getInt('annee', (int) date('Y'));
+        $order = $request->query->get('order') === 'mtn' ? 'mtn' : 'alpha';
 
         return $this->render('index1.html.twig', [
             'year' => $year,
-            'data' => $service->getData($year),
+            'order' => $order,
+            'data' => $service->getData($year, $order),
         ]);
     }
 

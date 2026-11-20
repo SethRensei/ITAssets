@@ -5,17 +5,9 @@
     <div class="relative {{ height|default('h-64') }}"
          data-controller="chart"
          data-chart-type-value="{{ type }}"
-         data-chart-labels-value="{{ series.labels|json_encode }}"
-         data-chart-datasets-value="{{ [{ data: series.values, backgroundColor: series.colors|default(null) }]|json_encode }}"
-         {% if options %} 
-            data-chart-options-value="{{ ({
-                scales: {
-                    x: { stacked: true, grid: { display: false } },
-                    y: { stacked: true, title: { display: true, text: 'Millions de FCFA' } }
-                }
-            })|json_encode }}"
-         {% endif %}>
-         {# {% if options %}data-chart-options-value="{{ options|json_encode }}"{% endif %}> #}
+         data-chart-labels-value='{{ series.labels|json_encode|raw }}'
+         data-chart-datasets-value='{{ series.datasets|json_encode|raw }}'
+         {% if options %}data-chart-options-value= '{{ options|json_encode|raw }}' {% endif %}>
         <canvas></canvas>
     </div>
 {% endmacro %}
@@ -260,10 +252,29 @@
         </span>
     {% endfor %}
 </div> #}
-   
+{% set ct = data.cost_by_type %}
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
     <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-        <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût mensuel par opérateur</h2>
+        {# <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût mensuel par opérateur</h2>
+            <form method="get" class="flex items-center gap-2 text-xs">
+                <input type="hidden" name="annee" value="{{ year }}">
+                <label for="order" class="text-gray-500">Ordre des barres</label>
+                <select id="order" name="order" class="form-select" onchange="this.form.submit()">
+                    <option value="alpha" {{ order == 'alpha' ? 'selected' }}>Alphabétique</option>
+                    <option value="mtn" {{ order == 'mtn' ? 'selected' }}>MTN d'abord</option>
+                </select>
+            </form> #}
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <h2 class="text-sm font-semibold text-gray-700">Coût mensuel par opérateur</h2>
+    <form method="get" class="flex items-center gap-2 text-xs">
+        <input type="hidden" name="annee" value="{{ year }}">
+        <label for="order" class="text-gray-500">Ordre des barres</label>
+        <select id="order" name="order" class="form-select" onchange="this.form.submit()">
+            <option value="airtel" {{ order == 'airtel' ? 'selected' }}>Airtel puis MTN</option>
+            <option value="mtn" {{ order == 'mtn' ? 'selected' }}> MTN puis Airtel</option>
+        </select>
+    </form>
+</div>
         <div class="relative h-72"
              data-controller="chart"
              data-chart-type-value="bar"
@@ -276,6 +287,36 @@
              })|json_encode }}">
             <canvas></canvas>
         </div>
+            <table class="w-full text-xs mt-3">
+                <thead>
+                    <tr class="text-left text-gray-400 border-b border-gray-100">
+                        <th class="py-1">Opérateur ({{ year }})</th>
+                        <th class="text-right">Cellulaires</th>
+                        <th class="text-right">PABX</th>
+                        <th class="text-right">Total (FCFA)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, r in ct.operators %}
+                        <tr class="border-b border-gray-50">
+                            <td class="py-1">
+                                <span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style="background: {{ r.color }}"></span>{{ name }}
+                            </td>
+                            <td class="text-right">{{ r.mobile|number_format(0, ',', ' ') }}</td>
+                            <td class="text-right">{{ r.pabx|number_format(0, ',', ' ') }}</td>
+                            <td class="text-right font-medium">{{ r.total|number_format(0, ',', ' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="font-semibold">
+                        <td class="py-1">Total</td>
+                        <td class="text-right">{{ ct.totals.mobile|number_format(0, ',', ' ') }}</td>
+                        <td class="text-right">{{ ct.totals.pabx|number_format(0, ',', ' ') }}</td>
+                        <td class="text-right">{{ ct.totals.total|number_format(0, ',', ' ') }}</td>
+                    </tr>
+                </tfoot>
+            </table>
             <a href="{{ path('app_monthly_report', {annee: year}) }}"  class="text-xs text-primary-600 hover:underline mt-2 inline-block">Voir les détails  →</a>
             {# {% set ct = data.cost_by_type %}
             <table class="w-full text-xs mt-3">
@@ -328,13 +369,13 @@
                 data-controller="chart"
                 data-chart-type-value="bar"
                 data-chart-labels-value="{{ sc.labels|json_encode }}"
-                data-chart-datasets-value="{{ [{ label: 'SIM', data: sc.values, backgroundColor: '#378ADD', barThickness: 14, borderRadius: 3 }]|json_encode }}"
+                data-chart-datasets-value="{{ [{ label: 'SIM', data: sc.values, backgroundColor: sc.colors, barThickness: 14, borderRadius: 3 }]|json_encode }}"
                 data-chart-links-value="{{ links|json_encode }}"
                 data-chart-options-value="{{ ({
-             indexAxis: 'y',
-             plugins: { legend: { display: false } },
-             scales: { x: { ticks: { precision: 0 } }, y: { grid: { display: false } } }
-         })|json_encode }}"
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { ticks: { precision: 0 } }, y: { grid: { display: false } } }
+                })|json_encode }}"
             >
                 <canvas></canvas>
             </div>
@@ -357,6 +398,7 @@
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
     <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <h2 class="text-sm font-semibold text-gray-700 mb-3">Coût par département — {{ year }}</h2>
+        {# <pre>{{ dump(data.top_departments) }}</pre> #}
         {# <div class="relative h-72"
              data-controller="chart"
              data-chart-type-value="bar"

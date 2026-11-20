@@ -77,7 +77,7 @@ class InvoiceImportService
        // $repo = $this->em->getRepository(MonthlyUsage::class);
         $simsByNumber = $this->indexSimCardsByPhoneNumber(); // une seule requête pour tout le fichier
 
-        $result = ['created' => 0, 'updated' => 0, 'inexistent' => 0,
+        $result = ['created' => 0, 'updated' => 0, 'inexistent' => 0, 'not_attributed' => 0,
             'merged' => 0, 'ignored' => 0,
             'warnings' => [], 'periods' => array_map(fn(\DateTimeImmutable $period) => $period->format('Y-m'), $analys->periods()),];
 
@@ -225,13 +225,13 @@ class InvoiceImportService
             ->first() ?: null;
     }
 
-    private function findexistingPeriodsInexistentUsage(string $normalizedPhoneNumber,  \DateTimeImmutable $billingPeriod ): ?MonthlyUsage 
-    {
-        return $this->em->getRepository(MonthlyUsage::class)
-            ->findOneBy([
-                'phoneNumber' => $normalizedPhoneNumber,
-                'billingPeriod' => $billingPeriod,
-                'reconciliationStatus' =>  ReconciliationStatus::INEXISTENT,
-            ]);
-    }
+    // private function findexistingPeriodsInexistentUsage(string $normalizedPhoneNumber,  \DateTimeImmutable $billingPeriod ): ?MonthlyUsage 
+    // {
+    //     return $this->em->getRepository(MonthlyUsage::class)
+    //         ->findOneBy([
+    //             'phoneNumber' => $normalizedPhoneNumber,
+    //             'billingPeriod' => $billingPeriod,
+    //             'reconciliationStatus' =>  ReconciliationStatus::INEXISTENT,
+    //         ]);
+    // }
 }

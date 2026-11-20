@@ -17,15 +17,23 @@ class DashboardService
     private const MONTHS = ['Jan', 'Fév', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'];
 
     //private const SUPPLIER_COLORS = ['MTN' => '#FFCC08', 'AIRTEL' => '#D40000'];
-    private const SUPPLIER_COLORS = ['MTN' => '#F5B400', 'AIRTEL' => '#D50000']; //couleur foncée
+    private const SUPPLIER_COLORS = ['MTN' => '#FFD600', 'AIRTEL' => '#D50000']; //couleur foncée
     private const FALLBACK_COLORS = ['#2a78d6', '#1baf7a', '#6250d6', '#e87ba4'];
 
 // Statuts SIM sans jaune ni rouge, réservés aux opérateurs
-    private const SIM_STATUS_COLORS = [
-        'active' => '#1baf7a', 'inactive' => '#b4b2a9', 'suspended' => '#6250d6',
-        'lost' => '#D40000', 'terminated' => '#2a78d6',
+    private const SIM_STATUS_COLORS = ['active' => '#1baf7a', 'inactive' => '#b4b2a9', 'suspended' => '#6250d6', 'lost' => '#D40000', 'terminated' => '#ffa500',];
+    private const DEPARTMENT_COLORS = [
+        '#2563EB', // bleu
+        '#10B981', // vert
+        '#F59E0B', // orange
+        '#EF4444', // rouge
+        '#8B5CF6', // violet
+        '#06B6D4', // cyan
+        '#EC4899', // rose
+        '#84CC16', // lime
+        '#F97316', // orange foncé
+        '#64748B', // gris bleuté
     ];
-
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -37,13 +45,30 @@ class DashboardService
         private LineTypeResolverService $lineTypes,
     ) {}
 
-    public function getData(int $year): array
+    public function getData(int $year, string $order = 'alpha'): array
     {
         $data = $this->cache->get(sprintf('dashboard_%d' ,$year), function (ItemInterface $item) use ($year) {
             $item->expiresAfter(600); // 10 min ; invalide après chaque import (voir plus bas)
             return $this->compute($year);
         });
         $data['activity'] = $this->recentActivity();
+
+        //return $data;
+        return $this->applyOperatorOrder($data, $order);
+    }
+
+    /**
+     * Reorders the operators of the cost chart and table. 'mtn' puts MTN first, 'alpha' sorts by name.
+     */
+    private function applyOperatorOrder(array $data, string $order): array
+    {
+        $rank = static fn(string $name): array => [$order === 'mtn' && !str_contains(strtoupper($name), 'MTN'), $name];
+
+        uksort($data['cost_by_type']['operators'], fn(string $a, string $b) => $rank($a) <=> $rank($b));
+
+        // Series follow the table order; the sort is stable, so "Cellulaires" stays before "PABX"
+        $position = array_flip(array_keys($data['cost_by_type']['operators']));
+        usort($data['monthly'], fn(array $a, array $b) => ($position[$a['stack'] ?? ''] ?? 99) <=> ($position[$b['stack'] ?? ''] ?? 99));
 
         return $data;
     }
@@ -98,6 +123,7 @@ class DashboardService
             $situationChart['labels'][] = $case->getLabel();
             $situationChart['values'][] = $situation[$case->value]['count'];
             $situationChart['keys'][] = $case->value;
+            $situationChart['colors'][] = $case->badgeColor();
         }
         //Delete
         $series = [];
@@ -128,7 +154,7 @@ class DashboardService
         $unassigned = $departments['Non affecté']['yearly_total'] ?? 0.0;
         unset($departments['Non affecté']);
         uasort($departments, fn($a, $b) => $b['yearly_total'] <=> $a['yearly_total']);
-        $topDepartments = array_slice(array_map(fn($d) => round($d['yearly_total']), $departments), 0, 8, true);
+        $topDepartments = array_slice(array_map(fn($d) => round($d['yearly_total']), $departments), 0, 12, true);
 
         // --- ========== Parc matériel ================
         $totalAssets = $this->em->getRepository(Asset::class)->count([]);
@@ -178,8 +204,6 @@ class DashboardService
             'amount' => $previousMonthCost,
         ];
 
-      //  dd($this->countUnknownNumbers());
-
         return [
             'year' => $year,
             'latest' => $latest?->format('Y-m-d'),
@@ -216,7 +240,16 @@ class DashboardService
             //     $series
             // ),
             'sims_by_status' => $this->series($simsByStatus)+ ['colors' => $this->simStatusColors(array_keys($simsByStatus))],
-            'top_departments' => $this->series($topDepartments),
+             //'top_departments' => $this->series($topDepartments),
+            //  'top_departments' => [
+            //     'labels' => array_keys($topDepartments),
+            //     'datasets' => [[
+            //         'label' => 'Coût annuel',
+            //         'data' => array_values($topDepartments),
+            //         'backgroundColor' => '#2a78d6',
+            //     ]],
+            // ],
+            'top_departments' => $this->series($topDepartments, 'Coût annuel'),
             'top_extra' => $latest ? $this->usages->topExtraCost($latest, self::STATUS_IGNORED) : [],
             'top_consumers' => $latest ? ['period' => $latest, 'rows' => $this->topConsumers($latest)] : null,
             'alerts' => [
@@ -293,8 +326,8 @@ class DashboardService
                     'label' => sprintf('%s — %s', $operator, $case->getLabel()),
                     'stack' => $operator,  //une pile par opérateur : barres côte à côte, cellulaires & PABX empilés dedans
                     'data' => array_map(fn(float $v) => (int) round($v), array_values($values)),   // real FCFA, not millions
-                    //'backgroundColor' => $this->lineTypeColor($operator, $case)
-                    'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.35) : $color,
+                    'backgroundColor' => $this->lineTypeColor($operator, $case),
+                  //  'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.45) : $color,
                     // 'backgroundColor' => $case === LineType::PABX ? $this->tint($color, 0.55) : $color,
                     'borderColor' => '#ffffff',
                     'borderWidth' => 1,
@@ -305,35 +338,39 @@ class DashboardService
 
         return ['datasets' => $datasets, 'by_type' => ['operators' => $byOperator, 'totals' => $totals]];
     }
-
-    //Pour des couleurs plus contraste de nuance PABX
-    // private function lineTypeColor(string $supplier, LineType $lineType ): string 
+    // private function tint(string $hex, float $ratio): string
     // {
-    //     return match (strtoupper($supplier)) {
+    //     [$r, $g, $b] = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
+    //     //$mix = static fn(int $c): int => (int) round($c + (255 - $c) * $ratio);
+    //      $mix = static fn(int $c): int => (int) round($c * (1 - $ratio));
 
-    //         'MTN' => match ($lineType) {
-    //             LineType::MOBILE => '#F5B400',
-    //             LineType::PABX   => '#FFE082',
-    //         },
-
-    //         'AIRTEL' => match ($lineType) {
-    //             LineType::MOBILE => '#D50000',
-    //             LineType::PABX   => '#FF8A80',
-    //         },
-
-    //         default => '#6B7280',
-    //     };
+    //     return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
     // }
+    
+    /** Autre manière de définir les couleurs */
+   private function lineTypeColor( string $supplier, LineType $type): string 
+   {
 
-    private function tint(string $hex, float $ratio): string
-    {
-        [$r, $g, $b] = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
-        $mix = static fn(int $c): int => (int) round($c + (255 - $c) * $ratio);
+        $supplier = strtoupper(trim($supplier));
 
-        return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
+        if (str_contains($supplier, 'MTN')) {
+            return match ($type) {
+                LineType::MOBILE => '#FFD500', // jaune fort
+                LineType::PABX => '#FFFF30',   // jaune foncé
+            };
+        }
+
+        if (str_contains($supplier, 'AIRTEL')) {
+            return match ($type) {
+                LineType::MOBILE => '#D50000', // rouge fort
+                LineType::PABX => '#ff0000',   // rouge foncé  #8C0000
+            };
+        }
+
+        return '#6B7280';
     }
 
-    // Delete
+    
     /** @return array<string, int> libellé du statut => nombre de SIM */
     private function simsByStatus(): array
     {
@@ -412,10 +449,34 @@ class DashboardService
         return $enum->name; // repli : nom du cas
     }
 
-    /** @return array{labels: array, values: array} */
-    private function series(array $assoc): array
+
+    //Nouvelle methode de series pour conformite avec chart_controller.js
+    /**
+ * @return array{
+ *     labels: array,
+ *     datasets: array
+ * }
+ */
+    private function series(array $assoc, string $label = 'Valeur'): array 
     {
-        return ['labels' => array_keys($assoc), 'values' => array_values($assoc)];
+         
+        $colors = [];
+
+          foreach (array_values($assoc) as $index => $value) {
+            $colors[] = self::DEPARTMENT_COLORS[
+                $index % count(self::DEPARTMENT_COLORS)
+            ];
+        }
+        return [
+            'labels' => array_keys($assoc),
+            'datasets' => [[
+                'label' => $label,
+                'data' => array_values($assoc),
+                'backgroundColor' => $colors,
+                 'borderRadius' => 4,
+                'borderWidth' => 0,
+            ]],
+        ];
     }
 
     private function assetsByState(): array
@@ -686,13 +747,6 @@ class DashboardService
     public function recentActivity(int $limit = 8): array
     {
         $events = [];
-
-        // foreach ($this->em->getRepository(InvoiceImport::class)->findBy([], ['created_at' => 'DESC'], 4) as $i) {
-        //     $events[] = $this->event('fa-upload',
-        //         sprintf('Import facture %s — %s', $i->getSupplier()->getName(), $i->getPeriodTo()->format('m/Y')),
-        //         sprintf('%d lignes · %d en attente · %s', $i->getLinesCount(), $i->getPendingCount(), $i->getCreatedBy()),
-        //         $i->getCreatedAt());
-        // }
 
         foreach ($this->em->getRepository(Assignment::class)->findBy([], ['created_at' => 'DESC'], 5) as $a) 
         {

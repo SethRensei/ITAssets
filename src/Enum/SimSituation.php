@@ -34,4 +34,18 @@ enum SimSituation: string
             self::ACTIVE_WITHOUT_USAGE => 'aucune facturation sur la période',
         };
     }
+
+    public function badgeColor(): string
+    {
+        return match ($this) {
+            self::ASSIGNED => '#378ADD',
+            self::UNASSIGNED => '#64748B',
+            self::UNASSIGNED_WITH_USAGE => '#F59E0B',
+            self::INACTIVE_WITH_USAGE => '#EF4444',
+            self::ASSIGNED_INACTIVE => '#8B5CF6',
+            self::ACTIVE_WITHOUT_USAGE => '#06B6D4',
+
+            default => '#64748B',
+        };
+    }
 }

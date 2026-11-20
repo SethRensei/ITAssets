@@ -4,8 +4,8 @@
     <td>{{item.supplier.name  }}</td>
     <td>{{ item.phoneNumber ?? item.simCard.phone }}</td>
     <td>{{ item.offerName }}</td>
-    <td>{{ (item.bundleCost)|number_format(2, ',', ' ') }}</td>
-    <td>{{ (item.otherCost)|number_format(2, ',', ' ') }}</td>
-    <td>{{ ((item.bundleCost ?? 0) + (item.otherCost ?? 0))|number_format(2, ',', ' ') }}</td>
+    <td>{{ (item.bundleCost)|number_format(0, ',', ' ') }}</td>
+    <td>{{ (item.otherCost)|number_format(0, ',', ' ') }}</td>
+    <td>{{ ((item.bundleCost ?? 0) + (item.otherCost ?? 0))|number_format(0, ',', ' ') }}</td>
     <td>{{ item.reconciliationStatus.label() }}</td>
 </tr>

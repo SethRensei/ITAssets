@@ -77,11 +77,13 @@ const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
 //         ctx.restore();
 //     },
 // };
-// Écrit le total de chaque pile au-dessus d'elle (une pile par opérateur quand les barres sont groupées)
+/**  Écrit le total de chaque pile au-dessus d'elle (une pile par opérateur quand les barres sont groupées).
+* Ne s'active que sur demande et uniquement pour les graphiques en barres. 
+ */
 const stackTotals = {
     id: 'stackTotals',
     afterDatasetsDraw(chart, _args, opts) {
-        if (!opts?.enabled) return;
+        if (!opts?.enabled || chart.config.type !== 'bar') return;
 
         const { ctx } = chart;
         const stacks = [...new Set(chart.data.datasets.map((ds) => ds.stack ?? 'default'))];
@@ -91,7 +93,7 @@ const stackTotals = {
 
         ctx.save();
         ctx.font = `600 ${grouped ? 10 : 11}px sans-serif`;
-        ctx.fillStyle = getComputedStyle(chart.canvas).color; // suit le mode clair ou sombre
+        ctx.fillStyle = getComputedStyle(chart.canvas).color || '#374151'; // suit le mode clair ou sombre
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
 
@@ -136,43 +138,84 @@ const stackTotals = {
             unit: { type: Number, default: 1000000 },       // axe en millions
      };
 
-    connect() {
-        const options = deepMerge(DEFAULTS, this.optionsValue);
+    // connect() {
+    //     const options = deepMerge(DEFAULTS, this.optionsValue);
+    //     const valueAxis = options.indexAxis === 'y' ? 'x' : 'y';
+
+    //     if (this.hasCurrencyValue) {
+    //         this.applyCurrency(options, valueAxis);
+    //     }
+    //     if (this.totalsValue) {
+    //         options.plugins.stackTotals = { enabled: true, divisor: this.unitValue };
+    //         options.layout = deepMerge({ padding: { top: 18 } }, options.layout);
+    //     }
+    //     if (this.linksValue.length) {
+    //         this.applyLinks(options);
+    //     }
+
+    //     const datasets = this.datasetsValue.map((ds, i) => {
+    //         if (ds.backgroundColor) return ds;
+    //         // Anneau : une couleur par part. Autres types : une couleur par série.
+    //         return { ...ds, backgroundColor: this.typeValue === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
+    //     });
+
+    //     this.chart = new Chart(this.element.querySelector('canvas'), {
+    //         type: this.typeValue,
+    //         data: { labels: this.labelsValue, datasets },
+    //         options,
+    //     });
+    // }
+
+     connect() {
+        try {
+            this.init();
+        } catch (error) {
+            // Un graphique en erreur ne doit jamais empêcher les autres de s'afficher
+            console.error(`[chart] ${this.typeValue} « ${this.labelsValue.slice(0, 3).join(', ')}… » : ${error.message}`, error);
+        }
+    }
+
+    init() {
+        const canvas = this.element.querySelector('canvas');
+        if (!canvas) throw new Error('canvas introuvable');
+
+        const type = this.typeValue;
+        const isBar = type === 'bar';
+        const options = deepMerge(DEFAULTS, this.optionsValue ?? {});
         const valueAxis = options.indexAxis === 'y' ? 'x' : 'y';
 
-        if (this.hasCurrencyValue) {
+        if (isBar && this.hasCurrencyValue) {
             this.applyCurrency(options, valueAxis);
         }
-        if (this.totalsValue) {
+        if (isBar && this.hasTotalsValue && this.totalsValue) {
+            options.plugins ??= {};
             options.plugins.stackTotals = { enabled: true, divisor: this.unitValue };
-            options.layout = deepMerge({ padding: { top: 18 } }, options.layout);
+            options.layout = deepMerge({ padding: { top: 18 } }, options.layout ?? {});
         }
-        if (this.linksValue.length) {
+        if (this.hasLinksValue && this.linksValue.length) {
             this.applyLinks(options);
         }
 
         const datasets = this.datasetsValue.map((ds, i) => {
             if (ds.backgroundColor) return ds;
             // Anneau : une couleur par part. Autres types : une couleur par série.
-            return { ...ds, backgroundColor: this.typeValue === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
+            return { ...ds, backgroundColor: type === 'doughnut' ? PALETTE : PALETTE[i % PALETTE.length] };
         });
 
-        this.chart = new Chart(this.element.querySelector('canvas'), {
-            type: this.typeValue,
-            data: { labels: this.labelsValue, datasets },
-            options,
-        });
+        console.log({
+    type,
+    labels: this.labelsValue,
+    datasets: this.datasetsValue,
+    options
+});
+        this.chart = new Chart(canvas, { type, data: { labels: this.labelsValue, datasets }, options });
     }
 
     applyCurrency(options, valueAxis) {
         const currency = this.currencyValue;
         const unit = this.unitValue;
-        const full = new Intl.NumberFormat("fr-FR", {
-            maximumFractionDigits: 0,
-        });
-        const short = new Intl.NumberFormat("fr-FR", {
-            maximumFractionDigits: 1,
-        });
+        const full = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0,});
+        const short = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1,});
         const amount = (ctx) => Number(ctx.parsed[valueAxis]) || 0;
 
         options.scales = options.scales ?? {};
@@ -222,9 +265,7 @@ const stackTotals = {
                             ),
                         );
                     }
-                    lines.push(
-                        `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`,
-                    );
+                    lines.push( `Total : ${full.format(items.reduce((sum, item) => sum + amount(item), 0))} ${currency}`, );
 
                     return lines;
                 },
@@ -262,5 +303,6 @@ const stackTotals = {
 
     disconnect() {
         this.chart?.destroy(); // indispensable avec Turbo, sinon « Canvas is already in use »
+        this.chart = null;
     }
 }
