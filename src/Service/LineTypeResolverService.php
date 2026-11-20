@@ -46,4 +46,6 @@ class LineTypeResolverService
 
         return str_pad(substr($digits, -9), 9, '0', STR_PAD_LEFT);
     }
+
+   
 }

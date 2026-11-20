@@ -123,38 +123,69 @@ final class MonthlyUsageController extends AbstractController
             }
 
             if ($analysis !== null) {
-                if (!$analysis->hasDuplicates()) {
-                      //  Doublons : on met en attente et on demande une décision
-                    $request->getSession()->set( self::SESSION_IMPORT,
-                        [
-                            'file' => $tempFile,
-                            'original_name' => $originalName,
-                            'supplier_id' => $supplier->getId(),
-                            'force' => $forceReplacement,
-                            'billing_period' => array_map(fn(\DateTimeImmutable $period)=> $period->format('m/Y'), $analysis->periods()),
-                            'duplicates' => $analysis->summarizeDuplicates(),
-                        ]
-                    );
+                $duplicates = $analysis->summarizeDuplicates();
 
-                    return $this->redirectToRoute( 'app_invoice_import_verification');
+                if ($duplicates !== []) {
+                    $request->getSession()->set(self::SESSION_IMPORT, [
+                        'file' => $tempFile,
+                        'original_name' => $originalName,
+                        'supplier_id' => $supplier->getId(),
+                        'force' => $forceReplacement,
+                        'billing_period' => array_map(fn(\DateTimeImmutable $p) => $p->format('m/Y'), $analysis->periods()),
+                        'duplicates' => $duplicates,
+                    ]);
+
+                    return $this->redirectToRoute('app_invoice_import_verification');
                 }
 
-                //Aucun doublon : import direct
-                 $result = null;
-                    try {
-                            $result = $importService->import($analysis, $supplier, []);
-                    } catch (\Throwable $e) {
+                // No duplicate: direct import
+                $result = null;
+                try {
+                    $result = $importService->import($analysis, $supplier, [], $originalName);
+                } catch (\Throwable $e) {
+                    $this->addFlash('error', "Erreur lors de l'import : " . $e->getMessage());
+                } finally {
+                    @unlink($tempFile);
+                }
 
-                        $this->addFlash('error',"Erreur lors de l'import : " . $e->getMessage());
+                if ($result !== null) {
+                    return $this->finalizeImport($result, $supplier);
+                }
+            }
 
-                    } finally {
-                        @unlink($tempFile);
-                    }
-                     if ($result !== null) {
-                        return $this->finalizeImport($result, $supplier);
-                    }
+            // if ($analysis !== null) {
+            //     if (!$analysis->hasDuplicates()) {
+            //           //  Doublons : on met en attente et on demande une décision
+            //         $request->getSession()->set( self::SESSION_IMPORT,
+            //             [
+            //                 'file' => $tempFile,
+            //                 'original_name' => $originalName,
+            //                 'supplier_id' => $supplier->getId(),
+            //                 'force' => $forceReplacement,
+            //                 'billing_period' => array_map(fn(\DateTimeImmutable $period)=> $period->format('m/Y'), $analysis->periods()),
+            //                 'duplicates' => $analysis->summarizeDuplicates(),
+            //             ]
+            //         );
 
-                 }
+            //         return $this->redirectToRoute( 'app_invoice_import_verification');
+            //     }
+
+            //     //Aucun doublon : import direct
+            //      $result = null;
+            //         try {
+            //                 $result = $importService->import($analysis, $supplier, []);
+            //         } catch (\Throwable $e) {
+
+            //             $this->addFlash('error',"Erreur lors de l'import : " . $e->getMessage());
+
+            //         } finally {
+            //             @unlink($tempFile);
+            //         }
+            //          if ($result !== null) {
+            //             return $this->finalizeImport($result, $supplier);
+            //         }
+
+            //      }
           
         }
 
@@ -169,8 +200,9 @@ final class MonthlyUsageController extends AbstractController
      {
         $pendingImport = $request->getSession()->get(self::SESSION_IMPORT);
 
-        if (!$pendingImport) {
-            $this->addFlash('warning', 'Aucune importation n\'est en attente de  validation.');
+        if (!$pendingImport || empty($pending['duplicates'])) {
+             $this->clearInexistentImport($request, $tempDir);
+            $this->addFlash('warning', 'Aucun doublon à vérifier.');
 
             return $this->redirectToRoute('app_monthly_uses');
         }
@@ -222,27 +254,28 @@ final class MonthlyUsageController extends AbstractController
         }
 
         $supplier = $supplierRepository->find($pendingImport['supplier_id'] );
-
+        $result = null;
         try {
 
-            $analysis = $importService->analysis($realFile, $supplier, $pendingImport['force'] );
+            $analysis = $importService->analysis($realFile, $supplier, (bool) $pendingImport['force'] );
+            $result = $importService->import($analysis, $supplier, $decisions, $pending['original_name'] ?? null );
 
-            $result = $importService->import($analysis, $supplier, $decisions );
-
-            return $this->finalizeImport($result, $supplier);
+            //return $this->finalizeImport($result, $supplier);
 
         } catch (\Throwable $e) {
 
-            $this->addFlash('error', 'Import error: ' . $e->getMessage());
+            $this->addFlash('error', 'Erreur lors de l\'import: ' . $e->getMessage());
 
             return $this->redirectToRoute('app_invoice_import_verification');
 
-        } finally {
+         } //finally {
 
-            if (isset($result)) {
-                $this->clearInexistentImport($request, $temporaryDirectory);
-            }
-        }
+        //     if (isset($result)) {
+        //         $this->clearInexistentImport($request, $temporaryDirectory);
+        //     }
+        // }
+        $this->clearInexistentImport($request, $temporaryDirectory);
+        return $this->finalizeImport($result, $supplier);
     }
 
     #[Route('/invoice-import/cancel',name: 'app_invoice_import_cancel',methods: ['POST'])]

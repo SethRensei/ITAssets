@@ -1,6 +1,6 @@
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="datatable dt-table">
+            <table class="datatable dt-table" data-export="excel,pdf" >
                 <thead class="table-light">
                     <tr>
                         <th class="sticky top-0 z-10  px-2 py-1.5 text-left">Utiisateur</th>
@@ -55,7 +55,7 @@
                 {% if details.users|length > 0 %}
                     <tfoot class="table-secondary bg-primary-300">
                         <tr class="bg-primary-300">
-                            <td class="sticky bottom-0 z-10 bg-primary-300 border border-primary-200 px-2 py-1.5" colspan="2">
+                            <td class="sticky bottom-0 z-10 bg-primary-300 border border-primary-200 px-2 py-1.5" colspan="2" data-filter-ignore="true">
                                 Total {{ details.department }}
                             </td>
 
