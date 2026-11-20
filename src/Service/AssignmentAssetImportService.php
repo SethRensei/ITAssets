@@ -14,6 +14,7 @@ use App\Enum\AssetState;
 use App\Enum\DeliveryMode;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as SpreadsheetDate;
 
 final class AssignmentAssetImportService
 {
@@ -38,6 +39,7 @@ final class AssignmentAssetImportService
     {
         $result = new ImportResult();
         $today = new \DateTimeImmutable('today');
+        $comment = null;
 
         $reader = IOFactory::createReaderForFile($path);
         $reader->setReadDataOnly(true);
@@ -69,6 +71,9 @@ final class AssignmentAssetImportService
             $tag = $get('AssetTag') ?: null;
             $assignedTo = $get('Assigned User');
             $department = $get('Department') ?: null;
+            $acquired_at = $this->parseDateAt(
+                isset($headers['Acquired At']) ? ($row[$headers['Acquired At']] ?? null) : null
+            );
 
             // --- Validation avant toute création ---
             $missing = [];
@@ -123,6 +128,7 @@ final class AssignmentAssetImportService
                     ->setSerialNumber($serial)
                     ->setTag($tag)
                     ->setState(self::DEFAULT_STATE)
+                    ->setAcquiredAt($acquired_at)
                     ->setModel($model)
                     ->setStatus($status)
                     ->setCreatedBy($user)
@@ -206,5 +212,37 @@ final class AssignmentAssetImportService
             $this->tags[$key] = (bool) $this->em->getRepository(Asset::class)->findOneBy(['tag' => $tag]);
         }
         return $this->tags[$key];
+    }
+
+    private function parseDateAt(mixed $value): ?\DateTimeImmutable
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return \DateTimeImmutable::createFromInterface($value);
+        }
+
+        if (is_int($value) || is_float($value)) {
+            try {
+                return \DateTimeImmutable::createFromInterface(
+                    SpreadsheetDate::excelToDateTimeObject((float) $value)
+                );
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        foreach (['d/m/Y H:i:s', 'd/m/Y H:i', 'd/m/Y', 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat('!' . $format, $value);
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($date && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                return $date;
+            }
+        }
+
+        return null;
     }
 }

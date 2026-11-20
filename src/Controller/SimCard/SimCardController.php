@@ -3,6 +3,7 @@
 namespace App\Controller\SimCard;
 
 use App\Entity\SimCard;
+use App\Entity\User;
 use App\Form\SimCardType;
 use App\Form\SimCardImportType;
 use App\Repository\SimCardRepository;
@@ -10,6 +11,7 @@ use App\Repository\AssignmentRepository;
 use App\Exception\IncompatibleImportFormatException;
 use App\Repository\StatusRepository;
 use App\Service\SimCardImportService;
+use App\Security\ServiceScopeAccess;
 use App\Enum\SimSituation;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
@@ -24,8 +26,13 @@ use Symfony\UX\Turbo\TurboBundle;
 final class SimCardController extends AbstractController
 {
     #[Route(name: 'app_simCards', methods: ['GET'])]
-    public function index(Request $request, SimCardRepository $simCardRepository, AssignmentRepository $assignmentRepository, PaginatorInterface $paginator): Response
+    public function index(Request $request, SimCardRepository $simCardRepository, AssignmentRepository $assignmentRepository, PaginatorInterface $paginator, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
         $situation = SimSituation::tryFrom((string) $request->query->get('situation', '')) ;
         $year = $request->query->getInt('year', (int) date('Y'));
         $phone = trim($request->query->getString('phone'));
@@ -38,6 +45,9 @@ final class SimCardController extends AbstractController
             ->leftJoin('s.status', 'cardStatus')
             ->distinct()
             ->orderBy('s.created_at', 'DESC');
+        if (!$serviceScopeAccess->hasGlobalAccess($user)) {
+            $simCardRepository->applyCreatorServiceFilter($qb, $user->getService(), 's');
+        }
         if ($phone !== '') {
             $qb->andWhere('s.phone LIKE :phone')->setParameter('phone', '%' . $phone . '%');
         }
@@ -85,9 +95,14 @@ final class SimCardController extends AbstractController
     }
 
     #[Route('/synchronize-statuses', name: 'app_sim_synchronize_statuses', methods: ['POST'])]
-    public function synchronizeStatuses(Request $request, SimCardRepository $simCardRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager): Response
+    public function synchronizeStatuses(Request $request, SimCardRepository $simCardRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
         if (!$this->isCsrfTokenValid('synchronize_sim_statuses', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $user = $this->getUser();
+        if (!$user instanceof User) {
             throw $this->createAccessDeniedException();
         }
 
@@ -97,7 +112,10 @@ final class SimCardController extends AbstractController
             throw $this->createNotFoundException('Les statuts ATR et NATR doivent exister.');
         }
 
-        foreach ($simCardRepository->findAll() as $simCard) {
+        $simCards = $serviceScopeAccess->hasGlobalAccess($user)
+            ? $simCardRepository->findAll()
+            : $simCardRepository->findByCreatorService($user->getService());
+        foreach ($simCards as $simCard) {
             $latestAssignment = $simCard->getAssignments()->first() ?: null;
             $isAssigned = $latestAssignment !== null && $latestAssignment->getReturnedAt() === null;
             $simCard->setStatus($isAssigned ? $assignedStatus : $availableStatus);
@@ -200,16 +218,26 @@ final class SimCardController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_sim_show', methods: ['GET'])]
-    public function show(SimCard $simCard): Response
+    public function show(SimCard $simCard, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $simCard)) {
+            throw $this->createAccessDeniedException();
+        }
+
         return $this->render('sim_card/sim_card/show.html.twig', [
             'sim_card' => $simCard,
         ]);
     }
 
     #[Route('/{id}/edit', name: 'app_sim_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, SimCard $simCard, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $simCard)) {
+            throw $this->createAccessDeniedException();
+        }
+
         /* if ($simCard->getStatus()?->getCode() === 'ATR') {
             throw $this->createAccessDeniedException('Une carte SIM attribuée ne peut pas être modifiée.');
         } */
@@ -242,8 +270,13 @@ final class SimCardController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_sim_delete', methods: ['POST'])]
-    public function delete(Request $request, SimCard $simCard, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, SimCard $simCard, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $simCard)) {
+            throw $this->createAccessDeniedException();
+        }
+
         if ($simCard->getStatus()?->getCode() === 'ATR') {
             throw $this->createAccessDeniedException('Une carte SIM attribuée ne peut pas être supprimée.');
         }

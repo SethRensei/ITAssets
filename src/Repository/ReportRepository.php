@@ -3,10 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\Report;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-class ReportRepository extends ServiceEntityRepository
+/** @extends BaseServiceRepository<Report> */
+class ReportRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

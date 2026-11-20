@@ -3,14 +3,13 @@
 namespace App\Repository;
 
 use App\Entity\Supplier;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\ORM\QueryBuilder;
 
 /**
- * @extends ServiceEntityRepository<Supplier>
+ * @extends BaseServiceRepository<Supplier>
  */
-class SupplierRepository extends ServiceEntityRepository
+class SupplierRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

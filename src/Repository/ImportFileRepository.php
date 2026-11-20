@@ -3,10 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\ImportFile;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-class ImportFileRepository extends ServiceEntityRepository
+/** @extends BaseServiceRepository<ImportFile> */
+class ImportFileRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

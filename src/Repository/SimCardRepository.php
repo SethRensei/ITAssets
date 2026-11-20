@@ -5,14 +5,13 @@ namespace App\Repository;
 use App\Entity\{Assignment, MonthlyUsage};
 use App\Entity\SimCard;
 use App\Enum\{ReconciliationStatus, SimSituation, SimStatutEnum};
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<SimCard>
+ * @extends BaseServiceRepository<SimCard>
  */
-class SimCardRepository extends ServiceEntityRepository
+class SimCardRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -98,6 +97,7 @@ class SimCardRepository extends ServiceEntityRepository
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
+
     /** ======== FOR Usage Monthly 
      * Rapprochement massif des Sims qu'avec status-code SIM = ATR
      * updated le 06.11.26

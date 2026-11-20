@@ -3,13 +3,12 @@
 namespace App\Repository;
 
 use App\Entity\SimBundle;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<SimBundle>
+ * @extends BaseServiceRepository<SimBundle>
  */
-class SimBundleRepository extends ServiceEntityRepository
+class SimBundleRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

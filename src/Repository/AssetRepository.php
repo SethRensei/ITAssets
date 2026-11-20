@@ -3,13 +3,12 @@
 namespace App\Repository;
 
 use App\Entity\Asset;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<Asset>
+ * @extends BaseServiceRepository<Asset>
  */
-class AssetRepository extends ServiceEntityRepository
+class AssetRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -39,4 +38,5 @@ class AssetRepository extends ServiceEntityRepository
         }
         return $stats;
     }
+
 }

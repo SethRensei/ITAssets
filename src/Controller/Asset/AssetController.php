@@ -3,9 +3,11 @@
 namespace App\Controller\Asset;
 
 use App\Entity\Asset;
+use App\Entity\User;
 use App\Form\AssetType;
 use App\Repository\AssetRepository;
 use App\Repository\StatusRepository;
+use App\Security\ServiceScopeAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,17 +19,29 @@ use Symfony\UX\Turbo\TurboBundle;
 final class AssetController extends AbstractController
 {
     #[Route(name: 'app_assets', methods: ['GET'])]
-    public function index(AssetRepository $assetRepository): Response
+    public function index(AssetRepository $assetRepository, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
         return $this->render('asset/asset/index.html.twig', [
-            'assets' => $assetRepository->findBy([], ['created_at' => 'DESC']),
+            'assets' => $serviceScopeAccess->hasGlobalAccess($user)
+                ? $assetRepository->findBy([], ['created_at' => 'DESC'])
+                : $assetRepository->findByCreatorService($user->getService()),
         ]);
     }
 
     #[Route('/synchronize-statuses', name: 'app_assets_synchronize_statuses', methods: ['POST'])]
-    public function synchronizeStatuses(Request $request, AssetRepository $assetRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager): Response
+    public function synchronizeStatuses(Request $request, AssetRepository $assetRepository, StatusRepository $statusRepository, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
         if (!$this->isCsrfTokenValid('synchronize_asset_statuses', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $user = $this->getUser();
+        if (!$user instanceof User) {
             throw $this->createAccessDeniedException();
         }
 
@@ -37,7 +51,10 @@ final class AssetController extends AbstractController
             throw $this->createNotFoundException('Les statuts ATR et NATR doivent exister.');
         }
 
-        foreach ($assetRepository->findAll() as $asset) {
+        $assets = $serviceScopeAccess->hasGlobalAccess($user)
+            ? $assetRepository->findAll()
+            : $assetRepository->findByCreatorService($user->getService());
+        foreach ($assets as $asset) {
             $latestAssignment = $asset->getAssignments()->first() ?: null;
             $asset->setStatus($latestAssignment !== null && $latestAssignment->getReturnedAt() === null ? $assignedStatus : $availableStatus);
         }
@@ -76,22 +93,32 @@ final class AssetController extends AbstractController
         }
 
         return $this->render('asset/asset/new.html.twig', [
-            'itemitem' => $asset,
+            'item' => $asset,
             'form' => $form,
         ]);
     }
 
     #[Route('/{id}', name: 'app_asset_show', methods: ['GET'])]
-    public function show(Asset $asset): Response
+    public function show(Asset $asset, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $asset)) {
+            throw $this->createAccessDeniedException();
+        }
+
         return $this->render('asset/asset/show.html.twig', [
             'asset' => $asset,
         ]);
     }
 
     #[Route('/{id}/edit', name: 'app_asset_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Asset $asset, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Asset $asset, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $asset)) {
+            throw $this->createAccessDeniedException();
+        }
+
         if ($asset->getStatus()?->getCode() === 'ATR') {
             throw $this->createAccessDeniedException('Un asset attribué ne peut pas être modifié.');
         }
@@ -124,8 +151,13 @@ final class AssetController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_asset_delete', methods: ['POST'])]
-    public function delete(Request $request, Asset $asset, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Asset $asset, EntityManagerInterface $entityManager, ServiceScopeAccess $serviceScopeAccess): Response
     {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$serviceScopeAccess->canAccess($user, $asset)) {
+            throw $this->createAccessDeniedException();
+        }
+
         if ($asset->getStatus()?->getCode() === 'ATR') {
             throw $this->createAccessDeniedException('Un asset attribué ne peut pas être supprimé.');
         }

@@ -3,13 +3,12 @@
 namespace App\Repository;
 
 use App\Entity\Model;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<Model>
+ * @extends BaseServiceRepository<Model>
  */
-class ModelRepository extends ServiceEntityRepository
+class ModelRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

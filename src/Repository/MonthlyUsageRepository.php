@@ -6,13 +6,12 @@ use App\Entity\MonthlyUsage;
 use App\Entity\Supplier;
 use App\Enum\ReconciliationStatus;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<MonthlyUsage>
+ * @extends BaseServiceRepository<MonthlyUsage>
  */
-class MonthlyUsageRepository extends ServiceEntityRepository
+class MonthlyUsageRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

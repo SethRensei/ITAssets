@@ -3,13 +3,12 @@
 namespace App\Repository;
 
 use App\Entity\PrinterStat;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<PrinterStat>
+ * @extends BaseServiceRepository<PrinterStat>
  */
-class PrinterStatRepository extends ServiceEntityRepository
+class PrinterStatRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

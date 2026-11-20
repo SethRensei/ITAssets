@@ -3,10 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\LocationStat;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-class LocationStatRepository extends ServiceEntityRepository
+/** @extends BaseServiceRepository<LocationStat> */
+class LocationStatRepository extends BaseServiceRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
