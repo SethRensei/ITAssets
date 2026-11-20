@@ -383,6 +383,18 @@ final class MonthlyUsageController extends AbstractController
         $totalbulkReconciliation = $pagination->getTotalItemCount();
         $page = $pagination->getCurrentPageNumber();
 
+         /** ===== Pagination ====== */
+        $page = max(1, $request->query->getInt('page', 1));
+        $limit = 3000;
+        $pageSize = $request->query->getInt('per_page', 15);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+            $pageSize = 15;
+        }
+        $qb =  $repository->findInexistentPaginated(ReconciliationStatus::INEXISTENT->value);
+        $pagination = $paginator->paginate($qb, $page, $pageSize);
+        $totalbulkReconciliation = $pagination->getTotalItemCount();
+        $page = $pagination->getCurrentPageNumber();
+
         // $suggestions = [];
 
         // foreach ($usages as $usage) {
