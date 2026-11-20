@@ -62,9 +62,6 @@ class Asset
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'assets')]
-    private ?Service $service = null;
-
-    #[ORM\ManyToOne(inversedBy: 'assets')]
     private ?Supplier $supplier = null;
 
     /**
@@ -196,18 +193,6 @@ class Asset
     public function getCreatedAt(): ?\DateTimeImmutable
     {
         return $this->created_at;
-    }
-
-    public function getService(): ?Service
-    {
-        return $this->service;
-    }
-
-    public function setService(?Service $service): static
-    {
-        $this->service = $service;
-
-        return $this;
     }
 
     public function getSupplier(): ?Supplier

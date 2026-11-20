@@ -36,29 +36,15 @@ class Service
     private ?User $created_by = null;
 
     /**
-     * @var Collection<int, Asset>
-     */
-    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'service')]
-    private Collection $assets;
-
-    /**
      * @var Collection<int, User>
      */
     #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'service')]
     private Collection $users;
 
-    /**
-     * @var Collection<int, SimCard>
-     */
-    #[ORM\OneToMany(targetEntity: SimCard::class, mappedBy: 'service')]
-    private Collection $simCards;
-
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
-        $this->assets = new ArrayCollection();
         $this->users = new ArrayCollection();
-        $this->simCards = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -114,36 +100,6 @@ class Service
     }
 
     /**
-     * @return Collection<int, Asset>
-     */
-    public function getAssets(): Collection
-    {
-        return $this->assets;
-    }
-
-    public function addAsset(Asset $asset): static
-    {
-        if (!$this->assets->contains($asset)) {
-            $this->assets->add($asset);
-            $asset->setService($this);
-        }
-
-        return $this;
-    }
-
-    public function removeAsset(Asset $asset): static
-    {
-        if ($this->assets->removeElement($asset)) {
-            // set the owning side to null (unless already changed)
-            if ($asset->getService() === $this) {
-                $asset->setService(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
      * @return Collection<int, User>
      */
     public function getUsers(): Collection
@@ -167,36 +123,6 @@ class Service
             // set the owning side to null (unless already changed)
             if ($user->getService() === $this) {
                 $user->setService(null);
-            }
-        }
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, SimCard>
-     */
-    public function getSimCards(): Collection
-    {
-        return $this->simCards;
-    }
-
-    public function addSimCard(SimCard $simCard): static
-    {
-        if (!$this->simCards->contains($simCard)) {
-            $this->simCards->add($simCard);
-            $simCard->setService($this);
-        }
-
-        return $this;
-    }
-
-    public function removeSimCard(SimCard $simCard): static
-    {
-        if ($this->simCards->removeElement($simCard)) {
-            // set the owning side to null (unless already changed)
-            if ($simCard->getService() === $this) {
-                $simCard->setService(null);
             }
         }
 

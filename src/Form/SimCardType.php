@@ -3,7 +3,6 @@
 namespace App\Form;
 
 use App\Entity\SimBundle;
-// use App\Entity\Service;
 use App\Entity\SimCard;
 use App\Entity\Supplier;
 // use App\Entity\Status;
@@ -83,16 +82,6 @@ class SimCardType extends AbstractType
                 'attr' => [
                     'class' => 'ui-select',
                     'data-placeholder' => 'Choisir un statut',
-                    'data-allow-empty' => 'true',
-                    'data-search' => 'true',
-                ],
-            ])
-            ->add('service', EntityType::class, [
-                'class' => Service::class,
-                'choice_label' => 'name',
-                'attr' => [
-                    'class' => 'ui-select',
-                    'data-placeholder' => 'Choisir un service',
                     'data-allow-empty' => 'true',
                     'data-search' => 'true',
                 ],

@@ -42,9 +42,6 @@ class SimCard
     private ?Status $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'simCards')]
-    private ?Service $service = null;
-
-    #[ORM\ManyToOne(inversedBy: 'simCards')]
     #[ORM\JoinColumn(name: 'operator')]
     private ?Supplier $operator = null;
 
@@ -143,18 +140,6 @@ class SimCard
     public function setStatus(?Status $status): static
     {
         $this->status = $status;
-
-        return $this;
-    }
-
-    public function getService(): ?Service
-    {
-        return $this->service;
-    }
-
-    public function setService(?Service $service): static
-    {
-        $this->service = $service;
 
         return $this;
     }

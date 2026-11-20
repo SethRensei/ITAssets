@@ -9,6 +9,9 @@
             <input type="hidden" name="_token" value="{{ csrf_token('synchronize_asset_statuses') }}">
             <button class="btn btn-outline" type="submit">Synchroniser les statuts</button>
         </form>
+        <a class="btn btn-outline" href="{{ path('app_assign_asset_import') }}" data-turbo-frame="modal">
+            <i class="fas fa-file-import mr-1"></i> Importer
+        </a>
         <a class="btn btn-primary" href="{{ path('app_asset_new') }}" data-turbo-frame="modal"><i class="fas fa-plus"></i>asset</a>
     </div>
     {% include "_partial/_modal_content.html.twig" %}
