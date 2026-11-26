@@ -26,7 +26,7 @@ final class EniCoreDirectory
         return $names;
     }
 
-    /** @return array<string,array{id:int,code:string,name:string,unitType:string,costCenter:?string,otpCenter:?string,status:bool}> UPPER-CASE org code => org details */
+    /** @return array<string,array{id:int,code:string,name:string,unitType:string,costCenter:?string,otpCenter:?string,status:bool,parentList?:list<array{code:string,name:string,costCenter:?string,otpCenter:?string}>}> UPPER-CASE org code => org details */
     public function orgDetails(): array
     {
         $details = [];
@@ -45,7 +45,19 @@ final class EniCoreDirectory
 
         $row = $this->orgDetails()[strtoupper(trim($code))] ?? [];
 
-        return $row['costCenter'] ?? $row['cost_center'] ?? '';
+        $costCenter = $row['costCenter'] ?? $row['cost_center'] ?? '';
+        if (is_string($costCenter) && trim($costCenter) !== '') {
+            return trim($costCenter);
+        }
+
+        foreach ($row['parentList'] ?? $row['parent_list'] ?? [] as $parent) {
+            $costCenter = $parent['costCenter'] ?? $parent['cost_center'] ?? '';
+            if (is_string($costCenter) && trim($costCenter) !== '') {
+                return trim($costCenter);
+            }
+        }
+
+        return '';
     }
 
     public function orgOtpCenter(?string $code): string
@@ -89,10 +101,10 @@ final class EniCoreDirectory
         return $choices;
     }
 
-    /** @return list<array{id:int,code:string,name:string,unitType:string,costCenter:?string,otpCenter:?string,status:bool}> */
+    /** @return list<array{id:int,code:string,name:string,unitType:string,costCenter:?string,otpCenter:?string,status:bool,parentList?:list<array{code:string,name:string,costCenter:?string,otpCenter:?string}>}> */
     private function orgDirectory(): array
     {
-        return $this->cache->get('enicore_org_directory_v2', function (ItemInterface $item): array {
+        return $this->cache->get('enicore_org_directory_v3', function (ItemInterface $item): array {
             try {
                 $item->expiresAfter(600);
 
