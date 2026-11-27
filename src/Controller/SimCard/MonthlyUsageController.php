@@ -2,6 +2,7 @@
 
 namespace App\Controller\SimCard;
 
+use App\Entity\MonthlyUsage;
 use App\Entity\Supplier;
 use App\Entity\SimCard;
 use App\Enum\ReconciliationStatus;
@@ -13,6 +14,7 @@ use App\Repository\SupplierRepository;
 use App\Service\InvoiceImportService;
 use App\Service\UsageReportService;
 use App\Service\ReconciliationHintResolver;
+use App\Service\LineTypeResolverService;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -21,6 +23,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
 #[Route('/monthly-usage')]
 final class MonthlyUsageController extends AbstractController
@@ -37,10 +40,9 @@ final class MonthlyUsageController extends AbstractController
 
         /** ===== Pagination ====== */
         $page = max(1, $request->query->getInt('page', 1));
-        //$limit = 5000;
-        $pageSize = $request->query->getInt('per_page', 15);
-        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
-            $pageSize = 15;
+        $pageSize = $request->query->getInt('per_page', 50);
+        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100, 150, 200, 300], true)) {
+            $pageSize = 50;
         }
         $qb = $monthlyUsageRepository->findAllPaginatedDesc($period, $supplier, $phone) ;
         $pagination = $paginator->paginate($qb, $page, $pageSize);
@@ -197,11 +199,12 @@ final class MonthlyUsageController extends AbstractController
 
     #[Route( '/invoice-import/verification', name: 'app_invoice_import_verification', methods: ['GET'])]
     public function importVerification(Request $request, SupplierRepository $supplierRepository): Response
-     {
+    {
         $pendingImport = $request->getSession()->get(self::SESSION_IMPORT);
 
-        if (!$pendingImport || empty($pending['duplicates'])) {
-             $this->clearInexistentImport($request, $tempDir);
+        if (!$pendingImport || empty($pendingImport['duplicates'])) {
+
+             $this->clearInexistentImport($request, dirname($pendingImport['file'] ?? ''));
             $this->addFlash('warning', 'Aucun doublon à vérifier.');
 
             return $this->redirectToRoute('app_monthly_uses');
@@ -363,7 +366,7 @@ final class MonthlyUsageController extends AbstractController
 
         foreach ($allSimCards as $simCard) {
             if (!$simCard->isReconcilable()) {
-                $this->addFlash('error', sprintf('La SIM %s n\'a pas le statut ATR : rapprochement refusé.', $simCard->getPhone()));
+                $this->addFlash('error', sprintf('La SIM %s n\'a pas le statut Attribué : rapprochement refusé.', $simCard->getPhone()));
                 return $this->redirectToRoute('app_monthly_bulk_reconciliation');
             }
             $digits = preg_replace('/\D/','', $simCard->getPhone() ?? '' );
@@ -373,27 +376,27 @@ final class MonthlyUsageController extends AbstractController
 
          /** ===== Pagination ====== */
         $page = max(1, $request->query->getInt('page', 1));
-        //$limit = 3000;
-        $pageSize = $request->query->getInt('per_page', 15);
+        $pageSize = $request->query->getInt('per_page', 25);
         if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
-            $pageSize = 15;
+            $pageSize = 25;
         }
+
         $qb =  $repository->findInexistentPaginated(ReconciliationStatus::INEXISTENT->value);
         $pagination = $paginator->paginate($qb, $page, $pageSize);
         $totalbulkReconciliation = $pagination->getTotalItemCount();
         $page = $pagination->getCurrentPageNumber();
 
          /** ===== Pagination ====== */
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = 3000;
-        $pageSize = $request->query->getInt('per_page', 15);
-        if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
-            $pageSize = 15;
-        }
-        $qb =  $repository->findInexistentPaginated(ReconciliationStatus::INEXISTENT->value);
-        $pagination = $paginator->paginate($qb, $page, $pageSize);
-        $totalbulkReconciliation = $pagination->getTotalItemCount();
-        $page = $pagination->getCurrentPageNumber();
+        // $page = max(1, $request->query->getInt('page', 1));
+        // $limit = 3000;
+        // $pageSize = $request->query->getInt('per_page', 15);
+        // if (!in_array($pageSize, [5, 10, 15, 25, 50, 100], true)) {
+        //     $pageSize = 15;
+        // }
+        // $qb =  $repository->findInexistentPaginated(ReconciliationStatus::INEXISTENT->value);
+        // $pagination = $paginator->paginate($qb, $page, $pageSize);
+        // $totalbulkReconciliation = $pagination->getTotalItemCount();
+        // $page = $pagination->getCurrentPageNumber();
 
         // $suggestions = [];
 
@@ -407,11 +410,46 @@ final class MonthlyUsageController extends AbstractController
         //     }
         // }
         $usages = $qb->getQuery()->getResult();
-        $hints = $hintResolver->resolve($usages);
+
+         $phones = array_map(fn(array $r) => (string) $r['phone'], $repository->findInexistentPhones($page, $pageSize));
+
+         $usagesByPhone = [];
+        foreach ($repository->findInexistentByPhones($phones) as $usage) {
+            $usagesByPhone[(string) $usage->getPhoneNumber()][] = $usage;
+        }
+        $hints = $hintResolver->resolvePhones($phones);
+
+        $rows = [];
+        foreach ($phones as $phone) {
+            $list = $usagesByPhone[$phone] ?? [];
+            if ($list === []) {
+                continue;
+            }
+
+            $months = array_map(fn(MonthlyUsage $u) => [
+                'period' => $u->getBillingPeriod(),
+                'offer' => $u->getOfferName(),
+                'amount' => (float) $u->getBundleCost() + (float) $u->getOtherCost(),
+            ], $list);
+
+            $rows[] = [
+                'phone' => $phone,
+                'months' => $months,
+                'total' => array_sum(array_column($months, 'amount')),
+                'suppliers' => array_values(array_unique(array_filter(
+                    array_map(fn(MonthlyUsage $u) => $u->getSupplier()?->getName(), $list)
+                ))),
+                'hint' => $hints[LineTypeResolverService::normalize($phone)],
+            ];
+        }
+            $totalPhones = $repository->countInexistentPhones();
         return $this->render( 'sim_card/monthly_usage/bulk_reconciliation.html.twig',[
                 'usages' => $pagination,
                 'hints' => $hints,
-                'hint_counts' => array_count_values(array_column($hints, 'type')),
+                 'hint_counts' => array_count_values(array_map(fn(array $r) => $r['hint']['type'], $rows)),
+                 'total_phones' => $totalPhones,
+                 'rows' => $rows,
+               // 'hint_counts' => array_count_values(array_column($hints, 'type')),
                 //'suggestions' => $suggestions,
                 'current_page' => $page,
                 'page_size' => $pageSize,
@@ -425,38 +463,80 @@ final class MonthlyUsageController extends AbstractController
     #[Route( '/inexistent/bulk-reconciliation',name: 'app_monthly_bulk_reconciliation_submit', methods: ['POST'] )]
     public function bulkReconciliationSubmit(Request $request, UsageReportService $service,SimCardRepository $simCardRepository,): Response
      {
-        $data = $request->request->all('associations');
+         $page = max(1, $request->request->getInt('page', 1));
+        $back = fn() => $this->redirectToRoute('app_monthly_bulk_reconciliation', ['page' => $page]);
+
+        if (!$this->isCsrfTokenValid('bulk_reconciliation', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Formulaire expiré, rechargez la page.');
+
+            return $back();
+        }
+        
+        $submitted= array_values($request->request->all('associations'));
+
+        $simIds = array_unique(array_filter(array_map(fn(array $row) => (int) ($row['simCard'] ?? 0), $submitted)));
+        $sims = [];
+        foreach ($simCardRepository->findBy(['id' => $simIds]) as $sim) {
+            $sims[$sim->getId()] = $sim;
+        }
 
         $associations = [];
         $refused = 0;
-        foreach ($data as $row) {
+        foreach ($submitted as $row) {
 
-            $simCardId = $row['simCard'] ?? null;
+            $phone = (string) ($row['phone'] ?? '');
+            if ($phone !== '') {
+                $associations[] = ['phone' => $phone, 'simCard' => $sims[(int) ($row['simCard'] ?? 0)] ?? null];
+            }
+            // $simCardId = $row['simCard'] ?? null;
 
-            if (!$simCardId) {
-                continue;
-            }
-            $sim = $simCardRepository->find($simCardId);
-            if (!$sim || !$sim->isReconcilable()) {
-                $refused++;
-                continue;
-            }
-            $associations[] = [
-                'usageId' => (int) $row['usageId'],
-                'simCard' => $sim,
-            ];
+            // if (!$simCardId) {
+            //     continue;
+            // }
+            // $sim = $simCardRepository->find($simCardId);
+            // if (!$sim || !$sim->isReconcilable()) {
+            //     $refused++;
+            //     continue;
+            // }
+            // $associations[] = [
+            //     'usageId' => (int) $row['usageId'],
+            //     'simCard' => $sim,
+            // ];
         }
 
-        $result = $service->reconcileBulk($associations);
+        try{
+            $result = $service->reconcilePhones($associations);
+        }catch  (UniqueConstraintViolationException) {
+            // Only possible if someone linked the same SIM at the same moment: the transaction is rolled back, nothing was saved
+            $this->addFlash('error', "Rapprochement annulé : une SIM a entre-temps reçu une consommation pour le même mois. Rien n'a été enregistré, rechargez la page.");
+            return $back();
+           // return $this->redirectToRoute('app_monthly_bulk_reconciliation'); 
+        }
 
-        $this->addFlash('success',
-            sprintf( '%d lignes(s) rapprochées, %d non trouvées (aucune SIM sélectionnée).',
-                $result['processed'],
-                $result['skipped']
-            )
-        );
+         $this->addFlash('success', sprintf(
+            '%d numéro(s) rapproché(s), soit %d consommation(s) mensuelle(s). %d numéro(s) sans SIM choisie.',
+            $result['numbers'], $result['linked'], $result['skipped']
+        ));
 
-        return $this->redirectToRoute('app_monthly_uses' );
+        // $this->addFlash('success',
+        //     sprintf( '%d lignes(s) rapprochées, %d ignorée(s) (aucune SIM sélectionnée).',
+        //         $result['processed'],
+        //         $result['skipped']
+        //     )
+        // );
+
+        if ($result['refused'] > 0) {
+            $this->addFlash('warning', sprintf('%d numéro(s) refusé(s) : la SIM choisie n\'est pas au statut Attribué.', $result['refused']));
+        }
+        if ($result['conflicts'] > 0) {
+            $this->addFlash('warning', sprintf(
+                '%d numéro(s) laissé(s) en attente : la SIM a déjà une consommation pour le même mois. %s',
+                $result['conflicts'],
+                implode(' ', array_slice($result['messages'], 0, 5))
+            ));
+        }
+         return $back();
+        //return $this->redirectToRoute('app_monthly_uses' );
     }
 
     /**Recherche de SIM 

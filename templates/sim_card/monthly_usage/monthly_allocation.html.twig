@@ -42,7 +42,7 @@
 
                         <td>
                             <a href="{{ path('app_monthly_allocation_detail', {department: departmentName, year: report.year}) }}" data-turbo-frame="modal"   class="font-semibold text-primary-600 hover:underline">
-                                <strong><span data-org-code="{{ departmentName }}" data-format="costCenter">{{ departmentName }}</span></strong>
+                                <strong><span data-org-code="{{ departmentName }}" data-format="costCenter">{{ departmentName|upper}}</span></strong>
                             </a>
                         </td>
 

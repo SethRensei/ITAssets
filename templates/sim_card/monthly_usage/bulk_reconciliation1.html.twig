@@ -1,0 +1,157 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bulk Reconciliation{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{('css') }}">
+{% endblock %}
+
+
+
+{% block body %}
+    {% include "sim_card/monthly_usage/index_link.html.twig" with {
+        'title': 'Rapprochement massif',
+        'active_page': 'bulk_reconciliation'
+        } %}
+    {% include "_partial/_modal_content.html.twig" %}
+
+    {% if hint_counts.not_attributed is defined %}
+    <div class="mb-3 px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm">
+        <strong>{{ hint_counts.not_attributed }}</strong> ligne(s) de cette page correspondent à une SIM
+        qui n'est pas au statut ATR. Passez la SIM à ATR, puis rechargez la page pour obtenir la suggestion.
+    </div>
+    {% endif %}
+    <form method="post" action="{{ path('app_monthly_bulk_reconciliation_submit') }}">
+        <table id="bulk-reconciliation_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ totalPages }}">
+            <thead>
+                <tr>
+                    <th>Période</th>
+                    <th>Numéro</th>
+                    <th>Bundle</th>
+                    <th>Prix total FCFA</th>
+                    <th style="min-width: 260px;">SIM à associer</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for usage in usages %}
+                    <tr>
+                        <td data-filter="true">{{ usage.billingPeriod|date('m/Y') }}</td>
+                        <td data-filter="true">{{ usage.PhoneNumber }}</td>
+                        <td>{{ usage.offerName }}</td>
+                        <td>{{ ((usage.bundleCost ?? 0) + (usage.otherCost ?? 0))|number_format(0, ',', ' ') }} </td>
+                       
+                    {% set hint = hints[usage.id] %}
+                        <td>
+                            <input type="hidden" name="associations[{{ usage.id }}][usageId]" value="{{ usage.id }}">
+                             {% if hint.type == 'not_attributed' %}
+                                {% set sim = hint.sim %}
+                                <div class="inline-flex flex-wrap items-center gap-x-2 px-2 py-1 rounded-md bg-amber-50 text-amber-800 text-xs">
+                                    <i class="fas fa-ban" aria-hidden="true"></i>
+                                    <span>
+                                        SIM trouvée · statut <strong>{{ sim.status ? sim.status.label : 'aucun' }}</strong> · non ATR
+                                    </span>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ sim.phone }}
+                                    {% if not hint.exact %}<em>(numéro proche)</em>{% endif %}
+                                    {% if hint.count > 1 %}· + {{ hint.count - 1 }} autre{{ hint.count > 2 ? 's' }}{% endif %}
+                                    ·
+                                    {# <a href="{{ path('app_sim_edit', {id: sim.id}) }}" data-turbo-frame="modal"
+                                    class="text-primary-600 hover:underline">Modifier la SIM</a> #}
+                                </div>
+                            {% else %}
+                                {% set sim = hint.type == 'suggestion' ? hint.sim : null %}
+                                <div class="sim-autocomplete" data-search-url="{{ path('app_api_sim_search') }}">
+                                    <input type="text"
+                                        class="form-control form-control-sm sim-autocomplete-input {{ sim ? 'border-warning' : '' }}"
+                                        value="{{ sim ? sim.phone : '' }}"
+                                        placeholder="Rechercher un numéro..."
+                                        autocomplete="off">
+                                    <input type="hidden" name="associations[{{ usage.id }}][simCard]"
+                                        class="sim-autocomplete-hidden" value="{{ sim ? sim.id : '' }}">
+                                    <div class="sim-autocomplete-dropdown d-none"></div>
+                                </div>
+
+                                {% if hint.type == 'suggestion' %}
+                                    <small class="text-warning">
+                                        <i class="fas fa-magic" aria-hidden="true"></i>
+                                        {{ hint.exact ? 'Numéro identique' : 'Numéro proche (8 derniers chiffres)' }} — vérifiez avant validation
+                                    </small>
+                                {% elseif hint.type == 'ambiguous' %}
+                                    <small class="text-gray-500">{{ hint.count }} SIM ATR possibles : choisissez la bonne.</small>
+                                {% else %}
+                                    <small class="text-gray-500">
+                                        Numéro absent du parc ·
+                                        {# <a href="{{ path('app_consommation_creer_sim', {id: usage.id}) }}" data-turbo-frame="modal"
+                                        class="text-primary-600 hover:underline">Créer la SIM</a> #}
+                                    </small>
+                                {% endif %}
+                            {% endif %}
+                            {# {% if suggestions[usage.id] is defined %}
+                                {% set suggestion = suggestions[usage.id] %}
+                            <div class="sim-autocomplete">
+                                <input type="text" class="form-control form-control-sm sim-autocomplete-input" placeholder="Search phone number" autocomplete="off" >
+
+                                <input type="hidden" name="associations[{{ usage.id }}][simCard]" class="sim-autocomplete-hidden" value="{{ suggestions[usage.id].id ?? '' }}">
+
+                                <div class="sim-autocomplete-dropdown d-none"></div>
+
+                                {% if suggestions[usage.id] is defined %}
+                                    <small class="text-success"><strong>
+                                                Suggested: {{ suggestions[usage.id].phone }}</strong>
+                                    </small>
+                                {% endif %}
+                            </div>
+                            {% endif %} #}
+                        </td>
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            No inexistent usage found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+            {% set canReconcile = false %}
+
+            {% for hint in hints %}
+                {% if hint.type in ['suggestion', 'ambiguous'] %}
+                    {% set canReconcile = true %}
+                {% endif %}
+            {% endfor %}
+
+            {% if canReconcile %}
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-link"></i>
+                    Rapprocher la sélection
+                </button>
+            {% endif %}
+        {# {% if hints|length > 0 %}
+            <button class="btn btn-primary"><i class="fas fa-link"></i>Rapprocher la sélection</button>
+        {% endif %} #}
+    </form>
+
+    <script>
+        document.addEventListener('datatable:page', function (event) {
+                if (event.detail.id !== 'bulk-reconciliation_list') return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('page', event.detail.page);
+                window.location.assign(url.toString());
+            });
+        document.addEventListener('datatable:page-size', function (event) {
+                if (event.detail.id !== 'bulk-reconciliation_list') return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('per_page', event.detail.pageSize);
+                url.searchParams.set('page', '1');
+                window.location.assign(url.toString());
+            });
+    </script>
+{% endblock %}
+

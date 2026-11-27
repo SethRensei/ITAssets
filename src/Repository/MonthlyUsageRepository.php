@@ -177,6 +177,108 @@ class MonthlyUsageRepository extends BaseServiceRepository
 
     }
 
+        /**
+         * Nouvelles méthodes pour la rapprochement automatique lors de l'assignation/importation massive de SIM
+        */
+
+        /**
+     * Unmatched usages for these phone numbers. The phone is stored normalized on unmatched usages.
+     * Chunks of 1000: SQL Server accepts at most 2100 parameters per query.
+     *
+     * @param string[] $phones 
+     * @return MonthlyUsage[]
+     */
+        public function findInexistentByPhones(array $phones): array
+        {
+            $usages = [];
+
+            foreach (array_chunk($phones, 1000) as $chunk) {
+                $found = $this->createQueryBuilder('u')
+                    ->leftJoin('u.supplier', 's')->addSelect('s')   // no query per usage when the template shows the operator
+                    ->andWhere('u.reconciliationStatus = :status')
+                    ->andWhere('u.phoneNumber IN (:phones)')
+                    ->setParameter('status', ReconciliationStatus::INEXISTENT->value)
+                    ->setParameter('phones', $chunk)
+                    ->orderBy('u.billingPeriod', 'ASC')
+                    ->getQuery()
+                    ->getResult();
+
+                array_push($usages, ...$found);
+            }
+
+            return $usages;
+        }
+
+    /**
+     * Distinct phone numbers of unmatched usages, most expensive first.
+     *
+     * @return array<int, array{phone: string, total: string}>
+     */
+    public function findInexistentPhones(int $page, int $limit): array
+    {
+        return $this->createQueryBuilder('u')
+            ->select('u.phoneNumber AS phone', 'SUM(u.bundleCost + u.otherCost) AS total')
+            ->andWhere('u.reconciliationStatus = :status')
+            ->andWhere('u.phoneNumber IS NOT NULL')
+            ->setParameter('status', ReconciliationStatus::INEXISTENT->value)
+            ->groupBy('u.phoneNumber')
+            ->orderBy('total', 'DESC')
+            ->addOrderBy('u.phoneNumber', 'ASC')   // stable pagination when two totals are equal
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getScalarResult();
+    }
+
+    public function countInexistentPhones(): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(DISTINCT u.phoneNumber)')
+            ->andWhere('u.reconciliationStatus = :status')
+            ->andWhere('u.phoneNumber IS NOT NULL')
+            ->setParameter('status', ReconciliationStatus::INEXISTENT->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countInexistentUsages(): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere('u.reconciliationStatus = :status')
+            ->setParameter('status', ReconciliationStatus::INEXISTENT->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Months already used by these SIMs: a SIM can only have one usage per month.
+     *
+     * @param int[] $simIds
+     * @return array<string, true> keys "simId|Y-m"
+     */
+    public function findUsedSimPeriods(array $simIds): array
+    {
+        $used = [];
+
+        foreach (array_chunk($simIds, 1000) as $chunk) {
+            $rows = $this->createQueryBuilder('u')
+                ->select('IDENTITY(u.simCard) AS sim_id', 'u.billingPeriod AS period')
+                ->andWhere('IDENTITY(u.simCard) IN (:ids)')
+                ->setParameter('ids', $chunk)
+                ->getQuery()
+                ->getScalarResult();
+
+            foreach ($rows as $row) {
+                $date = $row['period'] instanceof \DateTimeInterface ? $row['period'] : new \DateTimeImmutable((string) $row['period']);
+                $used[$row['sim_id'] . '|' . $date->format('Y-m')] = true;
+            }
+        }
+
+        return $used;
+    }
+
+
 /* ========== METHODES POUR LE DASHBOARD ============= */
      public function latestPeriod(\DateTimeImmutable $from, \DateTimeImmutable $to): mixed
     {

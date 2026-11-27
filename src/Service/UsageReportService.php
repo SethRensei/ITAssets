@@ -86,34 +86,145 @@ class UsageReportService
     */
     /**
      * @param array<array{usageId: int, simCard: ?SimCard}> $associations
-     * @return array{processed: int, skipped: int}
+     * @return array{processed: int, skipped: int, refused: int, conflicts: int, messages: string[]}
      */
     public function reconcileBulk(array $associations): array
     {
-        $processed = 0;
-        $skipped = 0;
-  
+        $result = ['processed' => 0, 'skipped' => 0, 'refused' => 0, 'conflicts' => 0, 'messages' => []];
+
+        // 1. The usages of the page, in chunks (SQL Server accepts at most 2100 parameters per query)
+        $usageIds = array_values(array_unique(array_map(fn(array $a) => (int) $a['usageId'], $associations)));
+        $usagesById = [];
+        foreach (array_chunk($usageIds, 1000) as $chunk) {
+            foreach ($this->repository->findBy(['id' => $chunk]) as $usage) {
+                $usagesById[$usage->getId()] = $usage;
+            }
+        }
+
+        // 2. Months already used by the chosen SIMs
+        $simIds = [];
+        foreach ($associations as $association) {
+            if ($association['simCard']?->getId() !== null) {
+                $simIds[$association['simCard']->getId()] = true;
+            }
+        }
+        $used = $this->repository->findUsedSimPeriods(array_keys($simIds));
+
+        // 3. Linking
         foreach ($associations as $association) {
 
             if (!$association['simCard']) {
-                $skipped++;
+                $result['skipped']++;
                 continue;
             }
+             if (!$association['simCard']->isReconcilable()) {
+            $result['refused']++;   // not at ATR status
+            continue;
+            }
 
-            $usage = $this->em->getRepository(MonthlyUsage::class)->find($association['usageId']);
+            $usage = $this->em->getRepository(MonthlyUsage::class)->find($association['usageId']) ?? null;
 
             if (!$usage || $usage->getReconciliationStatus() !== ReconciliationStatus::INEXISTENT) {
 
                 continue;
             }
 
+            $key = $association['simCard']->getId() . '|' . $usage->getBillingPeriod()->format('Y-m');
+            if (isset($used[$key])) {
+                $result['conflicts']++;
+                $result['messages'][] = sprintf(
+                    'SIM %s : %s est déjà rapprochée pour %s (ligne %s laissée en attente).',
+                    $association['simCard']->getPhone(),
+                    $usage->getBillingPeriod()->format('m/Y'),
+                    $association['simCard']->getPhone(),
+                    $usage->getPhoneNumber()
+                );
+                continue;
+            }
+
             $usage->setSimCard($association['simCard']);
             $usage->setReconciliationStatus(ReconciliationStatus::MATCHED);
-            $processed++;
+            $used[$key] = true;   // a second line for the same SIM and month in this batch is refused too
+            $result['processed']++;
         }
         $this->em->flush();
-        return ['processed' => $processed, 'skipped' => $skipped,];
+        return $result;
     }
+
+    /**
+ * One decision per phone number, applied to every unmatched month of that number.
+ *
+ * @param array<array{phone: string, simCard: ?SimCard}> $associations
+ *
+ * @return array{numbers: int, linked: int, skipped: int, refused: int, conflicts: int, messages: string[]}
+ */
+public function reconcilePhones(array $associations): array
+{
+    $result = ['numbers' => 0, 'linked' => 0, 'skipped' => 0, 'refused' => 0, 'conflicts' => 0, 'messages' => []];
+
+    // 1. Keep only valid decisions: a SIM was chosen and it is at ATR status
+    $choices = [];   // normalized number => SIM
+    foreach ($associations as $association) {
+        $simCard = $association['simCard'];
+
+        if (!$simCard) {
+            $result['skipped']++;
+            continue;
+        }
+        if (!$simCard->isReconcilable()) {
+            $result['refused']++;
+            continue;
+        }
+
+        $choices[LineTypeResolverService::normalize($association['phone'])] = $simCard;
+    }
+    if ($choices === []) {
+        return $result;
+    }
+
+    // 2. EVERY unmatched month of these numbers, not only the months shown on the page
+    $usages = $this->repository->findInexistentByPhones(array_map('strval', array_keys($choices)));
+
+    // 3. Months already used by the chosen SIMs: one usage per SIM and per month
+    $used = $this->repository->findUsedSimPeriods(
+        array_values(array_unique(array_map(fn(SimCard $s) => $s->getId(), $choices)))
+    );
+
+    // Oldest month first: deterministic if two numbers target the same SIM
+    usort($usages, fn(MonthlyUsage $a, MonthlyUsage $b) => $a->getBillingPeriod() <=> $b->getBillingPeriod());
+
+    $linkedNumbers = [];
+    foreach ($usages as $usage) {
+        $phone = LineTypeResolverService::normalize($usage->getPhoneNumber());
+        $simCard = $choices[$phone] ?? null;
+        if (!$simCard) {
+            continue;
+        }
+
+        $key = $simCard->getId() . '|' . $usage->getBillingPeriod()->format('Y-m');
+        if (isset($used[$key])) {
+            $result['conflicts']++;
+            $result['messages'][] = sprintf(
+                'SIM %s : %s est déjà rapprochée, le numéro %s reste en attente pour ce mois.',
+                $simCard->getPhone(),
+                $usage->getBillingPeriod()->format('m/Y'),
+                $usage->getPhoneNumber()
+            );
+            continue;
+        }
+
+        $usage->setSimCard($simCard);
+        $usage->setReconciliationStatus(ReconciliationStatus::MATCHED);
+        $used[$key] = true;
+        $linkedNumbers[$phone] = true;
+        $result['linked']++;
+    }
+
+    $result['numbers'] = count($linkedNumbers);
+    $this->em->flush();
+
+    return $result;
+}
 
     /**Service  repartition des coûts par département 
         calcul au proata */ 
