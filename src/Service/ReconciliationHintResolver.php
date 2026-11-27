@@ -6,8 +6,8 @@ use App\Entity\{MonthlyUsage, SimCard};
 use App\Repository\SimCardRepository;
 
 /**
- * Explains, for each unmatched usage, why it is not linked to a SIM yet,
- * and proposes the SIM to link when exactly one reconcilable (ATR) SIM matches.
+ * Explains why a phone number is not linked to a SIM yet, and proposes the SIM when exactly one
+ * reconcilable (ATR) SIM matches.
  */
 final class ReconciliationHintResolver
 {
@@ -20,25 +20,46 @@ final class ReconciliationHintResolver
     {
     }
 
-    /**
+     /**
      * @param iterable<MonthlyUsage> $usages
      *
      * @return array<int, array{type: string, sim: ?SimCard, count: int, exact: bool}> keyed by usage id
      */
     public function resolve(iterable $usages): array
     {
+        $usages = is_array($usages) ? $usages : iterator_to_array($usages, false);
+        $byPhone = $this->resolvePhones(array_map(fn(MonthlyUsage $u) => (string) $u->getPhoneNumber(), $usages));
+
+        $hints = [];
+        foreach ($usages as $usage) {
+            $hints[$usage->getId()] = $byPhone[LineTypeResolverService::normalize($usage->getPhoneNumber())];
+        }
+
+        return $hints;
+    }
+
+    /**
+     * @param iterable<MonthlyUsage> $usages
+     *
+     * @return array<int, array{type: string, sim: ?SimCard, count: int, exact: bool}> keyed by usage id
+     */
+    public function resolvePhones(iterable $phones): array
+    {
         // One query for the whole page: SIMs indexed by full number and by their last 8 digits
         $byFull = [];
         $byTail = [];
         foreach ($this->simCardRepository->findAllWithStatus() as $sim) {
-            $number = $this->normalize($sim->getPhone());
+            $number = LineTypeResolverService::normalize($sim->getPhone());
             $byFull[$number][] = $sim;
             $byTail[substr($number, -8)][] = $sim;
         }
 
         $hints = [];
-        foreach ($usages as $usage) {
-            $number = $this->normalize($usage->getPhoneNumber());
+        foreach ($phones as $phone) {
+            $number = LineTypeResolverService::normalize($phone);
+            if (isset($hints[$number])) {
+                continue;
+            }
 
             // An identical number always wins over an approximate one
             $exact = $byFull[$number] ?? [];
@@ -48,7 +69,7 @@ final class ReconciliationHintResolver
             $reconcilable = array_values(array_filter($candidates, fn(SimCard $s) => $s->isReconcilable()));
             $others = array_values(array_filter($candidates, fn(SimCard $s) => !$s->isReconcilable()));
 
-            $hints[$usage->getId()] = match (true) {
+            $hints[$number] = match (true) {
                 count($reconcilable) === 1 => $this->hint(self::SUGGESTION, $reconcilable[0], 1, $isExact),
                 count($reconcilable) > 1 => $this->hint(self::AMBIGUOUS, null, count($reconcilable), $isExact),
                 $others !== [] => $this->hint(self::NOT_ATTRIBUTED, $others[0], count($others), $isExact),

@@ -1,157 +1,151 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Bulk Reconciliation{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <link rel="stylesheet" href="{{('css') }}">
-{% endblock %}
-
-
+{% block title %}Rapprochement massif{% endblock %}
 
 {% block body %}
-    {% include "sim_card/monthly_usage/index_link.html.twig" with {
-        'title': 'Rapprochement massif',
-        'active_page': 'bulk_reconciliation'
-        } %}
-    {% include "_partial/_modal_content.html.twig" %}
+    <h1>Rapprochement massif</h1>
+
+    <p class="text-muted">
+        {{ total_phones|number_format(0, ',', ' ') }} numéro(s) à rapprocher, soit
+        {{ totalPages|number_format(0, ',', ' ') }} consommation(s) mensuelle(s).
+        Une décision par numéro : elle s'applique à tous ses mois.
+    </p>
 
     {% if hint_counts.not_attributed is defined %}
-    <div class="mb-3 px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm">
-        <strong>{{ hint_counts.not_attributed }}</strong> ligne(s) de cette page correspondent à une SIM
-        qui n'est pas au statut ATR. Passez la SIM à ATR, puis rechargez la page pour obtenir la suggestion.
-    </div>
+        <div class="mb-3 px-3 py-2 rounded-lg bg-amber-50 text-amber-800 text-sm">
+            <strong>{{ hint_counts.not_attributed }}</strong> numéro(s) de cette page correspondent à une SIM qui n'est pas
+            au statut Attribué. Passez la SIM à Attribué : ses consommations seront rapprochées automatiquement.
+        </div>
     {% endif %}
+
     <form method="post" action="{{ path('app_monthly_bulk_reconciliation_submit') }}">
-        <table id="bulk-reconciliation_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="{{ page_size }}" data-pagination="external" data-pagination-style="pill" data-pagination-class="" data-pagination-page="{{ current_page }}" data-pagination-total="{{ totalPages }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('bulk_reconciliation') }}">
+        <input type="hidden" name="page" value="{{ current_page }}">
+
+        <table class="datatable dt-table">
             <thead>
                 <tr>
-                    <th>Période</th>
                     <th>Numéro</th>
-                    <th>Bundle</th>
-                    <th>Prix total FCFA</th>
-                    <th style="min-width: 260px;">SIM à associer</th>
+                    <th>Mois concernés</th>
+                    <th>Opérateur</th>
+                    <th class="text-end">Total (FCFA)</th>
+                    <th style="min-width: 300px">SIM à associer</th>
                 </tr>
             </thead>
-
             <tbody>
-                {% for usage in usages %}
+                {% for row in rows %}
+                    {% set hint = row.hint %}
+                    {% set count = row.months|length %}
                     <tr>
-                        <td data-filter="true">{{ usage.billingPeriod|date('m/Y') }}</td>
-                        <td data-filter="true">{{ usage.PhoneNumber }}</td>
-                        <td>{{ usage.offerName }}</td>
-                        <td>{{ ((usage.bundleCost ?? 0) + (usage.otherCost ?? 0))|number_format(0, ',', ' ') }} </td>
-                       
-                    {% set hint = hints[usage.id] %}
+                        <td class="font-mono"><strong>{{ row.phone }}</strong></td>
+
                         <td>
-                            <input type="hidden" name="associations[{{ usage.id }}][usageId]" value="{{ usage.id }}">
-                             {% if hint.type == 'not_attributed' %}
+                            <details>
+                                <summary class="cursor-pointer">
+                                    {{ count }} mois · {{ row.months|first.period|date('m/Y') }}{% if count > 1 %} → {{ row.months|last.period|date('m/Y') }}{% endif %}
+                                </summary>
+                                <ul class="list-unstyled small mb-0 mt-1">
+                                    {% for m in row.months %}
+                                        <li>{{ m.period|date('m/Y') }} · {{ m.offer ?? '—' }} · {{ m.amount|number_format(0, ',', ' ') }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                        </td>
+
+                        <td>{{ row.suppliers ? row.suppliers|join(', ') : '—' }}</td>
+                        <td class="text-end">{{ row.total|number_format(0, ',', ' ') }}</td>
+
+                        <td>
+                            {% if hint.type == 'not_attributed' %}
                                 {% set sim = hint.sim %}
                                 <div class="inline-flex flex-wrap items-center gap-x-2 px-2 py-1 rounded-md bg-amber-50 text-amber-800 text-xs">
                                     <i class="fas fa-ban" aria-hidden="true"></i>
-                                    <span>
-                                        SIM trouvée · statut <strong>{{ sim.status ? sim.status.label : 'aucun' }}</strong> · non ATR
-                                    </span>
+                                    <span>SIM trouvée · statut <strong>{{ sim.status ? sim.status.label : 'aucun' }}</strong> · non Attribué</span>
                                 </div>
                                 <div class="mt-1 text-xs text-gray-500">
                                     {{ sim.phone }}
                                     {% if not hint.exact %}<em>(numéro proche)</em>{% endif %}
                                     {% if hint.count > 1 %}· + {{ hint.count - 1 }} autre{{ hint.count > 2 ? 's' }}{% endif %}
                                     ·
-                                    {# <a href="{{ path('app_sim_edit', {id: sim.id}) }}" data-turbo-frame="modal"
-                                    class="text-primary-600 hover:underline">Modifier la SIM</a> #}
+                                    <a href="{{ path('app_sim_edit', {id: sim.id}) }}" data-turbo-frame="modal"
+                                       class="text-primary-600 hover:underline">Modifier la SIM</a>
                                 </div>
                             {% else %}
-                                {% set sim = hint.type == 'suggestion' ? hint.sim : null %}
+                                {# Only an identical number is prefilled: a wrong link now costs every month of the number #}
+                                {% set prefill = hint.type == 'suggestion' and hint.exact ? hint.sim : null %}
+
+                                <input type="hidden" name="associations[{{ loop.index0 }}][phone]" value="{{ row.phone }}">
                                 <div class="sim-autocomplete" data-search-url="{{ path('app_api_sim_search') }}">
                                     <input type="text"
-                                        class="form-control form-control-sm sim-autocomplete-input {{ sim ? 'border-warning' : '' }}"
-                                        value="{{ sim ? sim.phone : '' }}"
-                                        placeholder="Rechercher un numéro..."
-                                        autocomplete="off">
-                                    <input type="hidden" name="associations[{{ usage.id }}][simCard]"
-                                        class="sim-autocomplete-hidden" value="{{ sim ? sim.id : '' }}">
+                                           class="form-control form-control-sm sim-autocomplete-input {{ prefill ? 'border-warning' : '' }}"
+                                           value="{{ prefill ? prefill.phone : '' }}"
+                                           placeholder="Rechercher un numéro..."
+                                           autocomplete="off">
+                                    <input type="hidden" name="associations[{{ loop.index0 }}][simCard]"
+                                           class="sim-autocomplete-hidden" value="{{ prefill ? prefill.id : '' }}">
                                     <div class="sim-autocomplete-dropdown d-none"></div>
                                 </div>
 
-                                {% if hint.type == 'suggestion' %}
+                                {% if prefill %}
                                     <small class="text-warning">
                                         <i class="fas fa-magic" aria-hidden="true"></i>
-                                        {{ hint.exact ? 'Numéro identique' : 'Numéro proche (8 derniers chiffres)' }} — vérifiez avant validation
+                                        Numéro identique · vérifiez avant validation
+                                    </small>
+                                {% elseif hint.type == 'suggestion' %}
+                                    <small class="text-gray-500">
+                                        SIM proche : <strong>{{ hint.sim.phone }}</strong> (8 derniers chiffres)
+                                        <button type="button" class="btn btn-sm btn-outline use-sim"
+                                                data-sim-id="{{ hint.sim.id }}" data-sim-label="{{ hint.sim.phone }}">Utiliser</button>
                                     </small>
                                 {% elseif hint.type == 'ambiguous' %}
-                                    <small class="text-gray-500">{{ hint.count }} SIM ATR possibles : choisissez la bonne.</small>
+                                    <small class="text-gray-500">{{ hint.count }} SIM attribuées possibles : choisissez la bonne.</small>
                                 {% else %}
-                                    <small class="text-gray-500">
-                                        Numéro absent du parc ·
-                                        {# <a href="{{ path('app_consommation_creer_sim', {id: usage.id}) }}" data-turbo-frame="modal"
-                                        class="text-primary-600 hover:underline">Créer la SIM</a> #}
-                                    </small>
+                                    <small class="text-gray-500">Numéro absent du parc</small>
                                 {% endif %}
                             {% endif %}
-                            {# {% if suggestions[usage.id] is defined %}
-                                {% set suggestion = suggestions[usage.id] %}
-                            <div class="sim-autocomplete">
-                                <input type="text" class="form-control form-control-sm sim-autocomplete-input" placeholder="Search phone number" autocomplete="off" >
-
-                                <input type="hidden" name="associations[{{ usage.id }}][simCard]" class="sim-autocomplete-hidden" value="{{ suggestions[usage.id].id ?? '' }}">
-
-                                <div class="sim-autocomplete-dropdown d-none"></div>
-
-                                {% if suggestions[usage.id] is defined %}
-                                    <small class="text-success"><strong>
-                                                Suggested: {{ suggestions[usage.id].phone }}</strong>
-                                    </small>
-                                {% endif %}
-                            </div>
-                            {% endif %} #}
                         </td>
                     </tr>
-
                 {% else %}
-
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            No inexistent usage found.
-                        </td>
-                    </tr>
-
+                    <tr><td colspan="5" class="text-center text-muted">Aucun numéro à rapprocher.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
-            {% set canReconcile = false %}
 
-            {% for hint in hints %}
-                {% if hint.type in ['suggestion', 'ambiguous'] %}
-                    {% set canReconcile = true %}
-                {% endif %}
-            {% endfor %}
-
-            {% if canReconcile %}
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-link"></i>
-                    Rapprocher la sélection
-                </button>
-            {% endif %}
-        {# {% if hints|length > 0 %}
-            <button class="btn btn-primary"><i class="fas fa-link"></i>Rapprocher la sélection</button>
-        {% endif %} #}
+        {% if rows|length > 0 %}
+            <button class="btn btn-primary"><i class="fas fa-link"></i> Rapprocher la sélection</button>
+        {% endif %}
     </form>
 
-    <script>
-        document.addEventListener('datatable:page', function (event) {
-                if (event.detail.id !== 'bulk-reconciliation_list') return;
-                const url = new URL(window.location.href);
-                url.searchParams.set('page', event.detail.page);
-                window.location.assign(url.toString());
-            });
-        document.addEventListener('datatable:page-size', function (event) {
-                if (event.detail.id !== 'bulk-reconciliation_list') return;
-                const url = new URL(window.location.href);
-                url.searchParams.set('per_page', event.detail.pageSize);
-                url.searchParams.set('page', '1');
-                window.location.assign(url.toString());
-            });
-    </script>
+    {% if totalPages > 1 %}
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm">
+                <li class="page-item {{ current_page == 1 ? 'disabled' }}">
+                    <a class="page-link" href="{{ path('app_monthly_bulk_reconciliation', {page: current_page - 1}) }}">&laquo;</a>
+                </li>
+                {% for p in max(1, current_page - 2)..min(totalPages, current_page + 2) %}
+                    <li class="page-item {{ p == current_page ? 'active' }}">
+                        <a class="page-link" href="{{ path('app_monthly_bulk_reconciliation', {current_page: p}) }}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+                <li class="page-item {{ current_page == totalPages ? 'disabled' }}">
+                    <a class="page-link" href="{{ path('app_monthly_bulk_reconciliation', {page: current_page + 1}) }}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
 {% endblock %}
 
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        // "Utiliser" fills the SIM proposed for an approximate number
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('.use-sim');
+            if (!button) return;
+
+            const cell = button.closest('td');
+            cell.querySelector('.sim-autocomplete-hidden').value = button.dataset.simId;
+            cell.querySelector('.sim-autocomplete-input').value = button.dataset.simLabel;
+        });
+    </script>
+{% endblock %}

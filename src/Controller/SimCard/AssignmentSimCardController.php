@@ -4,6 +4,8 @@ namespace App\Controller\SimCard;
 
 use App\Entity\Assignment;
 use App\Entity\SimCard;
+use App\Service\UsageReconciliationService;
+use Psr\Log\LoggerInterface;
 use App\EniCore\EniCoreDirectory;
 use App\Form\AssignmentSimCardType;
 use App\Repository\AssignmentRepository;
@@ -70,7 +72,10 @@ final class AssignmentSimCardController extends AbstractController
     }
 
     #[Route('/new', name: 'app_assign_sim_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository, StatusRepository $statusRepository): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, AssignmentRepository $repository, StatusRepository $statusRepository,
+        UsageReconciliationService $usageReconciler,
+        LoggerInterface $logger,
+    ): Response
     {
         $assignment = new Assignment();
         $form = $this->createForm(AssignmentSimCardType::class, $assignment, [
@@ -83,6 +88,8 @@ final class AssignmentSimCardController extends AbstractController
                 'simCard' => $assignment->getSimCard(),
                 'returned_at' => null
             ]);
+
+            $status = $statusRepository->findOneBy(['code' => SimCard::RECONCILABLE_STATUS]); //Rapprochement in MonthlyUsage
 
             if ($active_assign) {
                 $form->get('simCard')->addError(new FormError(
@@ -103,6 +110,22 @@ final class AssignmentSimCardController extends AbstractController
                 $entityManager->flush();
 
                 $this->addFlash('success', "Nouvelle affection effectuée avec succès");
+         /**Rapprochement de SIM in MonthlyUsage 
+        * ============== Assignment saved: the SIM is no ATR
+        *  ============= added le 24/11/2026
+        */
+                try {
+                    $summary = $usageReconciler->reconcileSims([$sim]);   // flushes by itself if something is linked
+                    foreach (UsageReconciliationService::describe($summary) as [$type, $message]) {
+                        $this->addFlash($type, $message);
+                    }
+                } catch (\Throwable $e) {
+                    $logger->error('Rapprochement automatique après assignation : ' . $e->getMessage(), [
+                        'sim' => $sim->getId(),
+                        'exception' => $e,
+                    ]);
+                    $this->addFlash('warning', "L'affectation est enregistrée, mais le rapprochement automatique a échoué. Lancez « php bin/console app:usage:reconcile » ou rapprochez à la main.");
+                }
 
                 if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                     $response = $this->render('_partial/_create_update.stream.html.twig', [

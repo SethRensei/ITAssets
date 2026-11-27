@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Enum\DeliveryMode;
 use App\Enum\PackageType;
 use App\Enum\SimStatutEnum;
+use App\Service\UsageReconciliationService;
 use App\Exception\IncompatibleImportFormatException;
 use App\Repository\StatusRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -47,7 +48,7 @@ final class SimCardImportService
     /** @var array<string, ?Supplier> */
     private array $operatorCache = [];
 
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly UsageReconciliationService $usageReconciler,)
     {
     }
 
@@ -187,7 +188,7 @@ final class SimCardImportService
      * @param array<int, array<int, mixed>> $rows
      * @param array<string, int> $columns
      */
-    private function importAirtelAssignments(array $rows, array $columns, ?User $createdBy): ImportResult
+    private function importAirtelAssignments(array $rows, array $columns, ?User $createdBy,): ImportResult
     {
         $result = new ImportResult();
         $today = new \DateTimeImmutable('2025-01-01'); // Use a fixed date for testing purposes
@@ -215,6 +216,7 @@ final class SimCardImportService
             }
         }
         $seen = [];
+        $assignedSims = [];  //Rapprochement massif
 
         foreach ($rows as $index => $row) {
             $line = $index + 2;
@@ -321,10 +323,16 @@ final class SimCardImportService
                 ->setCreatedBy($createdBy);
             $this->em->persist($assignment);
             $result->inserted++;
+
+            //Récupération des Sim saved for rapprochement
+            $assignedSims[$sim->getId()] = $sim; 
         }
 
         $this->em->flush();
-
+        $summary = $this->usageReconciler->reconcileSims($assignedSims); //Rapprochement massif
+        // foreach (UsageReconciliationService::describe($summary) as [$type, $message]) {
+        //     $this->addFlash($type, $message);
+        // }
         return $result;
     }
 
@@ -336,7 +344,7 @@ final class SimCardImportService
      * @param array<int, array<int, mixed>> $rows
      * @param array<string, int> $columns
      */
-    private function importMtnAssignments(array $rows, array $columns, ?User $createdBy): ImportResult
+    private function importMtnAssignments(array $rows, array $columns, ?User $createdBy,): ImportResult
     {
         $result = new ImportResult();
         $today = new \DateTimeImmutable('2025-01-01');
@@ -357,6 +365,7 @@ final class SimCardImportService
             }
         }
         $seen = [];
+        $assignedSims = []; // Rapprochement massif in MonthlyUsage
 
         foreach ($rows as $index => $row) {
             $line = $index + 2;
@@ -444,10 +453,17 @@ final class SimCardImportService
                 ->setCreatedBy($createdBy);
             $this->em->persist($assignment);
             $result->inserted++;
+
+            //Récupération des Sim saved for rapprochement
+            $assignedSims[$sim->getId()] = $sim; 
         }
 
         $this->em->flush();
-
+        $summary = $this->usageReconciler->reconcileSims($assignedSims); //Rapprochement massif
+        foreach (UsageReconciliationService::describe($summary) as [$type, $message]) {
+            $this->addFlash($type, $message);
+        }
+       
         return $result;
     }
     
