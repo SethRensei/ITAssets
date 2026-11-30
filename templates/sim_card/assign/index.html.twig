@@ -20,10 +20,10 @@
             <legend class="px-2 text-sm font-semibold">Recherche</legend>
             <div class="flex flex-wrap items-end gap-3">
                 <label class="flex min-w-56 flex-col gap-1 text-sm" for="sim-assignment-phone-search">Numéro
-                    <input id="sim-assignment-phone-search" type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 06464..." class="form-input">
+                    <input id="sim-assignment-phone-search" type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 06464..." class="form-input" autocomplete="off" autocorrect="off">
                 </label>
                 <label class="flex min-w-56 flex-col gap-1 text-sm" for="sim-assignment-user-search">Utilisateur
-                    <input id="sim-assignment-user-search" type="search" name="user" value="{{ filters.user }}" placeholder="Nom de l'utilisateur..." class="form-input">
+                    <input id="sim-assignment-user-search" type="search" name="user" value="{{ filters.user }}" placeholder="Nom de l'utilisateur..." class="form-input" autocomplete="off" autocorrect="off">
                 </label>
                 <button class="btn btn-sm btn-primary ml-auto" type="submit"><i class="fas fa-search"></i></button>
             </div>

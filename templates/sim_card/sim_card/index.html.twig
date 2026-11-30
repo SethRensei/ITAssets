@@ -35,7 +35,7 @@
                 <label for="sim-card-phone-search">Numéro</label>
                 <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-search"></i></button>
             </div>
-            <input id="sim-card-phone-search" type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 05800..." class="form-input">
+            <input id="sim-card-phone-search" type="search" name="phone" value="{{ filters.phone }}" placeholder="Ex. 05800..." class="form-input" autocomplete="off" autocorrect="off">
         </div>
         <label class="flex min-w-40 flex-col gap-1 text-sm">Opérateur
             <select name="operator" class="form-select" data-sim-filter>

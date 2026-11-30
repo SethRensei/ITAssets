@@ -30,7 +30,22 @@ export class ApiError extends Error {
     }
 }
 
-const orgCostCenter = (org) => org.costCenter ?? org.cost_center ?? "";
+const orgCostCenter = (org) => {
+    const ownCostCenter = org.costCenter ?? org.cost_center;
+    if (typeof ownCostCenter === "string" && ownCostCenter.trim()) {
+        return ownCostCenter.trim();
+    }
+
+    const parents = org.parentList ?? org.parent_list ?? [];
+    for (const parent of parents) {
+        const costCenter = parent.costCenter ?? parent.cost_center;
+        if (typeof costCenter === "string" && costCenter.trim()) {
+            return costCenter.trim();
+        }
+    }
+
+    return "";
+};
 const orgOtpCenter = (org) => org.otpCenter ?? org.otp_center ?? org.optCenter ?? "";
 
 /** Formats supported: name, code, name-code, costCenter, otpCenter, name-costCenter, name-otpCenter. */
@@ -153,9 +168,9 @@ export function createEniCoreClient({
     }
 
     /* ── Org units ───────────────────────────────────────────── */
-    /** Whole directory including costCenter and otpCenter, cached. */
+    /** Whole directory including inherited centers and the full parent chain, cached. */
     const orgDirectory = ({ signal } = {}) =>
-        cached("orgs:v2", () => request("/orgunits/lookup", { signal }));
+        cached("orgs:v3", () => request("/orgunits/lookup", { signal }));
 
     /** Select options: value = org code, label = "NAME - CODE". */
     async function orgOptions({ activeOnly = true, labelFormat = "name-code", signal } = {}) {
