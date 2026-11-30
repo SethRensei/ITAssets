@@ -14,7 +14,7 @@
     <td>{{ item.status.label ?? '—' }}</td>
     <td> {% if item.status and item.status.code == 'ATR' %}
             {% set latestAssignees = latest_assignees|default({}) %}
-                <span class="d-block text-muted">{{ latestAssignees[item.id]|default('—') }}</span>
+                <span class="d-block text-muted" data-username="{{ latestAssignees[item.id] }}">{{ latestAssignees[item.id]|default('—') }}</span>
             {% endif %}
     </td>
     <td>{{ include('_partial/_text_preview.html.twig', { text: item.notes, limit: 50 }) }}</td>

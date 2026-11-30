@@ -4,7 +4,8 @@
 {% block title %}Connexion{% endblock %}
 
 {% block body %}
-<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8"
+     style="background-image: url('{{ asset('images/IT-login.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
     <div class="sm:mx-auto w-full sm:max-w-md">
         <!-- Titre principal -->
         <h2 class="mt-6 text-center text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -50,7 +51,7 @@
                     <div class="mt-1 relative rounded-md shadow-sm">
                         <input type="text" value="{{ last_username }}" name="_username" id="username" 
                                class="block w-full px-4 py-2.5 bg-primary-50 border border-primary-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all sm:text-sm" 
-                               placeholder="Ex: UID or username" autocomplete="username" required autofocus>
+                               placeholder="Ex: UID or username" autocomplete="off" autocorrect="off" required autofocus>
                     </div>
                 </div>
 
