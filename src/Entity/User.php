@@ -138,6 +138,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: MonthlyUsage::class, mappedBy: 'created_by')]
     private Collection $monthlyUsages;
 
+    /**
+     * @var Collection<int, AssetNetwork>
+     */
+    #[ORM\OneToMany(targetEntity: AssetNetwork::class, mappedBy: 'createdBy')]
+    private Collection $assetNetworks;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
@@ -153,6 +159,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->assignments = new ArrayCollection();
         $this->simBundles = new ArrayCollection();
         $this->monthlyUsages = new ArrayCollection();
+        $this->assetNetworks = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -644,6 +651,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             // set the owning side to null (unless already changed)
             if ($monthlyUsage->getCreatedBy() === $this) {
                 $monthlyUsage->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AssetNetwork>
+     */
+    public function getAssetNetworks(): Collection
+    {
+        return $this->assetNetworks;
+    }
+
+    public function addAssetNetwork(AssetNetwork $assetNetwork): static
+    {
+        if (!$this->assetNetworks->contains($assetNetwork)) {
+            $this->assetNetworks->add($assetNetwork);
+            $assetNetwork->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAssetNetwork(AssetNetwork $assetNetwork): static
+    {
+        if ($this->assetNetworks->removeElement($assetNetwork)) {
+            // set the owning side to null (unless already changed)
+            if ($assetNetwork->getCreatedBy() === $this) {
+                $assetNetwork->setCreatedBy(null);
             }
         }
 

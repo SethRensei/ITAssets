@@ -45,11 +45,18 @@ class AssetType
     #[ORM\OneToMany(targetEntity: Model::class, mappedBy: 'assetType', orphanRemoval: true)]
     private Collection $models;
 
+    /**
+     * @var Collection<int, AssetNetwork>
+     */
+    #[ORM\OneToMany(targetEntity: AssetNetwork::class, mappedBy: 'equipmentType')]
+    private Collection $assetNetworks;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assets = new ArrayCollection();
         $this->models = new ArrayCollection();
+        $this->assetNetworks = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -130,6 +137,36 @@ class AssetType
             // set the owning side to null (unless already changed)
             if ($model->getAssetType() === $this) {
                 $model->setAssetType(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AssetNetwork>
+     */
+    public function getAssetNetworks(): Collection
+    {
+        return $this->assetNetworks;
+    }
+
+    public function addAssetNetwork(AssetNetwork $assetNetwork): static
+    {
+        if (!$this->assetNetworks->contains($assetNetwork)) {
+            $this->assetNetworks->add($assetNetwork);
+            $assetNetwork->setEquipmentType($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAssetNetwork(AssetNetwork $assetNetwork): static
+    {
+        if ($this->assetNetworks->removeElement($assetNetwork)) {
+            // set the owning side to null (unless already changed)
+            if ($assetNetwork->getEquipmentType() === $this) {
+                $assetNetwork->setEquipmentType(null);
             }
         }
 

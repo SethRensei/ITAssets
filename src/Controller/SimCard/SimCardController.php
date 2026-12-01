@@ -11,6 +11,7 @@ use App\Repository\AssignmentRepository;
 use App\Exception\IncompatibleImportFormatException;
 use App\Repository\StatusRepository;
 use App\Service\SimCardImportService;
+use App\Service\UsageReconciliationService;
 use App\Security\ServiceScopeAccess;
 use App\Enum\SimSituation;
 use Doctrine\ORM\EntityManagerInterface;
@@ -179,6 +180,16 @@ final class SimCardController extends AbstractController
             // read it once, straight from its temporary upload path.
             try {
                 $result = $importService->importFromFile($file->getPathname(), $this->getUser(), $statusRepository);
+                //Rapprochement massif 
+                if ($result->reconciliation !== null) {
+                    foreach (UsageReconciliationService::describe($result->reconciliation) as [$type, $message]) {
+                        $this->addFlash($type, $message);
+                    }
+                }
+
+                if ($result->reconciliationError !== null) {
+                    $this->addFlash('warning', "Les attributions sont enregistrées, mais le rapprochement automatique des consommations a échoué. Lancez « php bin/console app:usage:reconcile » ou rapprochez à la main.");
+                }
             } catch (IncompatibleImportFormatException $exception) {
                 $this->addFlash('warning', $exception->getMessage());
 
