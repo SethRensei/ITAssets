@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}AssetNetwork{% endblock %}
+
+{% block body %}
+    <h1>AssetNetwork</h1>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Id</th>
+                <td>{{ asset_network.id }}</td>
+            </tr>
+            <tr>
+                <th>Hostname</th>
+                <td>{{ asset_network.hostname }}</td>
+            </tr>
+            <tr>
+                <th>IpAddress</th>
+                <td>{{ asset_network.ipAddress }}</td>
+            </tr>
+            <tr>
+                <th>SerialNumber</th>
+                <td>{{ asset_network.serialNumber }}</td>
+            </tr>
+            <tr>
+                <th>IOSVersion</th>
+                <td>{{ asset_network.IOSVersion }}</td>
+            </tr>
+            <tr>
+                <th>Status</th>
+                <td>{{ asset_network.status }}</td>
+            </tr>
+            <tr>
+                <th>Site</th>
+                <td>{{ asset_network.site }}</td>
+            </tr>
+            <tr>
+                <th>SubSite</th>
+                <td>{{ asset_network.subSite }}</td>
+            </tr>
+            <tr>
+                <th>StatusSmartNet</th>
+                <td>{{ asset_network.statusSmartNet }}</td>
+            </tr>
+            <tr>
+                <th>MacAddress</th>
+                <td>{{ asset_network.macAddress }}</td>
+            </tr>
+            <tr>
+                <th>EndOfLife</th>
+                <td>{{ asset_network.endOfLife ? asset_network.endOfLife|date('Y-m-d H:i:s') : '' }}</td>
+            </tr>
+            <tr>
+                <th>EndOfSupport</th>
+                <td>{{ asset_network.endOfSupport ? asset_network.endOfSupport|date('Y-m-d H:i:s') : '' }}</td>
+            </tr>
+            <tr>
+                <th>UnderWarranty</th>
+                <td>{{ asset_network.underWarranty }}</td>
+            </tr>
+            <tr>
+                <th>WarrantyExpired</th>
+                <td>{{ asset_network.warrantyExpired }}</td>
+            </tr>
+            <tr>
+                <th>WarrantyType</th>
+                <td>{{ asset_network.warrantyType }}</td>
+            </tr>
+            <tr>
+                <th>Description</th>
+                <td>{{ asset_network.description }}</td>
+            </tr>
+            <tr>
+                <th>CreatedAt</th>
+                <td>{{ asset_network.createdAt ? asset_network.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+            </tr>
+            <tr>
+                <th>AcquiredAt</th>
+                <td>{{ asset_network.acquiredAt ? asset_network.acquiredAt|date('Y-m-d H:i:s') : '' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_asset_network_index') }}">back to list</a>
+
+    <a href="{{ path('app_asset_network_edit', {'id': asset_network.id}) }}">edit</a>
+
+    {{ include('asset_network/_delete_form.html.twig') }}
+{% endblock %}

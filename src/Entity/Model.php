@@ -47,10 +47,17 @@ class Model
     #[Assert\NotBlank(message: "Le type d'asset est obligatoire.")]
     private ?AssetType $assetType = null;
 
+    /**
+     * @var Collection<int, AssetNetwork>
+     */
+    #[ORM\OneToMany(targetEntity: AssetNetwork::class, mappedBy: 'model')]
+    private Collection $id_model;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
         $this->assets = new ArrayCollection();
+        $this->id_model = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -149,6 +156,36 @@ class Model
     public function setAssetType(?AssetType $assetType): static
     {
         $this->assetType = $assetType;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AssetNetwork>
+     */
+    public function getIdModel(): Collection
+    {
+        return $this->id_model;
+    }
+
+    public function addIdModel(AssetNetwork $idModel): static
+    {
+        if (!$this->id_model->contains($idModel)) {
+            $this->id_model->add($idModel);
+            $idModel->setModel($this);
+        }
+
+        return $this;
+    }
+
+    public function removeIdModel(AssetNetwork $idModel): static
+    {
+        if ($this->id_model->removeElement($idModel)) {
+            // set the owning side to null (unless already changed)
+            if ($idModel->getModel() === $this) {
+                $idModel->setModel(null);
+            }
+        }
 
         return $this;
     }

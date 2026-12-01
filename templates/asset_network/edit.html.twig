@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit AssetNetwork{% endblock %}
+
+{% block body %}
+    <h1>Edit AssetNetwork</h1>
+
+    {{ include('asset_network/_form.html.twig', {'button_label': 'Update'}) }}
+
+    <a href="{{ path('app_asset_network_index') }}">back to list</a>
+
+    {{ include('asset_network/_delete_form.html.twig') }}
+{% endblock %}

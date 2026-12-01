@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}AssetNetwork index{% endblock %}
+
+{% block body %}
+    <h1>AssetNetwork index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Hostname</th>
+                <th>IpAddress</th>
+                <th>SerialNumber</th>
+                <th>IOSVersion</th>
+                <th>Status</th>
+                <th>Site</th>
+                <th>SubSite</th>
+                <th>StatusSmartNet</th>
+                <th>MacAddress</th>
+                <th>EndOfLife</th>
+                <th>EndOfSupport</th>
+                <th>UnderWarranty</th>
+                <th>WarrantyExpired</th>
+                <th>WarrantyType</th>
+                <th>Description</th>
+                <th>CreatedAt</th>
+                <th>AcquiredAt</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for asset_network in asset_networks %}
+            <tr>
+                <td>{{ asset_network.id }}</td>
+                <td>{{ asset_network.hostname }}</td>
+                <td>{{ asset_network.ipAddress }}</td>
+                <td>{{ asset_network.serialNumber }}</td>
+                <td>{{ asset_network.IOSVersion }}</td>
+                <td>{{ asset_network.status }}</td>
+                <td>{{ asset_network.site }}</td>
+                <td>{{ asset_network.subSite }}</td>
+                <td>{{ asset_network.statusSmartNet }}</td>
+                <td>{{ asset_network.macAddress }}</td>
+                <td>{{ asset_network.endOfLife ? asset_network.endOfLife|date('Y-m-d H:i:s') : '' }}</td>
+                <td>{{ asset_network.endOfSupport ? asset_network.endOfSupport|date('Y-m-d H:i:s') : '' }}</td>
+                <td>{{ asset_network.underWarranty }}</td>
+                <td>{{ asset_network.warrantyExpired }}</td>
+                <td>{{ asset_network.warrantyType }}</td>
+                <td>{{ asset_network.description }}</td>
+                <td>{{ asset_network.createdAt ? asset_network.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+                <td>{{ asset_network.acquiredAt ? asset_network.acquiredAt|date('Y-m-d H:i:s') : '' }}</td>
+                <td>
+                    <a href="{{ path('app_asset_network_show', {'id': asset_network.id}) }}">show</a>
+                    <a href="{{ path('app_asset_network_edit', {'id': asset_network.id}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="19">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_asset_network_new') }}">Create new</a>
+{% endblock %}

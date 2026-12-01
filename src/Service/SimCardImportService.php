@@ -52,6 +52,24 @@ final class SimCardImportService
     {
     }
 
+    /**
+     * The assignments are already saved: a reconciliation problem must not turn the import into an error.
+     *
+     * @param array<int, SimCard> $assignedSims
+     */
+    private function reconcileAssignedSims(array $assignedSims, ImportResult $result): void
+    {
+        if ($assignedSims === []) {
+            return;
+        }
+
+        try {
+            $result->addReconciliation($this->usageReconciler->reconcileSims($assignedSims));
+        } catch (\Throwable $e) {
+            $result->reconciliationError = $e->getMessage();
+        }
+    }
+
     public function importFromFile(string $filePath, ?User $createdBy, StatusRepository $statusRepository): ImportResult
     {
         $reader = IOFactory::createReaderForFile($filePath);
@@ -325,14 +343,13 @@ final class SimCardImportService
             $result->inserted++;
 
             //Récupération des Sim saved for rapprochement
-            $assignedSims[$sim->getId()] = $sim; 
+            $assignedSims[spl_object_id($sim)] = $sim; 
         }
 
         $this->em->flush();
-        $summary = $this->usageReconciler->reconcileSims($assignedSims); //Rapprochement massif
-        // foreach (UsageReconciliationService::describe($summary) as [$type, $message]) {
-        //     $this->addFlash($type, $message);
-        // }
+        // Summary goes to the controller through the result: a service cannot flash messages
+         $this->reconcileAssignedSims($assignedSims, $result); //Rapprochement massif
+        
         return $result;
     }
 
@@ -455,14 +472,12 @@ final class SimCardImportService
             $result->inserted++;
 
             //Récupération des Sim saved for rapprochement
-            $assignedSims[$sim->getId()] = $sim; 
+            $assignedSims[spl_object_id($sim)] = $sim; 
         }
 
         $this->em->flush();
-        $summary = $this->usageReconciler->reconcileSims($assignedSims); //Rapprochement massif
-        foreach (UsageReconciliationService::describe($summary) as [$type, $message]) {
-            $this->addFlash($type, $message);
-        }
+        // Summary goes to the controller through the result: a service cannot flash messages
+        $this->reconcileAssignedSims($assignedSims, $result); //Rapprochement massif
        
         return $result;
     }
