@@ -1,7 +1,7 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
-        schema_filter: '~^(?!(__EFMigrationsHistory|audit_log|economic_evaluation|evaluation_criterion|otc_criterion_response|evaluation_deadline|otc|otc_decision|otc_revision|reference|scope_work|scope_work_supplier|technical_evaluation|technical_processing)$)~'
+        schema_filter: '~^(?!(__EFMigrationsHistory|audit_log|economic_evaluation|evaluation_criterion|otc_criterion_response|evaluation_deadline|otc|otc_decision|otc_revision|reference|scope_work|scope_work_supplier|technical_evaluation|technical_processing|deadline_extension_request|evaluation_item)$)~'
 
         driver: 'pdo_sqlsrv'
         charset: 'UTF-8'

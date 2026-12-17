@@ -8,6 +8,9 @@
                 <a href="{{ path('app_roles') }}" class="navbar-item {{ app.current_route in ['app_roles', 'app_role_new', 'app_role_edit', 'app_role_users'] ? 'active' : ''}}">
                     <i class="fas fa-user-shield mr-1"></i>Rôles
                 </a>
+                <a href="{{ path('app_connected_apps') }}" class="navbar-item {{ app.current_route starts with 'app_connected_app' or app.current_route == 'app_user_app_access' ? 'active' : ''}}">
+                    <i class="fas fa-network-wired mr-1"></i>Applications connectées
+                </a>
             {% endif %}
 			<a href="{{ path('app_services') }}" class="navbar-item {{ app.current_route in ['app_services', 'app_service_new', 'app_service_edit'] ? 'active' : ''}}">
 				<i class="fas fa-handshake mr-1"></i>Services IT

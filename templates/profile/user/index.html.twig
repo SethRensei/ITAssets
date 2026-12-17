@@ -16,7 +16,7 @@
     </div>
     {% include "_partial/_modal_content.html.twig" %}
 
-    <table id="user_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
+    <table id="users_list" class="datatable dt-table" data-search="true" data-export="excel,pdf" data-page-size="15">
         <thead>
             <tr>
                 <th>Username</th>
@@ -25,7 +25,7 @@
                 <th>Roles</th>
                 <th>Tag</th>
                 <th>Status</th>
-                <th>Date de création</th>
+                <th data-noexport="true">Date de création</th>
                 <th data-noexport="true">Actions</th>
             </tr>
         </thead>

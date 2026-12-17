@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Applications connectées{% endblock %}
+
+{% block body %}
+    {% include "_partial/layout/navbar_profil.html.twig" %}
+    <div class="mb-3 flex items-end justify-between gap-4">
+        <div>
+            <h1 class="h3 mb-1">Applications connectées</h1>
+            <p class="text-muted mb-0">Gérez les applications et les utilisateurs autorisés.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ path('app_connected_app_new') }}" data-turbo-frame="modal">
+            <i class="fas fa-plus mr-1"></i> Nouvelle application
+        </a>
+    </div>
+    {% include "_partial/_modal_content.html.twig" %}
+
+    <table class="datatable dt-table" data-search="true" data-page-size="15">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Description</th>
+                <th>URL</th>
+                <th>Statut</th>
+                <th>Date de création</th>
+                <th>Utilisateurs avec accès</th>
+                <th data-noexport="true">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="table_list">
+        {% for application in applications %}
+            {{ include('profile/connected_apps/_row.html.twig', {item: application}) }}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
