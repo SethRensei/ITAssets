@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<turbo-frame id="modal">
+    {% include '_partial/_modal_panel.html.twig' with {
+        form_template: 'profile/connected_apps/_form.html.twig',
+        title: 'Modifier l’application connectée',
+        form: form,
+        form_action: path('app_connected_app_edit', {id: application.id})
+    } %}
+</turbo-frame>
+{% endblock %}

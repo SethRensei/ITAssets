@@ -1,0 +1,21 @@
+{{ form_start(form, {
+    'action': form_action,
+    'attr': {
+        'id': 'connected_apps',
+        'class': 'row',
+        'data-turbo': 'true'
+    }
+}) }}
+<div class="col-4 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.name }) }}
+</div>
+<div class="col-4 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.url }) }}
+</div>
+<div class="col-4 form-group">
+    {{ include('_partial/_form_row.html.twig', { field: form.isActive }) }}
+</div>
+<div class="col-12 form-group mt-3">
+    {{ include('_partial/_form_row.html.twig', { field: form.description }) }}
+</div>
+{{ form_end(form) }}

@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<turbo-frame id="modal">
+    <div class="relative w-full max-w-xl bg-white rounded-xl shadow-xl mx-auto">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="text-lg font-semibold">Accès à {{ application.name }}</h2>
+        </div>
+        <div class="px-6 py-5">
+            {{ form_start(form, {action: path('app_user_app_access', {id: application.id})}) }}
+                {{ form_row(form.accounts) }}
+                <div class="flex justify-end gap-2 mt-4">
+                    <button type="button" class="btn btn-secondary" data-action="modal#closeAction">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Attribuer les accès</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+</turbo-frame>
+{% endblock %}

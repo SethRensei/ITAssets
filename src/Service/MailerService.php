@@ -3,6 +3,8 @@
 namespace App\Service;
 
 use App\Entity\Assignment;
+use App\Entity\ConnectedApps;
+use App\Entity\User;
 use App\Enum\DeliveryMode;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
@@ -73,6 +75,25 @@ final class MailerService
                     'confirmationLink' => $link,
                 ]
             );
+
+        $this->send($email);
+    }
+
+    public function sendApplicationAccessGranted(User $user, ConnectedApps $application): void
+    {
+        if (!$user->getEmail()) {
+            throw new \RuntimeException('The user has no email address.');
+        }
+
+        $email = (new TemplatedEmail())
+            ->from($this->appMail)
+            ->to($user->getEmail())
+            ->subject('Access Granted - '.$application->getName())
+            ->htmlTemplate('emails/application_access_granted.html.twig')
+            ->context([
+                'user' => $user,
+                'application' => $application,
+            ]);
 
         $this->send($email);
     }

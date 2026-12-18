@@ -1,0 +1,46 @@
+<tr id="row-{{ item.id }}">
+    <td>{{ item.name }}</td>
+    <td>{{ include('_partial/_text_preview.html.twig', { text: item.description, limit: 30 }) }}</td>
+    <td><a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.url }}</a></td>
+    <td>
+        {% if item.isActive %}
+            <span class="badge bg-primary-500">Active</span>
+        {% else %}
+            <span class="badge bg-destructive-500 text-white">Inactive</span>
+        {% endif %}
+    </td>
+    <td>{{ item.createdAt|date('d/m/Y H:i') }}</td>
+    <td>
+        {% set accesses = item.userAppAccesses %}
+        {% if accesses is empty %}
+            Aucun
+        {% else %}
+            {% for access in accesses %}
+                {{ access.account.fullname|default(access.account.username) }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        {% endif %}
+    </td>
+    <td class="dt-cell-actions">
+        <a href="{{ path('app_connected_app_show', {id: item.id}) }}" class="btn btn-secondary btn-sm" data-turbo-frame="modal" aria-label="Voir l’application">
+            <i class="fas fa-eye"></i>
+        </a>
+        <a href="{{ path('app_connected_app_edit', {id: item.id}) }}" class="btn btn-primary btn-sm" data-turbo-frame="modal" aria-label="Modifier l’application">
+            <i class="fas fa-edit"></i>
+        </a>
+        <form method="post" action="{{ path('app_connected_app_toggle', {id: item.id}) }}" class="inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('toggle-connected-app-' ~ item.id) }}">
+            <button class="btn btn-outline btn-sm" type="submit" aria-label="Changer le statut">
+                <i class="fas {{ item.isActive ? 'fa-toggle-on' : 'fa-toggle-off' }}"></i>
+            </button>
+        </form>
+        {% if item.userAppAccesses is empty %}
+            <form method="post" action="{{ path('app_connected_app_delete', {id: item.id}) }}" class="inline"
+                  onsubmit="return confirm('Supprimer cette application ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete-connected-app-' ~ item.id) }}">
+                <button class="btn btn-danger btn-sm" type="submit" aria-label="Supprimer l’application">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </form>
+        {% endif %}
+    </td>
+</tr>

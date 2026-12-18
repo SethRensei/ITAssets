@@ -144,6 +144,24 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: AssetNetwork::class, mappedBy: 'createdBy')]
     private Collection $assetNetworks;
 
+    /**
+     * @var Collection<int, ConnectedApps>
+     */
+    #[ORM\OneToMany(targetEntity: ConnectedApps::class, mappedBy: 'created_by')]
+    private Collection $connectedApps;
+
+    /**
+     * @var Collection<int, UserAppAccess>
+     */
+    #[ORM\OneToMany(targetEntity: UserAppAccess::class, mappedBy: 'account')]
+    private Collection $userAppAccesses;
+
+    /**
+     * @var Collection<int, UserAppAccess>
+     */
+    #[ORM\OneToMany(targetEntity: UserAppAccess::class, mappedBy: 'created_by')]
+    private Collection $createAppAccesses;
+
     public function __construct()
     {
         $this->created_at = new \DateTimeImmutable();
@@ -160,6 +178,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->simBundles = new ArrayCollection();
         $this->monthlyUsages = new ArrayCollection();
         $this->assetNetworks = new ArrayCollection();
+        $this->connectedApps = new ArrayCollection();
+        $this->userAppAccesses = new ArrayCollection();
+        $this->createAppAccesses = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -681,6 +702,96 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             // set the owning side to null (unless already changed)
             if ($assetNetwork->getCreatedBy() === $this) {
                 $assetNetwork->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, ConnectedApps>
+     */
+    public function getconnectedApps(): Collection
+    {
+        return $this->connectedApps;
+    }
+
+    public function addCreatedApp(ConnectedApps $createdApp): static
+    {
+        if (!$this->connectedApps->contains($createdApp)) {
+            $this->connectedApps->add($createdApp);
+            $createdApp->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCreatedApp(ConnectedApps $createdApp): static
+    {
+        if ($this->connectedApps->removeElement($createdApp)) {
+            // set the owning side to null (unless already changed)
+            if ($createdApp->getCreatedBy() === $this) {
+                $createdApp->setCreatedBy(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, UserAppAccess>
+     */
+    public function getUserAppAccesses(): Collection
+    {
+        return $this->userAppAccesses;
+    }
+
+    public function addUserAppAccess(UserAppAccess $userAppAccess): static
+    {
+        if (!$this->userAppAccesses->contains($userAppAccess)) {
+            $this->userAppAccesses->add($userAppAccess);
+            $userAppAccess->setAccount($this);
+        }
+
+        return $this;
+    }
+
+    public function removeUserAppAccess(UserAppAccess $userAppAccess): static
+    {
+        if ($this->userAppAccesses->removeElement($userAppAccess)) {
+            // set the owning side to null (unless already changed)
+            if ($userAppAccess->getAccount() === $this) {
+                $userAppAccess->setAccount(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, UserAppAccess>
+     */
+    public function getCreateAppAccesses(): Collection
+    {
+        return $this->createAppAccesses;
+    }
+
+    public function addCreateAppAccess(UserAppAccess $createAppAccess): static
+    {
+        if (!$this->createAppAccesses->contains($createAppAccess)) {
+            $this->createAppAccesses->add($createAppAccess);
+            $createAppAccess->setCreatedBy($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCreateAppAccess(UserAppAccess $createAppAccess): static
+    {
+        if ($this->createAppAccesses->removeElement($createAppAccess)) {
+            // set the owning side to null (unless already changed)
+            if ($createAppAccess->getCreatedBy() === $this) {
+                $createAppAccess->setCreatedBy(null);
             }
         }
 
