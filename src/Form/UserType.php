@@ -2,18 +2,17 @@
 
 namespace App\Form;
 
+use App\Entity\ConnectedApps;
 use App\Entity\Role;
 use App\Entity\Service;
 use App\Entity\User;
+use App\Repository\ConnectedAppsRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-
-use Symfony\Component\Validator\Constraints as Assert;
 
 class UserType extends AbstractType
 {
@@ -94,29 +93,23 @@ class UserType extends AbstractType
         ;
 
         if (!$isEdit) {
-            $builder->add('plainPassword', PasswordType::class, [
-                'label' => 'Mot de passe',
+            $builder->add('applications', EntityType::class, [
+                'class' => ConnectedApps::class,
+                'choice_label' => 'name',
+                'label' => 'Applications',
+                'multiple' => true,
                 'mapped' => false,
                 'required' => false,
+                'query_builder' => static fn (ConnectedAppsRepository $repository) => $repository
+                    ->createQueryBuilder('application')
+                    ->andWhere('application.is_active = :active')
+                    ->setParameter('active', true)
+                    ->orderBy('application.name', 'ASC'),
                 'attr' => [
-                    'autocomplete' => 'new-password',
-                    'class' => 'form-input',
-                    'placeholder' => 'Saisissez le mot de passe',
-                ],
-                'constraints' => [
-                    new Assert\NotBlank([
-                        'message' => 'Veuillez entrer un mot de passe.',
-                    ]),
-                    new Assert\Length(
-                        min: 6,
-                        minMessage: 'Votre mot de passe doit contenir au moins {{ limit }} caractères.',
-                        // max length allowed by Symfony for security reasons
-                        max: 4096,
-                    ),
-                    new Assert\Regex(
-                        pattern: '/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&]).{6,30}$/',
-                        message: 'Le mot de passe doit contenir au moins une lettre, un chiffre et un caractère spécial (@$!%*#?&).',
-                    ),
+                    'class' => 'ui-select',
+                    'data-placeholder' => 'Ajouter des applications',
+                    'data-allow-empty' => 'true',
+                    'data-search' => 'true',
                 ],
             ]);
         }

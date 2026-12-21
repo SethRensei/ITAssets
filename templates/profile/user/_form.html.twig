@@ -22,16 +22,16 @@
 <div class="col-12 col-md-4 mb-2 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.tag }) }}
 </div>
-{% if form.plainPassword is defined %}
+{% if form.applications is defined %}
     <div class="col-12 col-md-4 mb-2 form-group">
-        {{ include('_partial/_form_row.html.twig', { field: form.plainPassword }) }}
+        {{ include('_partial/_form_row.html.twig', { field: form.applications }) }}
     </div>
 {% endif %}
 
-<div class="col-12 {{ form.plainPassword is defined ? 'col-md-4' : 'col-md-6' }} mb-2 form-group">
+<div class="col-12 {{ form.applications is defined ? 'col-md-4' : 'col-md-6' }} mb-2 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.service }) }}
 </div>
-<div class="col-12 {{ form.plainPassword is defined ? 'col-md-4' : 'col-md-6' }} mb-2 form-group">
+<div class="col-12 {{ form.applications is defined ? 'col-md-4' : 'col-md-6' }} mb-2 form-group">
     {{ include('_partial/_form_row.html.twig', { field: form.status }) }}
 </div>
 

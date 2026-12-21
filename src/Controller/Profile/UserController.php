@@ -2,10 +2,13 @@
 
 namespace App\Controller\Profile;
 
+use App\Entity\ConnectedApps;
 use App\Entity\User;
+use App\Entity\UserAppAccess;
 use App\Form\UserType;
 use App\Repository\UserRepository;
 use App\Service\MailerService;
+use App\Service\PasswordGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,8 +32,14 @@ final class UserController extends AbstractController
     }
 
     #[Route('/new', name: 'app_user_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, UserPasswordHasherInterface $userPasswordHasher, MailerService $mailer, string $appMail): Response
-    {
+    public function new(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $userPasswordHasher,
+        PasswordGenerator $passwordGenerator,
+        MailerService $mailer,
+        string $appMail,
+    ): Response {
         $user = new User();
         $form = $this->createForm(UserType::class, $user, [
             'is_edit' => false,
@@ -38,10 +47,24 @@ final class UserController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var string $plainPassword */
-            $plainPassword = $form->get('plainPassword')->getData();
+            $plainPassword = $passwordGenerator->generate();
             $user->setPassword($userPasswordHasher->hashPassword($user, $plainPassword));
             $user->setDefaultPassword(true);
+
+            $authenticatedUser = $this->getUser();
+            if (!$authenticatedUser instanceof User) {
+                throw $this->createAccessDeniedException();
+            }
+
+            /** @var list<ConnectedApps> $applications */
+            $applications = $form->get('applications')->getData();
+            foreach ($applications as $application) {
+                $access = new UserAppAccess();
+                $access->setAccount($user);
+                $access->setApplication($application);
+                $access->setCreatedBy($authenticatedUser);
+                $entityManager->persist($access);
+            }
 
             $email = (new TemplatedEmail())
                 ->from($appMail)
@@ -51,6 +74,7 @@ final class UserController extends AbstractController
                 ->context([
                     'user' => $user,
                     'plainPassword' => $plainPassword,
+                    'applications' => $applications,
                 ]);
 
             $entityManager->persist($user);
